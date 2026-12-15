@@ -18,15 +18,16 @@ from datetime import date, datetime, timezone
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.db import get_db, utcnow
+from app.modules.opengym_compat.media import find_file
 from app.modules.opengym_compat.routes import OpenGymState
 from app.modules.sharing.dashboard_guard import access_for, note_access, require_user
 from app.modules.sharing.models import ShareGrant
-from app.modules.sharing.projections import custom_names, project, summarize
+from app.modules.sharing.projections import HASH, custom_names, progress_photos, project, summarize
 from app.modules.sharing.scopes import CATEGORY_IDS, clean_scopes
 from app.modules.users.models import User
 
@@ -179,3 +180,59 @@ def member_detail(
         "changes": [],
         "pending": 0,
     }
+
+
+@router.get("/api/trainer/member/photo")
+def member_photo(
+    request: Request,
+    db: Db,
+    id: Annotated[str, Query()],
+    hash: Annotated[str, Query()],
+) -> Any:
+    """One progress photo, and the grant read again for that one file.
+
+    The list on the member detail says which photos there are; this serves one, and it
+    checks everything again rather than trusting that the caller saw the list: the grant
+    still covers photos, it is not paused, the hash really is one of *this* member's
+    progress photos (never a form video, a profile picture or another member's file), and
+    the bytes are in the member's own media folder.
+    """
+
+    user = require_user(request, db)
+    if isinstance(user, JSONResponse):
+        return user
+    try:
+        member = db.get(User, uuid.UUID(id))
+    except (ValueError, TypeError):
+        member = None
+    if member is None or not member.is_active or member.deleted_at is not None:
+        return JSONResponse(status_code=404, content={"error": "no such member", "code": "not-found"})
+
+    levels, paused = access_for(db, user, None, member_id=member.id)
+    if not levels or all(levels.get(c, "off") == "off" for c in CATEGORY_IDS):
+        return JSONResponse(
+            status_code=403, content={"error": "they do not share their training with you", "code": "no-grant"}
+        )
+    if paused or levels.get("photos", "off") == "off":
+        return JSONResponse(
+            status_code=403, content={"error": "they do not share their photos with you", "code": "not-shared"}
+        )
+    if not isinstance(hash, str) or not HASH.match(hash):
+        return JSONResponse(status_code=404, content={"error": "no such photo", "code": "no-photo"})
+
+    state = _state(db, member.id)
+    if hash not in {photo["hash"] for photo in progress_photos(state)}:
+        return JSONResponse(status_code=404, content={"error": "no such photo", "code": "no-photo"})
+    path = find_file(member.id, hash)
+    if path is None:
+        return JSONResponse(status_code=404, content={"error": "no such photo", "code": "media-missing"})
+
+    note_access(db, member.id, user, ["photos"])
+    db.commit()
+    return FileResponse(
+        path,
+        headers={
+            "ETag": f'"{hash}"',
+            "Cache-Control": "private, max-age=31536000, immutable",
+        },
+    )

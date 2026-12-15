@@ -88,6 +88,15 @@ def _find(user_id: uuid.UUID, digest: str) -> Path | None:
     return None
 
 
+def find_file(user_id: uuid.UUID, digest: str) -> Path | None:
+    """One of a profile's files, by its sha256. For the reads that are not the owner's own
+    (a trainer's progress-photo read, which re-checks the grant before it asks for this)."""
+
+    if not HASH_RE.match(digest or ""):
+        return None
+    return _find(user_id, digest)
+
+
 def _fail(response: Response, status: int, error: str, code: str | None = None) -> dict:
     response.status_code = status
     return {"error": error, **({"code": code} if code else {})}
