@@ -237,10 +237,13 @@ Rejected alternatives, and why:
 - **Count only one side** (activities always win, or sessions always win). That
   hides the other's data: a run has no sets, and a session has no GPS.
 
-Where the double count actually is today, stated precisely: openGym's own stats and
-streaks read its document, which holds sessions and no activities, and the merged
-`/api/v1` totals read activities and no sessions. So nothing double counts yet —
-the two sides simply do not see each other. The double count arrives with the first
-merged stats screen, and the link is what lets that screen count a pair once. Until
-that screen exists, `docs/PARITY.md` marks the timeline `partial` for exactly that
-reason, and no total in the app claims to be the merged one.
+Where the merged totals are today: `GET /api/v1/stats/summary` is the only place
+that adds both kinds of training up, and it counts a linked pair once. Time and
+distance come from activities, because that is where they are measured; volume and
+sets come from sessions, linked or not, because a file rarely carries them; and a
+workout is counted as an activity, plus a session only when no activity is linked
+to it. Unlinked sessions and unlinked activities are both counted, because nothing
+says they are the same workout and guessing by time would delete the user's record
+of one of them. openGym's own stats and streaks still read its document, which
+holds sessions and no activities, so those numbers are the session side only and
+are labelled as such; the merged number is the endpoint's.
