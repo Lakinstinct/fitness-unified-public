@@ -63,14 +63,34 @@ def _user_from_api_key(db: DbSession, token: str) -> User:
     return user
 
 
+#: The cookie openGym's own front end keeps its session in (see
+#: ``app.modules.opengym_compat``). Its value is a refresh token, so the merged
+#: API can accept the vendored app's session without a second sign-in.
+SESSION_COOKIE = "fu_session"
+
+
 def current_user(
     request: Request,
     db: DbDep,
     authorization: Annotated[str | None, Header()] = None,
 ) -> User:
-    """Resolve the caller from a bearer access token or an API key."""
+    """Resolve the caller from a bearer token, an API key, or the app's cookie."""
 
     if not authorization or not authorization.lower().startswith("bearer "):
+        cookie = request.cookies.get(SESSION_COOKIE)
+        if cookie:
+            try:
+                claims = decode_token(cookie, kind="refresh")
+            except jwt.PyJWTError as exc:
+                raise AuthError("invalid-token", scheme="Bearer") from exc
+            session = db.get(AuthSession, uuid.UUID(claims["sid"]))
+            if session is None or session.ended_at is not None:
+                raise AuthError("invalid-token", scheme="Bearer")
+            user = db.get(User, uuid.UUID(claims["sub"]))
+            if user is None or not user.is_active or user.deleted_at is not None:
+                raise AuthError("invalid-token", scheme="Bearer")
+            request.state.auth_session = session
+            return user
         raise AuthError("invalid-token", scheme="Bearer")
     token = authorization.split(" ", 1)[1].strip()
 

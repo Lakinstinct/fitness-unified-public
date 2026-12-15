@@ -1,0 +1,201 @@
+// Activities: imported from a watch or a phone, and the strength sets inside them.
+//
+// This screen is not one of openGym's own: openGym has no activity import. It is
+// assembled from openGym's own parts - Row, Button, Icon, EmptyState, the `.hdr`
+// header, the `.list` container and the app's tokens - so it reads as part of the
+// same app. The data comes from the merged API (/api/v1), which is the Endurain
+// side of the merge.
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { t } from '../lib/i18n.js'
+import { Button, Row } from '../components/ui.jsx'
+import Icon from '../components/Icon.jsx'
+import EmptyState from '../components/EmptyState.jsx'
+
+async function apiGet(path) {
+  const res = await fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return res.json()
+}
+
+function duration(seconds) {
+  if (!seconds) return ''
+  const total = Math.round(seconds)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  return h ? `${h} h ${m} min` : `${m} min`
+}
+
+function distance(metres) {
+  if (!metres) return ''
+  return metres >= 1000 ? `${(metres / 1000).toFixed(2)} km` : `${Math.round(metres)} m`
+}
+
+const TYPE_LABEL = {
+  strength_training: 'Strength',
+  running: 'Run',
+  cycling: 'Ride',
+  swimming: 'Swim',
+  walking: 'Walk',
+  hiking: 'Hike',
+  other: 'Activity',
+}
+
+export default function Activities() {
+  const nav = useNavigate()
+  const [items, setItems] = useState(null)
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const file = useRef(null)
+
+  async function load() {
+    try {
+      const listing = await apiGet('/api/v1/activities?limit=50')
+      setItems(listing.items)
+      setError(null)
+    } catch (problem) {
+      setError(problem.message)
+    }
+  }
+
+  useEffect(() => { load() }, [])
+
+  async function upload(event) {
+    const picked = event.target.files?.[0]
+    event.target.value = ''
+    if (!picked) return
+    setBusy(true)
+    setError(null)
+    try {
+      const body = new FormData()
+      body.append('file', picked)
+      const accepted = await fetch('/api/v1/activities/import', {
+        method: 'POST',
+        body,
+        credentials: 'include',
+        // The server refuses a bare value: RFC 9651 wants a quoted string.
+        headers: { 'Idempotency-Key': `"${crypto.randomUUID()}"` },
+      })
+      if (!accepted.ok) throw new Error(`HTTP ${accepted.status}`)
+      const { job_id: jobId } = await accepted.json()
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        const job = await apiGet(`/api/v1/activities/import/${jobId}`)
+        if (job.status === 'done') break
+        if (job.status === 'failed') throw new Error(job.error || t('The file could not be read'))
+        await new Promise((resolve) => setTimeout(resolve, 600))
+      }
+      await load()
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <>
+    <div className="hdr">
+      <button className="iconbtn" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
+      <div style={{ flex: 1, marginInlineStart: 12 }}>
+        <h1>{t('Activities')}</h1>
+        <div className="sub">{items ? items.length : 0} {t('imported')}</div>
+      </div>
+      <button className="iconbtn" onClick={() => file.current?.click()} aria-label={t('Import a file')} disabled={busy}>
+        <Icon name="plus" />
+      </button>
+      <input ref={file} type="file" accept=".fit,.gpx,.tcx" onChange={upload} style={{ display: 'none' }} />
+    </div>
+
+    {busy && <div className="sub" style={{ marginBottom: 12 }}>{t('Importing…')}</div>}
+    {error && <div className="sub" style={{ color: 'var(--red)', marginBottom: 12 }}>{error}</div>}
+
+    {items && items.length === 0 && (
+      <EmptyState
+        icon="activity"
+        title={t('No activities yet')}
+        text={t('Import a .fit, .gpx or .tcx file from your watch or phone. A strength file keeps its sets, with the exercise, weight and reps.')}
+      >
+        <Button icon="plus" onClick={() => file.current?.click()}>{t('Import a file')}</Button>
+      </EmptyState>
+    )}
+
+    {items && items.length > 0 && (
+      <div className="list">
+        {items.map((item) => (
+          <Row
+            key={item.id}
+            icon="activity"
+            title={item.name || t(TYPE_LABEL[item.activity_type] || 'Activity')}
+            subtitle={[
+              new Date(item.start_time).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+              TYPE_LABEL[item.activity_type] ? t(TYPE_LABEL[item.activity_type]) : null,
+              distance(item.distance_m),
+              duration(item.total_elapsed_time_s),
+            ].filter(Boolean).join(' · ')}
+            accessory="chevron"
+            onClick={() => nav(`/activities/${item.id}`)}
+          />
+        ))}
+      </div>
+    )}
+  </>
+}
+
+export function ActivityDetail() {
+  const nav = useNavigate()
+  const { id } = useParams()
+  const [activity, setActivity] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    apiGet(`/api/v1/activities/${id}`).then(setActivity).catch((problem) => setError(problem.message))
+  }, [id])
+
+  if (error) return <div className="hdr"><button className="iconbtn" onClick={() => nav('/activities')} aria-label={t('Back')}><Icon name="chevronLeft" /></button><div className="sub">{error}</div></div>
+  if (!activity) return null
+
+  const active = (activity.sets || []).filter((item) => item.set_type !== 'rest')
+  const volume = active.reduce((total, item) => total + (item.weight_kg || 0) * (item.repetitions || 0), 0)
+
+  return <>
+    <div className="hdr">
+      <button className="iconbtn" onClick={() => nav('/activities')} aria-label={t('Activities')}><Icon name="chevronLeft" /></button>
+      <div style={{ flex: 1, marginInlineStart: 12 }}>
+        <h1>{activity.name || t('Activity')}</h1>
+        <div className="sub">{new Date(activity.start_time).toLocaleString()} · {TYPE_LABEL[activity.activity_type] ? t(TYPE_LABEL[activity.activity_type]) : activity.activity_type}</div>
+      </div>
+    </div>
+
+    <div className="list" style={{ marginBottom: 16 }}>
+      {activity.total_elapsed_time_s ? <Row icon="clock" title={t('Duration')} value={duration(activity.total_elapsed_time_s)} /> : null}
+      {activity.distance_m ? <Row icon="route" title={t('Distance')} value={distance(activity.distance_m)} /> : null}
+      {activity.average_hr ? <Row icon="heart" title={t('Heart rate')} value={`${activity.average_hr} / ${activity.max_hr || activity.average_hr}`} /> : null}
+      {activity.calories ? <Row icon="flame" title={t('Calories')} value={String(activity.calories)} /> : null}
+    </div>
+
+    {active.length > 0 && <>
+      <div className="hdr" style={{ paddingInline: 0 }}>
+        <h2 style={{ margin: 0 }}>{t('Sets')}</h2>
+        <div className="sub" style={{ marginInlineStart: 'auto' }}>{active.length} · {Math.round(volume)} kg</div>
+      </div>
+      <div className="list">
+        {active.map((item, index) => (
+          <Row
+            key={item.id}
+            title={item.exercise_name || t('Unknown exercise')}
+            subtitle={`${t('Set')} ${index + 1}${item.set_type && item.set_type !== 'active' ? ' · ' + item.set_type : ''}`}
+            value={`${item.weight_kg || 0} kg × ${item.repetitions ?? '—'}`}
+          />
+        ))}
+      </div>
+    </>}
+
+    {activity.laps?.length > 0 && <>
+      <div className="hdr" style={{ paddingInline: 0 }}><h2 style={{ margin: 0 }}>{t('Laps')}</h2></div>
+      <div className="list">
+        {activity.laps.map((lap) => (
+          <Row key={lap.index} title={`${t('Lap')} ${lap.index + 1}`} subtitle={distance(lap.distance_m)} value={lap.elapsed_time_s ? `${Math.round(lap.elapsed_time_s)} s` : ''} />
+        ))}
+      </div>
+    </>}
+  </>
+}

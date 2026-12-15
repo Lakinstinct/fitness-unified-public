@@ -139,8 +139,8 @@ openGym's components, tokens and layout rules.
 | Workout logging and rest timer | openGym, `FocusView.jsx` and its components | running |
 | Stats, history, exercises, library, measurements | openGym, its views | running |
 | Settings, modules, integrations, API tokens | openGym, its views | running |
-| Activity list, activity detail (sets, laps, streams) | assembled | not in the vendored app yet |
-| Activity import (FIT, GPX, TCX) | assembled | not in the vendored app yet |
+| Activity list, activity detail (sets, laps, streams) | assembled | running, `web/src/views/Activities.jsx`, reached from History |
+| Activity import (FIT, GPX, TCX) | assembled | running, from the Activities header |
 | Gear, goals, health and sleep, followers | assembled | not started |
 
 The assembled screens currently exist only as API endpoints under `/api/v1`;

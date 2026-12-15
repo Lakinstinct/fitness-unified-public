@@ -100,6 +100,12 @@ the app is openGym's front end rather than a rebuild in its style:
   openGym does not have is assembled from openGym's own components and tokens,
   never from another design language; `docs/PARITY.md` marks which is which.
 
+Where the merged product adds a screen, it adds a file beside openGym's own
+(`web/src/views/Activities.jsx`) and touches openGym's source in exactly two
+places, both marked with a comment: the router (`App.jsx`) gains two routes, and
+the History header gains one button. Everything else in the vendored front end is
+untouched, so a later copy of openGym's folder is a small merge, not a rewrite.
+
 What this costs, stated plainly: the profile document and the relational tables
 are two representations of related facts, and reconciling them is the next
 milestone's real design work. Until then the merged product's training side is
