@@ -38,6 +38,8 @@ from app.modules.opengym_compat.routes import _current
 
 router = APIRouter(prefix="/api", tags=["opengym-coach"])
 
+# A proxy, not a contract: openGym's own routes live in coach/ and are documented
+# there, so these catch-alls stay out of this API's OpenAPI document.
 METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 
 OFF = {"error": "the Coach is not set up on this instance", "code": "off"}
@@ -87,14 +89,14 @@ async def _forward(request: Request, path: str, db: DbSession) -> Response:
     )
 
 
-@router.api_route("/coach/{path:path}", methods=METHODS)
+@router.api_route("/coach/{path:path}", methods=METHODS, include_in_schema=False)
 async def coach_user(
     path: str, request: Request, db: Annotated[DbSession, Depends(get_db)]
 ) -> Response:
     return await _forward(request, f"/api/coach/{path}", db)
 
 
-@router.api_route("/admin/coach/{path:path}", methods=METHODS)
+@router.api_route("/admin/coach/{path:path}", methods=METHODS, include_in_schema=False)
 async def coach_admin(
     path: str, request: Request, db: Annotated[DbSession, Depends(get_db)]
 ) -> Response:
@@ -103,7 +105,7 @@ async def coach_admin(
     return await _forward(request, f"/api/admin/coach/{path}", db)
 
 
-@router.api_route("/coach", methods=METHODS)
+@router.api_route("/coach", methods=METHODS, include_in_schema=False)
 async def coach_root(
     request: Request, db: Annotated[DbSession, Depends(get_db)]
 ) -> Response:
