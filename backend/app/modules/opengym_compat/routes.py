@@ -1,0 +1,271 @@
+"""openGym's own front end, served by the merged backend.
+
+openGym's SPA keeps a profile's whole plan and history in one document and syncs
+it with ``GET/PUT /api/data`` plus a cheap ``GET /api/data/rev`` poll. Rather than
+rewrite 441k lines of React against a new data model, this compatibility layer
+stores that document per user in PostgreSQL and serves openGym's real front end
+unmodified. The relational tables under ``/api/v1`` stay the domain model for
+everything the merged product adds (activity import, sync, Endurain's features),
+and the two are reconciled by a later milestone rather than faked now.
+
+The contract below is copied from openGym's own server, so its client cannot tell
+the difference: the same routes, the same cookie, the same response shapes.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import timedelta
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Cookie, Depends, Request, Response
+from pydantic import BaseModel
+from sqlalchemy import JSON, ForeignKey, Integer, String, select
+from sqlalchemy.orm import Mapped, Session as DbSession, mapped_column
+
+from app.core.config import get_settings
+from app.core.db import Base, TimestampMixin, get_db, utcnow
+from app.core.security import create_token, decode_token, hash_password, verify_password
+from app.modules.auth.models import Session as AuthSession
+from app.modules.users.models import User
+
+SESSION_COOKIE = "fu_session"
+
+router = APIRouter(prefix="/api", tags=["opengym-compat"])
+
+
+class OpenGymState(TimestampMixin, Base):
+    """One profile's openGym document, exactly as its client wrote it."""
+
+    __tablename__ = "opengym_states"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    rev: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    wid: Mapped[str | None] = mapped_column(String(64))
+    state: Mapped[dict | None] = mapped_column(JSON)
+
+
+def _public_user(user: User) -> dict[str, Any]:
+    """openGym's own user shape."""
+
+    return {"id": str(user.id), "name": user.username, "admin": user.is_admin}
+
+
+def _current(request: Request, db: DbSession) -> User | None:
+    """Resolve the signed-in user from the session cookie."""
+
+    token = request.cookies.get(SESSION_COOKIE)
+    if not token:
+        return None
+    try:
+        claims = decode_token(token, kind="refresh")
+    except Exception:
+        return None
+    session = db.get(AuthSession, uuid.UUID(claims["sid"]))
+    if session is None or session.ended_at is not None:
+        return None
+    user = db.get(User, uuid.UUID(claims["sub"]))
+    if user is None or not user.is_active or user.deleted_at is not None:
+        return None
+    return user
+
+
+def _sign_in(db: DbSession, user: User, response: Response) -> str:
+    """Create a session and return the cookie value."""
+
+    session = AuthSession(user_id=user.id, client_type="web", state="active")
+    db.add(session)
+    db.commit()
+    db.refresh(session)
+    token = create_token(
+        kind="refresh",
+        subject=str(user.id),
+        session_id=str(session.id),
+        client_type="web",
+        expires_in=timedelta(days=get_settings().refresh_token_days),
+    )
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=get_settings().refresh_token_days * 86400,
+        httponly=True,
+        samesite="strict",
+        path="/",
+    )
+    return token
+
+
+class Credentials(BaseModel):
+    name: str
+    password: str
+
+
+@router.post("/login/password")
+def login_password(
+    payload: Credentials,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Sign in with a name and a password, as openGym's client does."""
+
+    user = db.scalar(
+        select(User).where(
+            (User.username == payload.name) | (User.email == payload.name)
+        )
+    )
+    if user is None or not verify_password(payload.password, user.hashed_password):
+        response.status_code = 401
+        return {"error": "wrong name or password", "code": "bad-credentials"}
+    if not user.is_active:
+        response.status_code = 403
+        return {"error": "this account has been disabled", "code": "disabled"}
+
+    user.last_login_at = utcnow()
+    db.add(user)
+    db.commit()
+    _sign_in(db, user, response)
+    return {"user": _public_user(user)}
+
+
+@router.post("/register/password")
+def register_password(
+    payload: Credentials,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Create the account, then sign it in."""
+
+    name = payload.name.strip()
+    if len(name) < 3:
+        response.status_code = 400
+        return {"error": "name required", "code": "missing"}
+    if len(payload.password) < 8:
+        response.status_code = 400
+        return {"error": "the password needs at least 8 characters", "code": "too-short"}
+    if db.scalar(select(User).where(User.username == name)) is not None:
+        response.status_code = 409
+        return {"error": "that name is taken", "code": "name-taken"}
+
+    user = User(
+        username=name,
+        hashed_password=hash_password(payload.password),
+        is_admin=db.scalar(select(User).limit(1)) is None,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    _sign_in(db, user, response)
+    return {"user": _public_user(user)}
+
+
+@router.post("/logout")
+def logout(
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, bool]:
+    """End the session behind the cookie."""
+
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        try:
+            claims = decode_token(token, kind="refresh")
+            session = db.get(AuthSession, uuid.UUID(claims["sid"]))
+            if session is not None:
+                session.ended_at = utcnow()
+                session.state = "ended"
+                db.add(session)
+                db.commit()
+        except Exception:
+            pass
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return {"ok": True}
+
+
+@router.get("/me")
+def me(request: Request, response: Response, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
+    """Who is signed in."""
+
+    user = _current(request, db)
+    if user is None:
+        response.status_code = 401
+        return {"error": "not signed in"}
+    return {"user": _public_user(user)}
+
+
+@router.get("/config")
+def config(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
+    """What the sign-in screen and the boot read."""
+
+    return {
+        "invite_only": False,
+        "allow_guest": False,
+        "signed_in": _current(request, db) is not None,
+        "password_login": True,
+        # The merged backend reads a plain JSON body on the data routes.
+        "gzip_body": False,
+    }
+
+
+@router.get("/data")
+def get_data(request: Request, response: Response, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
+    """The profile's document."""
+
+    user = _current(request, db)
+    if user is None:
+        response.status_code = 401
+        return {"error": "not signed in"}
+    row = db.get(OpenGymState, user.id)
+    if row is None:
+        return {"state": None, "rev": 0}
+    return {"state": row.state, "rev": row.rev}
+
+
+@router.get("/data/rev")
+def get_rev(request: Request, response: Response, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
+    """Just the revision, which the client polls while it is open."""
+
+    user = _current(request, db)
+    if user is None:
+        response.status_code = 401
+        return {"error": "not signed in"}
+    row = db.get(OpenGymState, user.id)
+    if row is None:
+        return {"rev": 0}
+    return {"rev": row.rev, **({"wid": row.wid} if row.wid else {})}
+
+
+class StateIn(BaseModel):
+    state: dict[str, Any]
+    base: int | None = None
+
+
+@router.put("/data")
+def put_data(
+    payload: StateIn,
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Replace the profile's document and bump its revision."""
+
+    user = _current(request, db)
+    if user is None:
+        response.status_code = 401
+        return {"error": "not signed in"}
+
+    row = db.get(OpenGymState, user.id)
+    if row is None:
+        row = OpenGymState(user_id=user.id, rev=0, state={})
+        db.add(row)
+    state = dict(payload.state)
+    state.pop("_rev", None)
+    state.pop("_ts", None)
+    row.rev = (row.rev or 0) + 1
+    row.state = state
+    row.wid = uuid.uuid4().hex[:16]
+    db.add(row)
+    db.commit()
+    return {"rev": row.rev, "wid": row.wid}

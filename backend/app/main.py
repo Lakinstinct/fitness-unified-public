@@ -14,6 +14,7 @@ import app.models  # noqa: F401  (registers every table)
 from app.modules.activities.routes import router as activities_router
 from app.modules.auth.routes import router as auth_router
 from app.modules.exercises.routes import router as exercises_router
+from app.modules.opengym_compat.routes import router as opengym_router
 from app.modules.sync.routes import router as sync_router
 from app.modules.training.routes import router as training_router
 
@@ -45,6 +46,9 @@ app.add_middleware(
 for router in (auth_router, exercises_router, training_router, activities_router, sync_router):
     app.include_router(router, prefix=settings.root_path)
 
+# openGym's own front end talks to /api, unversioned, exactly as its server did.
+app.include_router(opengym_router)
+
 
 @app.exception_handler(Exception)
 async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
@@ -54,6 +58,18 @@ async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
         status_code=500,
         content={"type": "urn:fu:error:server-error", "title": "server-error"},
     )
+
+
+# Serve the built front end when one is present, so the app and the API share an
+# origin exactly as they do behind nginx in docker-compose. Mounted last, so
+# /api/* keeps winning.
+from pathlib import Path as _Path
+
+from fastapi.staticfiles import StaticFiles as _StaticFiles
+
+_web_dist = _Path(__file__).resolve().parents[2] / "web" / "dist"
+if _web_dist.is_dir():
+    app.mount("/", _StaticFiles(directory=str(_web_dist), html=True), name="web")
 
 
 @app.get(f"{settings.root_path}/about")

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Fitness Unified</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; font:16px/1.5 system-ui, sans-serif; background:#0c0e12; color:#e8eaf0; }
+  main { padding:24px; max-width:32rem; margin:0 auto; }
+  h1 { font-size:1.25rem; margin:0 0 .5rem; }
+  p { margin:.5rem 0; color:#aab; }
+  code { background:#161a22; padding:2px 6px; border-radius:4px; }
+  #out { white-space:pre-wrap; font-family:ui-monospace, monospace; font-size:.8125rem; color:#9fe3b3; margin-top:1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fitness Unified shell</h1>
+  <p>Placeholder page. The merged web app replaces this folder at build time.</p>
+  <p>This build proves the shell boots: WebView, asset loading, native bridge.</p>
+  <div id="out">checking native bridge...</div>
+</main>
+<script>
+  (async () => {
+    const out = document.getElementById('out');
+    const lines = [];
+    lines.push('location: ' + location.href);
+    const cap = window.Capacitor;
+    if (!cap) { out.textContent = lines.concat('Capacitor: missing (opened in a plain browser?)').join('\n'); return; }
+    lines.push('platform: ' + cap.getPlatform());
+    lines.push('native: ' + cap.isNativePlatform());
+    try {
+      const info = await cap.Plugins.App.getInfo();
+      lines.push('app id: ' + info.id + ' v' + info.version + ' build ' + info.build);
+    } catch (e) { lines.push('App plugin: ' + e.message); }
+    out.textContent = lines.join('\n');
+  })();
+</script>
+</body>
+</html>
