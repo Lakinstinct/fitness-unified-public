@@ -29,7 +29,9 @@ import com.getcapacitor.annotation.PermissionCallback;
  * Usage from JS:
  *   const R = registerPlugin('ActivityRecorder')
  *   await R.requestPermission()
- *   await R.start({ type: 'run', autoPause: { enabled: true, delaySeconds: 5 },
+ *   await R.start({ type: 'run', countdown: { seconds: 10, cueTemplate: '{seconds}',
+ *                                              startCue: 'Go', voice: true, languageTag: 'en-GB' },
+ *                   autoPause: { enabled: true, delaySeconds: 5 },
  *                   announcements: { languageTag: 'en-GB', intervalUnit: 'distance',
  *                                    distanceIntervalMeters: 1000, ... } })
  *   await R.setAnnouncements({ ... })        // change the spoken updates mid-recording
@@ -84,6 +86,7 @@ public class ActivityRecorderPlugin extends Plugin {
         intent.putExtra(RecordingService.EXTRA_TYPE, type);
         putAutoPause(intent, call.getObject("autoPause"));
         putAnnouncements(intent, call.getObject("announcements"));
+        putCountdown(intent, call.getObject("countdown"));
         ContextCompat.startForegroundService(getContext(), intent);
         call.resolve(RecordingService.snapshot(getContext()));
     }
@@ -173,6 +176,29 @@ public class ActivityRecorderPlugin extends Plugin {
             call.resolve(out);
         } catch (Exception e) {
             call.reject("Could not build the preview: " + e.getMessage(), "config");
+        }
+    }
+
+    /**
+     * Reads { seconds, cueTemplate, startCue, voice, languageTag } for the start countdown. Seconds
+     * of 0, or no object at all, means the recording starts at the tap.
+     */
+    private void putCountdown(Intent intent, JSObject config) {
+        if (config == null) return;
+        Integer seconds = optInt(config, "seconds");
+        if (seconds == null) return;
+        intent.putExtra(RecordingService.EXTRA_COUNTDOWN_SECONDS, seconds.intValue());
+        if (config.has("cueTemplate")) {
+            intent.putExtra(RecordingService.EXTRA_COUNTDOWN_CUE, config.optString("cueTemplate", ""));
+        }
+        if (config.has("startCue")) {
+            intent.putExtra(RecordingService.EXTRA_COUNTDOWN_START_CUE, config.optString("startCue", ""));
+        }
+        if (config.has("voice")) {
+            intent.putExtra(RecordingService.EXTRA_COUNTDOWN_VOICE, config.optBoolean("voice", true));
+        }
+        if (config.has("languageTag")) {
+            intent.putExtra(RecordingService.EXTRA_COUNTDOWN_LANGUAGE, config.optString("languageTag", ""));
         }
     }
 

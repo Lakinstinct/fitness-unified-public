@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANNOUNCEMENT_DEFAULTS, announcementConfig, previewAnnouncement } from './announcements.js'
+import { ANNOUNCEMENT_DEFAULTS, announcementConfig, countdownConfig, previewAnnouncement } from './announcements.js'
 
 const onPhone = { mobile: true, languageTag: 'en-GB' }
 
@@ -50,5 +50,26 @@ describe('previewAnnouncement', () => {
   it('says nothing when there is nothing to speak through', async () => {
     expect(await previewAnnouncement(null, { enabled: true }, onPhone)).toBeNull()
     expect(await previewAnnouncement({}, { enabled: true }, { mobile: false })).toBeNull()
+  })
+})
+
+describe('countdownConfig', () => {
+  it('is null unless a real countdown was asked for', () => {
+    expect(countdownConfig({ countdownSeconds: 0 }, onPhone)).toBeNull()
+    expect(countdownConfig({ countdownSeconds: 2 }, onPhone)).toBeNull()
+    expect(countdownConfig({}, onPhone)).toBeNull()
+    expect(countdownConfig({ countdownSeconds: 10 }, { mobile: false })).toBeNull()
+  })
+
+  it('carries the seconds, the spoken cue and the language, and nothing else', () => {
+    const config = countdownConfig({ countdownSeconds: 10 }, onPhone)
+    expect(config.seconds).toBe(10)
+    expect(config.startCue).toBe('Go')
+    expect(config.cueTemplate).toContain('{value}')
+    expect(config.languageTag).toBe('en-GB')
+  })
+
+  it('clamps to the range the service accepts', () => {
+    expect(countdownConfig({ countdownSeconds: 999 }, onPhone).seconds).toBe(60)
   })
 })

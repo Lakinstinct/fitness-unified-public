@@ -81,3 +81,25 @@ export async function previewAnnouncement(plugin, settings, options) {
   const answer = await plugin.previewAnnouncement({ announcements: config })
   return answer?.text || null
 }
+
+/** The start countdown, or null when the user did not ask for one.
+
+ *  It runs in the service, not here: Android freezes the WebView within seconds of the
+ *  app going to the background, so a countdown driven by the page would stall exactly
+ *  when the phone is put away. The page only says how long and what to say.
+ */
+export function countdownConfig(settings, { mobile = MOBILE, languageTag } = {}) {
+  if (!mobile) return null
+  const seconds = Math.round(clamp(num(settings?.countdownSeconds, 0), 0, 60))
+  if (seconds < 3) return null
+  const tag = languageTag || (typeof navigator !== 'undefined' && navigator.language) || 'en'
+  return {
+    seconds,
+    // The numbers are spoken from this template, so a language that reads digits
+    // differently can change it without touching the service.
+    cueTemplate: t('{value}'),
+    startCue: t('Go'),
+    voice: true,
+    languageTag: tag,
+  }
+}
