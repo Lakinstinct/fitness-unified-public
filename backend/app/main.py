@@ -73,6 +73,27 @@ def about() -> dict[str, str]:
     }
 
 
+@app.get(f"{settings.root_path}/public/server-settings")
+def server_settings() -> dict[str, object]:
+    """What a phone reads before it signs in.
+
+    Endurain's own app calls this on connect to tell a server of ours from
+    anything else that answered, so it stays public and answers even while the
+    database is being upgraded: nothing here touches the database.
+    """
+
+    return {
+        "name": settings.app_name,
+        "version": settings.api_version,
+        "license": "AGPL-3.0-or-later",
+        "is_signup_enabled": True,
+        "is_oidc_enabled": False,
+        "requires_email_verification": False,
+        "units": "metric",
+        "api": "v1",
+    }
+
+
 @app.get(f"{settings.root_path}/health")
 def health() -> dict[str, str]:
     """Liveness plus a database round trip."""

@@ -19,6 +19,7 @@ import { t } from '../lib/i18n.js'
 import { Button, Row, Segmented } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
+import { apiFetch } from '../lib/mobile-session.js'
 import {
   buildGpx,
   clockText,
@@ -187,7 +188,7 @@ export default function Record() {
         durationMs: final?.durationMs,
       })
       await refreshQueue()
-      const result = await flushQueue({ onProgress: () => {} })
+      const result = await flushQueue({ fetchImpl: apiFetch, onProgress: () => {} })
       setSent(result)
       await refreshQueue()
     } catch (problem) {
@@ -212,7 +213,7 @@ export default function Record() {
       const gpx = buildGpx({ points: recovered, type: now?.type || sport, startedAt: recovered[0].t })
       await enqueue({ gpx, type: now?.type || sport, startedAt: recovered[0].t, source: 'recovered' })
       await refreshQueue()
-      await flushQueue({})
+      await flushQueue({ fetchImpl: apiFetch })
       await refreshQueue()
     } catch (problem) {
       setError(problem?.message || String(problem))
@@ -254,7 +255,7 @@ export default function Record() {
   async function retryQueue() {
     setBusy(true)
     try {
-      setSent(await flushQueue({}))
+      setSent(await flushQueue({ fetchImpl: apiFetch }))
       await refreshQueue()
     } finally {
       setBusy(false)

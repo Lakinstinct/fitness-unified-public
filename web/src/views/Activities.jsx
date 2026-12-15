@@ -14,7 +14,9 @@ import EmptyState from '../components/EmptyState.jsx'
 import LineChart from '../components/LineChart.jsx'
 
 async function apiGet(path) {
-  const res = await fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } })
+  // lib/mobile-session.js: a cookie in the browser, a bearer token on the phone.
+  const { apiFetch } = await import('../lib/mobile-session.js')
+  const res = await apiFetch(path, { headers: { Accept: 'application/json' } })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   return res.json()
 }
@@ -70,10 +72,10 @@ export default function Activities() {
     try {
       const body = new FormData()
       body.append('file', picked)
-      const accepted = await fetch('/api/v1/activities/import', {
+      const { apiFetch } = await import('../lib/mobile-session.js')
+      const accepted = await apiFetch('/api/v1/activities/import', {
         method: 'POST',
         body,
-        credentials: 'include',
         // The server refuses a bare value: RFC 9651 wants a quoted string.
         headers: { 'Idempotency-Key': `"${crypto.randomUUID()}"` },
       })

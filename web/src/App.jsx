@@ -60,6 +60,7 @@ import TabBar from './components/TabBar.jsx'
 import Activities, { ActivityDetail } from './views/Activities.jsx'
 import Health from './views/Health.jsx'
 import Record from './views/Record.jsx'
+import ServerConnect from './views/Connect.jsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.jsx'
 import ScrollTopButton from './components/ScrollTopButton.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -419,6 +420,8 @@ function Shell() {
       <Route path="/health" element={<Health />} />
       <Route path="/activities" element={<Activities />} />
       <Route path="/record" element={<Record />} />
+      {/* Merged product: the phone's server sign-in. openGym's own /connect (device pairing) stays. */}
+      <Route path="/server" element={<ServerConnect />} />
       <Route path="/activities/:id" element={<ActivityDetail />} />
       <Route path="/library" element={<Library />} />
       <Route path="/muscles" element={<Muscles />} />

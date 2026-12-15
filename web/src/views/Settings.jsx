@@ -1437,6 +1437,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           {/* openGym Offline cannot reach a server at all (lib/build-caps.js). */}
           {!offline && <Row icon="cloud" iconTint="var(--indigo)" title={t('Connect to my server')} subtitle={t('Sync this device to your own self-hosted openGym instead.')} accessory="chevron"
             onClick={connectServer} />}
+          {/* Merged product: the server sign-in the phone needs for activities, imports and
+              health (views/Connect.jsx). openGym's own row above stays as it was. */}
+          {!offline && <Row icon="key" iconTint="var(--teal)" title={t('Sign in to your server')} subtitle={t('For activities, imports and health on the same server')} accessory="chevron"
+            onClick={() => nav('/server')} />}
           <KeptChangesRows />
         </> : DEMO ? <>
           <Row icon="info" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser. Go wild and change anything you like.')} />
