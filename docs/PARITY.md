@@ -33,7 +33,7 @@ line of new UI: they are openGym's screens, running.
 | Admin: invite-only signup | done | `FU_INVITE_ONLY`; the first account bootstraps the instance |
 | Admin: activity log, clear | done | `opengym_audit`, paged by id |
 | Passkeys (WebAuthn) | not started | Needs the `webauthn` package; the sign-in screen's passkey button is dead until then. Substitute decided: implement it natively, not a replacement service |
-| Coach (LLM chat, plans, reviews) | not started | Substitute decided: a local model through Ollama (MIT), so no paid API. The screens exist and call `/api/coach/*`, which 404s today |
+| Coach (LLM chat, plans, reviews) | partial | openGym's own coach module runs unchanged as `coach/` (21 routes) behind a secret, proxied by the backend after it resolves the session; the provider is a local Ollama model. Tested through the proxy and against the real service; not yet exercised with a live model |
 | Push notifications | not started | Substitute decided: Web Push with locally generated VAPID keys, no Firebase project |
 | OIDC / SSO | not started | Substitute decided: a generic OIDC client, tested against a self-hosted Authentik, so no hosted provider account |
 | Sharing, trainer, community, inbox | not started | Endurain-side social features on `/api/sharing*`, `/api/trainer`, `/api/shared/`. openGym's screens exist and 404 today |

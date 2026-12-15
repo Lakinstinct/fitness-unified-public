@@ -1,0 +1,12 @@
+{
+  "name": "fitness-unified-coach",
+  "private": true,
+  "type": "module",
+  "description": "openGym's Coach module, served behind the merged backend's session (AGPL-3.0-or-later)",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "undici": "^7.5.0"
+  }
+}

@@ -171,3 +171,33 @@ so the merge is too, and neither upstream's name or logo ships here.
   gets an open replacement with its licence recorded, and the gap written down:
   `docs/SUBSTITUTIONS.md` is the register, `docs/media/README.md` the long form
   for the picture set.
+
+## The Coach: openGym's own module, run beside the API
+
+The Coach is openGym's largest feature: prompts, a job queue, payload builders,
+provider adapters and a validator, 6,345 lines in `api/coach/`. Two options were
+on the table, and the decision is recorded here because it shapes the deployment.
+
+**Rejected: reimplement it in Python.** The vendored front end speaks this
+protocol exactly (jobs, `cid`-style polling, `disclosure`, `pending/resolve`).
+A Python rewrite would be a different coach behind a front end that expects
+openGym's, and it would drift every time the upstream moves.
+
+**Chosen: run openGym's module unchanged as its own service.** `coach/` is
+`api/coach/` copied verbatim, plus `server.mjs` (ours), which serves its routes on
+port 8091 behind a shared secret. The FastAPI backend proxies `/api/coach/*` and
+`/api/admin/coach/*` to it, after resolving the session, and tells it who the user
+is in `X-FU-User`. The service is never published in compose, so a browser cannot
+reach it and cannot forge a user; the secret is the only way in.
+
+Consequences worth knowing:
+
+- `docker compose up` now runs four services: `db`, `api`, `coach`, `web`.
+- With `FU_COACH_URL` empty (or the service down) every coach route answers
+  openGym's own `503 {code: "off"}`, which is the state its screens were built to
+  show. Nothing pretends the feature exists.
+- The provider is the admin's choice in the app. The one this project ships
+  configured for is a local Ollama model (see `docs/SUBSTITUTIONS.md`): free, no
+  account, nothing leaving the machine.
+- Updating the Coach means copying `api/coach/` again from the pinned upstream
+  commit. `coach/PATCHES.md` says which two files are ours.

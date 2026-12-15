@@ -26,11 +26,28 @@ services:
       FU_ISSUER: ${FU_ISSUER:-http://localhost:8090}
       FU_DATA_DIR: /data
       FU_ALLOWED_ORIGINS: '["http://localhost:8090","http://127.0.0.1:8090","https://localhost","capacitor://localhost"]'
+      # The Coach: openGym's own module, run beside the API (service below). With no
+      # COACH_URL the feature is off and its screens say so.
+      FU_COACH_URL: http://coach:8091
+      FU_COACH_SECRET: ${FU_COACH_SECRET:-change-me-coach-secret}
     volumes:
       - appdata:/data
       - ${OPENGYM_CATALOGUE:-./catalogue}:/catalogue:ro
     ports:
       - "8080:8080"
+
+  # openGym's Coach, unchanged (coach/), on its own port. It is never published:
+  # only the api service reaches it, with the shared secret. Point COACH_* at a
+  # local Ollama model (see docs/SUBSTITUTIONS.md) or any OpenAI-compatible endpoint,
+  # through the app's own admin screen.
+  coach:
+    build: ./coach
+    restart: unless-stopped
+    environment:
+      FU_COACH_SECRET: ${FU_COACH_SECRET:-change-me-coach-secret}
+      COACH_PORT: "8091"
+    expose:
+      - "8091"
 
   web:
     build: ./web

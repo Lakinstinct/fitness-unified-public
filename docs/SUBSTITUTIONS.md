@@ -40,3 +40,21 @@ best available, and the gap that remains.
   (never stored, session tokens cached instead); and it runs as a command today
   (`python -m app.scripts.garmin_import`), not on a schedule and not from a
   settings screen.
+
+## The AI coach
+
+- **Blocked:** openGym's Coach talks to a paid model provider (OpenAI, Anthropic,
+  Gemini and others), each of which needs an account and a bill.
+- **Used instead:** a local model through **Ollama** (MIT), reached over its
+  OpenAI-compatible endpoint. `coach/` is openGym's own coach module, unchanged,
+  so the behaviour is openGym's rather than a lookalike; the provider is set from
+  the app's own admin screen.
+- **Why:** no account, no per-token cost, and his training data never leaves the
+  machine he already runs the app on. Ollama is the largest and simplest of the
+  local runners, and its OpenAI-compatible endpoint means any other local server
+  works too.
+- **Gap:** the quality of the advice is the model's, and a small local model is
+  weaker than a frontier one. It needs Ollama running and a model pulled (for
+  example `ollama pull llama3.1`), which is a step he does once. The proxy and the
+  service are tested; the Coach has not yet been exercised end to end with a live
+  model in this build.

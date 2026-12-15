@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     # admin made. Off by default, as openGym ships it.
     invite_only: bool = False
 
+    # The Coach: openGym's own module, run as a separate service (coach/). Empty
+    # means this instance has no Coach, and its screens say so.
+    coach_url: str = ""
+    coach_secret: str = ""
+
     data_dir: str = "/data"
     exercise_catalogue: str = ""
 

@@ -21,6 +21,15 @@ service does.
   CC BY-SA 4.0 and are not relicensed by this project; a redistribution of them
   must keep this notice and the same licence.
 
+## openGym's Coach module (`coach/`)
+
+- Source: <https://github.com/DuarteSantos8/openGym>, `api/coach/`, at commit
+  `1160bc003c7f568482331a089dcba18e6a472036`.
+- Licence: AGPL-3.0, the same as this repository.
+- Copied unchanged, with two additions of ours: `server.mjs` (the service that
+  serves it behind our session) and `PATCHES.md` (why). Running openGym's own
+  module is the only way the Coach screens in `web/` are genuinely openGym's.
+
 ## openGym
 
 - Source: <https://github.com/DuarteSantos8/openGym>, AGPL-3.0.
