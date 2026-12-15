@@ -1,0 +1,75 @@
+name: ci
+
+# Every proposed change runs the checks before it can merge. The Android workflow
+# already runs on pull requests; this one covers the parts it does not: the backend
+# suite against a real database, and the web app's build in both flavours.
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend:
+    name: backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fitness
+          POSTGRES_PASSWORD: fitness
+          POSTGRES_DB: fitness_test
+        ports:
+          # The suite's default URL is localhost:5433, the port docker-compose uses
+          # on a developer machine, so CI and a laptop run the same command.
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest httpx garmin-fit-sdk
+      - name: Test
+        working-directory: backend
+        env:
+          FU_TEST_DATABASE_URL: postgresql+psycopg://fitness:fitness@localhost:5433/fitness_test
+        run: python -m pytest -q
+
+  web:
+    name: web build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install
+        working-directory: web
+        run: npm ci || npm install
+      - name: Tests this project added
+        working-directory: web
+        # openGym's own cross-repo parity tests import ../../../api/..., which is
+        # openGym's server tree and is not in this repository, so they are not run
+        # here. The whole web suite is a follow-up (issue #8).
+        run: npx vitest run src/lib/cardio.test.js src/lib/mobile-session.test.js
+      - name: Build the web app
+        working-directory: web
+        run: npx vite build
+      - name: Build the phone flavour
+        working-directory: web
+        env:
+          VITE_MOBILE: '1'
+        run: |
+          npx vite build
+          test -f dist/index.html
+          grep -q 'opengym-flavor" content="mobile"' dist/index.html
