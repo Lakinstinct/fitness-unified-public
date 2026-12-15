@@ -1452,6 +1452,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           {/* Merged product: Endurain's gear tracking (views/Gear.jsx). */}
           <Row icon="gear" iconTint="var(--orange)" title={t('Gear')} subtitle={t('Shoes and bikes, and how far they have gone')} accessory="chevron"
             onClick={() => nav('/gear')} />
+          {/* Merged product: Endurain's goals (views/Goals.jsx). */}
+          <Row icon="target" iconTint="var(--green)" title={t('Goals')} subtitle={t('A distance, time or session count for the week, month or year')} accessory="chevron"
+            onClick={() => nav('/goals')} />
           <KeptChangesRows />
         </> : DEMO ? <>
           <Row icon="info" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser. Go wild and change anything you like.')} />

@@ -19,6 +19,7 @@ from app.modules.activities import models as activities_models  # noqa: F401
 from app.modules.auth import models as auth_models  # noqa: F401
 from app.modules.exercises import models as exercises_models  # noqa: F401
 from app.modules.gear import models as gear_models  # noqa: F401
+from app.modules.goals import models as goals_models  # noqa: F401
 from app.modules.opengym_compat import account as opengym_account_models  # noqa: F401
 from app.modules.opengym_compat import calendar as opengym_calendar_models  # noqa: F401
 from app.modules.opengym_compat import passkeys as opengym_passkey_models  # noqa: F401

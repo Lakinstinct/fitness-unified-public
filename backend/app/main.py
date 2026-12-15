@@ -15,6 +15,7 @@ from app.modules.activities.routes import router as activities_router
 from app.modules.auth.routes import router as auth_router
 from app.modules.exercises.routes import router as exercises_router
 from app.modules.gear.routes import router as gear_router
+from app.modules.goals.routes import router as goals_router
 from app.modules.opengym_compat.account import router as opengym_account_router
 from app.modules.opengym_compat.calendar import router as calendar_router
 from app.modules.opengym_compat.coach import router as coach_router
@@ -50,7 +51,7 @@ app.add_middleware(
     expose_headers=["content-location", "retry-after", "ETag"],
 )
 
-for router in (auth_router, exercises_router, gear_router, training_router, activities_router, sync_router):
+for router in (auth_router, exercises_router, gear_router, goals_router, training_router, activities_router, sync_router):
     app.include_router(router, prefix=settings.root_path)
 
 # openGym's own front end talks to /api, unversioned, exactly as its server did.
