@@ -31,7 +31,7 @@ client contract in `web/src/lib/sharing-api.js` and
 | Phase | What it adds | State |
 | --- | --- | --- |
 | 1 | Data model and lifecycle: codes (hash only), requests, grants with per-category scopes, consent record, sharing log, and the member endpoints (`/api/sharing`, `/code`, `/connect`, `/decline`, `/update`, `/disconnect`, `/log`, `/export`) | done for a trainer without a gym. Tables `share_codes`, `share_grants`, `share_consents`, `share_log` (migration `e629bfa23c44`), and 15 tests in `tests/test_sharing.py` cover the whole lifecycle. The trainer's own side (`/api/trainer`, codes, answering a request, disconnecting) came with it, because a grant nobody can answer would leave every connection pending |
-| 2 | The trainer's side: the granted read surface, and the dashboard that reads a member's granted categories | the endpoints are in (`GET /api/trainer`, codes, answer, disconnect); the projection of a member's data to a trainer is not started |
+| 2 | The trainer's side: the granted read surface, and the dashboard that reads a member's granted categories | read side done: `GET /api/trainer/members` and `GET /api/trainer/member` project the member's own profile document through their grant, category by category, and every look is written to the member's log. 9 tests, and 4 more checking the projection against upstream's own `projections.js`. The photo endpoint, the write side (`suggest` and `apply`), suggestions, comments and undo are not started |
 | 3 | The trainer's own screens in the SPA, built from openGym's `Settings` rows and `Segmented`, and `trainers: { on: true }` in `/api/config` | not started |
 | 4 | Gyms: a gym entity, a lead row, joining and leaving, and the gym's view of its members | not started |
 
@@ -91,6 +91,42 @@ Two limits, stated rather than hidden:
 Gyms are phase 4. The columns (`gym_id`) and the response keys (`gym`, `gyms`,
 `leadOnly`, `leadMode`) exist and are null or empty, so the member screen's shape
 does not change when gyms arrive.
+
+## The trainer's read, and the two numbers that are not upstream's
+
+`GET /api/trainer/members` and `GET /api/trainer/member` are a port of
+`api/trainers/projections.js` over the member's own profile document, so a number a
+trainer sees is the number the member sees on their own screen. A category at `off`
+is not in the answer at all - not empty, absent - and no route takes a category as a
+parameter, so there is nothing to ask for directly. Every read writes to the
+member's log, folded into one line per day, person and category, so a dashboard that
+refreshes does not fill the log with the same sentence.
+
+The port is checked against upstream rather than against itself:
+`backend/tests/fixtures/projection-parity.json` is generated from openGym's own
+`projections.js` over one document and six sets of levels, and
+`tests/test_sharing_projections.py` compares every category, key for key. Regenerate
+with:
+
+    node scripts/sharing/projection-parity.mjs ../src-upstream/openGym > backend/tests/fixtures/projection-parity.json
+
+That check found two shapes I had wrong - the week is `{done, planned}` rather than a
+count, and the weight trend is `{last, d, delta, days}` - which is exactly the kind of
+difference that would have broken a screen without breaking a test.
+
+Two numbers are still this build's own, and they are named rather than hidden:
+
+- **streak.** openGym's is the freeze-rule walk in `api/coach/core/streak.js`, which
+  the member's own phone runs. This build counts weeks in a row with a session. It
+  will agree most of the time and disagree when the freeze rule is doing its job.
+- **planned days this week.** upstream asks its planner (`api/queue.js`: the queue,
+  pins and the combined pick). This build counts days the plan names something for
+  that is not a rest day, so it can overcount a day whose routine was deleted.
+
+Both are behind the same `levels` checks as everything else, so neither can show
+anything that was not granted. Porting `queue.js` and `streak.js` is the work that
+closes the gap, and until then a trainer sees a number that is close rather than
+identical, and the member's own screens are unaffected either way.
 
 ## What is deliberately not copied
 

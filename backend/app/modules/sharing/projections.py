@@ -172,10 +172,27 @@ def streak_weeks(state: dict[str, Any], today: str) -> int:
     return run
 
 
-def week_count(state: dict[str, Any], today: str) -> int:
+def week_count(state: dict[str, Any], today: str) -> dict[str, int]:
+    """Sessions this week against the days the plan has in it.
+
+    ``planned`` is the one number here that is not upstream's: openGym counts a day
+    as planned only when its planner resolves a routine for it (``api/queue.js``,
+    which brings the queue, pins and the combined pick with it). That module is not
+    ported yet, so a day counts as planned when the plan names something for it that
+    is not a rest day. It can overcount a day whose routine was deleted; it cannot
+    invent a day the member never planned.
+    """
+
     start = week_of(today, state)
     end = add_days(start, 6)
-    return len([w for w in records(state.get("workouts")) if is_iso(w.get("d")) and start <= w["d"] <= end])
+    done = len([w for w in records(state.get("workouts")) if is_iso(w.get("d")) and start <= w["d"] <= end])
+    plan = state.get("dayPlan") if isinstance(state.get("dayPlan"), dict) else {}
+    planned = 0
+    for offset in range(7):
+        day = add_days(start, offset)
+        if day in plan and plan[day] != "rest":
+            planned += 1
+    return {"done": done, "planned": planned}
 
 
 def missed_days(state: dict[str, Any], today: str, days: int = 7) -> list[str]:
@@ -194,21 +211,20 @@ def missed_days(state: dict[str, Any], today: str, days: int = 7) -> list[str]:
     return sorted(out)
 
 
-def weight_trend(state: dict[str, Any], today: str, days: int = 28) -> dict[str, Any] | None:
+def weight_trend(state: dict[str, Any], today: str, days: int = 14) -> dict[str, Any] | None:
+    """The newest weight, and how far it moved from the first entry in the window."""
+
     entries = [e for e in records(state.get("bodyweight")) if is_iso(e.get("d")) and num(e.get("w")) > 0]
     entries.sort(key=lambda e: e["d"])
-    if len(entries) < 2:
+    if not entries:
         return None
     last = entries[-1]
-    earlier = [e for e in entries if add_days(today, -days) <= e["d"] < last["d"]]
-    if not earlier:
-        return None
-    first = earlier[0]
+    earlier = [e for e in entries if e["d"] >= add_days(today, -days) and e["d"] < last["d"]]
     return {
-        "w": num(last["w"]),
+        "last": num(last["w"]),
         "d": last["d"],
-        "delta": round((num(last["w"]) - num(first["w"])) * 10) / 10,
-        "days": days_between(first["d"], last["d"]),
+        "delta": round((num(last["w"]) - num(earlier[0]["w"])) * 10) / 10 if earlier else None,
+        "days": days,
     }
 
 
@@ -519,7 +535,8 @@ def project(
             "routines": routines,
             "week": state.get("week") if isinstance(state.get("week"), dict) else {},
             "dayPlan": day_plan,
-            "weekStart": state.get("weekStart") if isinstance(state.get("weekStart"), str) else "mon",
+            # openGym's client takes the week start as a number: 1 for Monday, 0 for Sunday.
+            "weekStart": 1 if state.get("weekStart", "mon") == "mon" else 0,
         }
         for key in ("queue", "rotation", "schedule"):
             if state.get(key):

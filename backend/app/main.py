@@ -24,6 +24,7 @@ from app.modules.opengym_compat.oidc import router as oidc_router
 from app.modules.opengym_compat.passkeys import router as passkeys_router
 from app.modules.opengym_compat.push import router as push_router
 from app.modules.opengym_compat.routes import router as opengym_router
+from app.modules.sharing.dashboard import router as sharing_dashboard_router
 from app.modules.sharing.routes import router as sharing_router
 from app.modules.stats.routes import router as stats_router
 from app.modules.sync.routes import router as sync_router
@@ -59,6 +60,7 @@ for router in (auth_router, exercises_router, gear_router, goals_router, trainin
 
 # openGym's own front end talks to /api, unversioned, exactly as its server did.
 app.include_router(sharing_router)
+app.include_router(sharing_dashboard_router)
 app.include_router(opengym_router)
 app.include_router(opengym_account_router)
 app.include_router(passkeys_router)

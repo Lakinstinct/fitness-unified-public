@@ -1,0 +1,716 @@
+{
+  "today": "2026-12-16",
+  "cases": [
+    {
+      "levels": {
+        "metrics": "view",
+        "workouts": "view",
+        "bodyweight": "view",
+        "measurements": "view",
+        "plans": "view",
+        "notes": "view",
+        "photos": "view"
+      },
+      "summary": {
+        "shares": [
+          "metrics",
+          "workouts",
+          "bodyweight",
+          "measurements",
+          "plans",
+          "notes",
+          "photos"
+        ],
+        "flags": [
+          {
+            "kind": "pr",
+            "n": 1,
+            "ex": [
+              "0003"
+            ]
+          }
+        ],
+        "lastWorkout": "2026-12-15",
+        "streak": 3,
+        "week": {
+          "done": 1,
+          "planned": 1
+        },
+        "perWeek": 1,
+        "idleDays": 1,
+        "weight": {
+          "last": 78.5,
+          "d": "2026-12-14",
+          "delta": null,
+          "days": 14
+        },
+        "unit": "kg"
+      },
+      "project": {
+        "shared": [
+          "metrics",
+          "workouts",
+          "bodyweight",
+          "measurements",
+          "plans",
+          "notes",
+          "photos"
+        ],
+        "unit": "kg",
+        "metrics": {
+          "shares": [
+            "metrics",
+            "workouts",
+            "bodyweight",
+            "measurements",
+            "plans",
+            "notes",
+            "photos"
+          ],
+          "flags": [
+            {
+              "kind": "pr",
+              "n": 1,
+              "ex": [
+                "0003"
+              ]
+            }
+          ],
+          "lastWorkout": "2026-12-15",
+          "streak": 3,
+          "week": {
+            "done": 1,
+            "planned": 1
+          },
+          "perWeek": 1,
+          "idleDays": 1,
+          "weight": {
+            "last": 78.5,
+            "d": "2026-12-14",
+            "delta": null,
+            "days": 14
+          },
+          "unit": "kg",
+          "stats": {
+            "weeks": [
+              {
+                "week": "2026-10-26",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-02",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-09",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-16",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-23",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-30",
+                "sessions": 1,
+                "volume": 330
+              },
+              {
+                "week": "2026-12-07",
+                "sessions": 2,
+                "volume": 400
+              },
+              {
+                "week": "2026-12-14",
+                "sessions": 1,
+                "volume": 500
+              }
+            ],
+            "lifts": [
+              {
+                "id": "0003",
+                "e1rm": 121,
+                "before": null
+              },
+              {
+                "id": "0001",
+                "e1rm": 93.3,
+                "before": null
+              }
+            ]
+          }
+        },
+        "workouts": {
+          "list": [
+            {
+              "id": "2026-12-15|1000",
+              "d": "2026-12-15",
+              "start": 1000,
+              "end": 3601000,
+              "name": "Squat day",
+              "routineId": null,
+              "entries": [
+                {
+                  "id": "0003",
+                  "sets": [
+                    {
+                      "w": 100,
+                      "r": 5,
+                      "done": true
+                    },
+                    {
+                      "w": 60,
+                      "r": 8,
+                      "done": true,
+                      "warmup": true
+                    }
+                  ]
+                }
+              ],
+              "prs": [
+                "0003"
+              ],
+              "volume": 500,
+              "sets": 1,
+              "mins": 60
+            },
+            {
+              "id": "2026-12-13|1000",
+              "d": "2026-12-13",
+              "start": 1000,
+              "end": 2401000,
+              "name": "Bench day",
+              "routineId": null,
+              "entries": [
+                {
+                  "id": "0001",
+                  "sets": [
+                    {
+                      "w": 80,
+                      "r": 5,
+                      "done": true
+                    }
+                  ],
+                  "note": "slow"
+                }
+              ],
+              "prs": [],
+              "volume": 400,
+              "sets": 1,
+              "mins": 40,
+              "note": "felt heavy"
+            }
+          ],
+          "next": "2026-12-13"
+        },
+        "plans": {
+          "routines": [
+            {
+              "id": "r1",
+              "name": "Full body",
+              "ex": [
+                {
+                  "id": "0003",
+                  "sets": 3
+                }
+              ]
+            }
+          ],
+          "week": {},
+          "dayPlan": {
+            "2026-12-17": "r1"
+          },
+          "weekStart": 1
+        },
+        "bodyweight": {
+          "entries": [
+            {
+              "d": "2026-11-20",
+              "w": 80
+            },
+            {
+              "d": "2026-12-14",
+              "w": 78.5
+            }
+          ],
+          "targetW": 75
+        },
+        "measurements": {
+          "entries": [
+            {
+              "d": "2026-12-01",
+              "chest": 102,
+              "note": "morning"
+            }
+          ],
+          "custom": [
+            {
+              "id": "m1",
+              "name": "Waist",
+              "unit": "cm"
+            }
+          ]
+        },
+        "notes": {
+          "days": {
+            "2026-12-14": {
+              "tag": "sleep",
+              "text": "slept badly"
+            }
+          }
+        },
+        "photos": {
+          "count": 0,
+          "last": null,
+          "items": []
+        },
+        "customEx": [
+          {
+            "id": "0003",
+            "name": "Back Squat",
+            "muscles": [
+              "quads"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "levels": {
+        "workouts": "view"
+      },
+      "summary": {
+        "shares": [
+          "workouts"
+        ],
+        "flags": [],
+        "unit": "kg"
+      },
+      "project": {
+        "shared": [
+          "workouts"
+        ],
+        "unit": "kg",
+        "workouts": {
+          "list": [
+            {
+              "id": "2026-12-15|1000",
+              "d": "2026-12-15",
+              "start": 1000,
+              "end": 3601000,
+              "name": "Squat day",
+              "routineId": null,
+              "entries": [
+                {
+                  "id": "0003",
+                  "sets": [
+                    {
+                      "w": 100,
+                      "r": 5,
+                      "done": true
+                    },
+                    {
+                      "w": 60,
+                      "r": 8,
+                      "done": true,
+                      "warmup": true
+                    }
+                  ]
+                }
+              ],
+              "prs": [
+                "0003"
+              ],
+              "volume": 500,
+              "sets": 1,
+              "mins": 60
+            },
+            {
+              "id": "2026-12-13|1000",
+              "d": "2026-12-13",
+              "start": 1000,
+              "end": 2401000,
+              "name": "Bench day",
+              "routineId": null,
+              "entries": [
+                {
+                  "id": "0001",
+                  "sets": [
+                    {
+                      "w": 80,
+                      "r": 5,
+                      "done": true
+                    }
+                  ]
+                }
+              ],
+              "prs": [],
+              "volume": 400,
+              "sets": 1,
+              "mins": 40
+            }
+          ],
+          "next": "2026-12-13"
+        },
+        "customEx": [
+          {
+            "id": "0003",
+            "name": "Back Squat",
+            "muscles": [
+              "quads"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "levels": {
+        "metrics": "view",
+        "workouts": "view"
+      },
+      "summary": {
+        "shares": [
+          "metrics",
+          "workouts"
+        ],
+        "flags": [
+          {
+            "kind": "pr",
+            "n": 1,
+            "ex": [
+              "0003"
+            ]
+          }
+        ],
+        "lastWorkout": "2026-12-15",
+        "streak": 3,
+        "week": {
+          "done": 1,
+          "planned": 1
+        },
+        "perWeek": 1,
+        "idleDays": 1,
+        "unit": "kg"
+      },
+      "project": {
+        "shared": [
+          "metrics",
+          "workouts"
+        ],
+        "unit": "kg",
+        "metrics": {
+          "shares": [
+            "metrics",
+            "workouts"
+          ],
+          "flags": [
+            {
+              "kind": "pr",
+              "n": 1,
+              "ex": [
+                "0003"
+              ]
+            }
+          ],
+          "lastWorkout": "2026-12-15",
+          "streak": 3,
+          "week": {
+            "done": 1,
+            "planned": 1
+          },
+          "perWeek": 1,
+          "idleDays": 1,
+          "unit": "kg",
+          "stats": {
+            "weeks": [
+              {
+                "week": "2026-10-26",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-02",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-09",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-16",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-23",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-30",
+                "sessions": 1,
+                "volume": 330
+              },
+              {
+                "week": "2026-12-07",
+                "sessions": 2,
+                "volume": 400
+              },
+              {
+                "week": "2026-12-14",
+                "sessions": 1,
+                "volume": 500
+              }
+            ],
+            "lifts": [
+              {
+                "id": "0003",
+                "e1rm": 121,
+                "before": null
+              },
+              {
+                "id": "0001",
+                "e1rm": 93.3,
+                "before": null
+              }
+            ]
+          }
+        },
+        "workouts": {
+          "list": [
+            {
+              "id": "2026-12-15|1000",
+              "d": "2026-12-15",
+              "start": 1000,
+              "end": 3601000,
+              "name": "Squat day",
+              "routineId": null,
+              "entries": [
+                {
+                  "id": "0003",
+                  "sets": [
+                    {
+                      "w": 100,
+                      "r": 5,
+                      "done": true
+                    },
+                    {
+                      "w": 60,
+                      "r": 8,
+                      "done": true,
+                      "warmup": true
+                    }
+                  ]
+                }
+              ],
+              "prs": [
+                "0003"
+              ],
+              "volume": 500,
+              "sets": 1,
+              "mins": 60
+            },
+            {
+              "id": "2026-12-13|1000",
+              "d": "2026-12-13",
+              "start": 1000,
+              "end": 2401000,
+              "name": "Bench day",
+              "routineId": null,
+              "entries": [
+                {
+                  "id": "0001",
+                  "sets": [
+                    {
+                      "w": 80,
+                      "r": 5,
+                      "done": true
+                    }
+                  ]
+                }
+              ],
+              "prs": [],
+              "volume": 400,
+              "sets": 1,
+              "mins": 40
+            }
+          ],
+          "next": "2026-12-13"
+        },
+        "customEx": [
+          {
+            "id": "0003",
+            "name": "Back Squat",
+            "muscles": [
+              "quads"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "levels": {
+        "metrics": "view"
+      },
+      "summary": {
+        "shares": [
+          "metrics"
+        ],
+        "flags": [
+          {
+            "kind": "pr",
+            "n": 1
+          }
+        ],
+        "lastWorkout": "2026-12-15",
+        "streak": 3,
+        "week": {
+          "done": 1,
+          "planned": 1
+        },
+        "perWeek": 1,
+        "idleDays": 1,
+        "unit": "kg"
+      },
+      "project": {
+        "shared": [
+          "metrics"
+        ],
+        "unit": "kg",
+        "metrics": {
+          "shares": [
+            "metrics"
+          ],
+          "flags": [
+            {
+              "kind": "pr",
+              "n": 1
+            }
+          ],
+          "lastWorkout": "2026-12-15",
+          "streak": 3,
+          "week": {
+            "done": 1,
+            "planned": 1
+          },
+          "perWeek": 1,
+          "idleDays": 1,
+          "unit": "kg",
+          "stats": {
+            "weeks": [
+              {
+                "week": "2026-10-26",
+                "sessions": 0
+              },
+              {
+                "week": "2026-11-02",
+                "sessions": 0
+              },
+              {
+                "week": "2026-11-09",
+                "sessions": 0
+              },
+              {
+                "week": "2026-11-16",
+                "sessions": 0
+              },
+              {
+                "week": "2026-11-23",
+                "sessions": 0
+              },
+              {
+                "week": "2026-11-30",
+                "sessions": 1
+              },
+              {
+                "week": "2026-12-07",
+                "sessions": 2
+              },
+              {
+                "week": "2026-12-14",
+                "sessions": 1
+              }
+            ]
+          }
+        },
+        "customEx": []
+      }
+    },
+    {
+      "levels": {
+        "notes": "view"
+      },
+      "summary": {
+        "shares": [
+          "notes"
+        ],
+        "flags": [],
+        "unit": "kg"
+      },
+      "project": {
+        "shared": [
+          "notes"
+        ],
+        "unit": "kg",
+        "notes": {
+          "days": {
+            "2026-12-14": {
+              "tag": "sleep",
+              "text": "slept badly"
+            }
+          }
+        },
+        "customEx": []
+      }
+    },
+    {
+      "levels": {},
+      "summary": {
+        "shares": [],
+        "flags": [],
+        "unit": "kg"
+      },
+      "project": {
+        "shared": [],
+        "unit": "kg",
+        "customEx": []
+      }
+    }
+  ],
+  "empty": {
+    "summary": {
+      "shares": [
+        "metrics",
+        "workouts",
+        "bodyweight",
+        "measurements",
+        "plans",
+        "notes",
+        "photos"
+      ],
+      "flags": []
+    },
+    "project": {
+      "shared": [
+        "metrics",
+        "workouts",
+        "bodyweight",
+        "measurements",
+        "plans",
+        "notes",
+        "photos"
+      ],
+      "unit": "kg"
+    }
+  }
+}
