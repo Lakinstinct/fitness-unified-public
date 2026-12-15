@@ -152,10 +152,39 @@ export function ActivityDetail() {
   const [activity, setActivity] = useState(null)
   const [error, setError] = useState(null)
   const [series, setSeries] = useState([])
+  const [candidates, setCandidates] = useState(null)
+  const [linkError, setLinkError] = useState(null)
 
   useEffect(() => {
     apiGet(`/api/v1/activities/${id}`).then(setActivity).catch((problem) => setError(problem.message))
   }, [id])
+
+  // The logged sessions this activity could be the same workout as, when it is
+  // not already linked to one: two records of one workout are counted twice until
+  // they are joined (docs/ARCHITECTURE.md).
+  useEffect(() => {
+    if (!activity || activity.session_id) return
+    apiGet(`/api/v1/activities/${id}/session-candidates`)
+      .then(answer => setCandidates(answer.items))
+      .catch(() => setCandidates([]))
+  }, [activity, id])
+
+  async function link(sessionId) {
+    setLinkError(null)
+    try {
+      const { apiFetch } = await import('../lib/mobile-session.js')
+      const answer = await apiFetch(`/api/v1/activities/${id}/link-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId }),
+      })
+      if (!answer.ok) throw new Error(`HTTP ${answer.status}`)
+      setActivity(await apiGet(`/api/v1/activities/${id}`))
+      setCandidates([])
+    } catch (problem) {
+      setLinkError(problem.message)
+    }
+  }
 
   // A heart-rate curve, drawn with openGym's own chart: the streams are stored per
   // sample, so the points are just (timestamp, value) pairs.
@@ -197,6 +226,37 @@ export function ActivityDetail() {
       {activity.average_hr ? <Row icon="heart" title={t('Heart rate')} value={`${activity.average_hr} / ${activity.max_hr || activity.average_hr}`} /> : null}
       {activity.calories ? <Row icon="flame" title={t('Calories')} value={String(activity.calories)} /> : null}
     </div>
+
+    {(activity.session_id || (candidates && candidates.length > 0) || linkError) && (
+      <div className="list" style={{ marginBottom: 16 }}>
+        {activity.session_id ? (
+          <Row
+            icon="link"
+            title={t('Same workout as a logged session')}
+            subtitle={t('One workout, two records: the totals count it once')}
+          />
+        ) : (
+          <>
+            <Row
+              icon="linkDashed"
+              title={t('Is this the same workout as one you logged?')}
+              subtitle={t('Join the two and it counts once in your totals')}
+            />
+            {(candidates || []).map(candidate => (
+              <Row
+                key={candidate.id}
+                icon="dumbbell"
+                title={candidate.name}
+                subtitle={new Date(candidate.started_at).toLocaleString()}
+                accessory="chevron"
+                onClick={() => link(candidate.id)}
+              />
+            ))}
+            {linkError && <Row icon="warning" title={linkError} />}
+          </>
+        )}
+      </div>
+    )}
 
     {series.length > 1 && <>
       <div className="hdr" style={{ paddingInline: 0 }}><h2 style={{ margin: 0 }}>{t('Heart rate')}</h2></div>

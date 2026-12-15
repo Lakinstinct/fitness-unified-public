@@ -71,7 +71,7 @@ line of new UI: they are openGym's screens, running.
 | Gear | done | `gear` + `activity_gear`, CRUD, assign an activity, distance counted from the activities attributed to it (never stored, so an edit cannot leave a wrong total), wear against what it was bought for. `views/Gear.jsx` in openGym's parts, reached from Settings. 4 tests, verified in a browser |
 | Goals | done | `goals` with a metric (distance, time, sessions, climb), a period (week, month, year) and a target; progress is counted from the activities inside the current period, so an edited activity cannot leave a stale total. `views/Goals.jsx` in openGym's parts, reached from Settings. 4 tests, verified in a browser |
 | Followers, notifications, health metrics | not started | Endurain-side models and screens |
-| Merged timeline (a logged workout and an imported file of the same workout) | partial | The link exists and is tested: `activities.session_id`, candidates within two hours, one activity per session, undoable. Stats, streaks and goals do not yet count a linked pair once, and History does not yet show the pair as one row |
+| Merged timeline (a logged workout and an imported file of the same workout) | partial | The link exists, is tested and is offered in the UI: `activities.session_id`, candidates within two hours, one activity per session, undoable, and an activity's own screen asks "Is this the same workout as one you logged?" with the candidates listed. Stats, streaks and goals do not yet count a linked pair once, and openGym's History does not yet show the pair as one row |
 
 ## Endurain — accounts
 
