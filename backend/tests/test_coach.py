@@ -130,3 +130,29 @@ def test_a_coach_service_that_is_down_leaves_the_key_out(client, monkeypatch):
     monkeypatch.setattr(routes_module, "_coach_http_get", boom)
     sign_up(client)
     assert "coach" not in client.get("/api/config").json()
+
+
+def test_a_coach_url_without_a_secret_refuses_to_start(monkeypatch):
+    """A silent 401 from the service looks like a missing feature, not a missing setting."""
+
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "coach_url", "http://coach.test")
+    monkeypatch.setattr(settings, "coach_secret", "")
+    from app.main import check_configuration
+
+    with pytest.raises(RuntimeError) as problem:
+        check_configuration()
+    assert "FU_COACH_SECRET" in str(problem.value)
+
+
+def test_a_secret_without_a_url_only_warns(monkeypatch, caplog):
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "coach_url", "")
+    monkeypatch.setattr(settings, "coach_secret", "s3cret")
+    from app.main import check_configuration
+
+    check_configuration()  # no exception: no Coach is a valid instance

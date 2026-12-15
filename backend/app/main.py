@@ -76,6 +76,32 @@ async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
     )
 
 
+@app.on_event("startup")
+def check_configuration() -> None:
+    """Refuse to start with a configuration that would fail silently.
+
+    A Coach URL with no shared secret is the one that matters: the service answers
+    every call with 401 and the app shows "not set up", which looks like a missing
+    feature rather than a missing setting.
+    """
+
+    import logging
+
+    if settings.coach_url and not settings.coach_secret:
+        raise RuntimeError(
+            "FU_COACH_URL is set but FU_COACH_SECRET is empty: the Coach service would "
+            "refuse every request. Set the same secret on both, or clear FU_COACH_URL."
+        )
+    if settings.coach_secret and not settings.coach_url:
+        logging.getLogger(__name__).warning(
+            "FU_COACH_SECRET is set but FU_COACH_URL is empty: no Coach will run"
+        )
+    if settings.oidc_issuer and not settings.oidc_client_id:
+        logging.getLogger(__name__).warning(
+            "FU_OIDC_ISSUER is set but FU_OIDC_CLIENT_ID is empty: no SSO button will appear"
+        )
+
+
 @app.get(f"{settings.root_path}/about")
 def about() -> dict[str, str]:
     """Name, version and licence of this server."""

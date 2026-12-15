@@ -48,6 +48,13 @@ services:
       COACH_PORT: "8091"
     expose:
       - "8091"
+    healthcheck:
+      # Its own answer, not a TCP connect: the service only starts once the secret
+      # is set, so a healthy check means it is actually serving routes.
+      test: ["CMD-SHELL", "wget -qO- --header=\"x-fu-secret: $${FU_COACH_SECRET}\" http://127.0.0.1:8091/health > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
   web:
     build: ./web
