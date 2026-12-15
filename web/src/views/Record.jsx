@@ -33,6 +33,7 @@ import {
   readSpool,
   recorder,
 } from '../lib/cardio.js'
+import { announcementConfig, readAnnouncementSettings } from '../lib/announcements.js'
 
 const SPORTS = [
   { value: 'run', label: 'Run' },
@@ -141,7 +142,14 @@ export default function Record() {
       // Auto-pause on by default, five seconds of stillness, the same default as
       // Endurain's own recorder: the service pauses and resumes itself, and state()
       // says which of the two paused it.
-      const now = await plugin.start({ type: sport, autoPause: { enabled: true, delaySeconds: 5 } })
+      const announcements = announcementConfig(readAnnouncementSettings())
+      const now = await plugin.start({
+        type: sport,
+        autoPause: { enabled: true, delaySeconds: 5 },
+        // Every localized string goes over once; the service only substitutes values,
+        // which is what lets it keep announcing with the WebView frozen.
+        ...(announcements ? { announcements } : {}),
+      })
       startedAt.current = now?.startedAt || Date.now()
       setState(now)
     } catch (problem) {

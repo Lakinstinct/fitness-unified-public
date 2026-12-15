@@ -1,47 +1,51 @@
-# Android patch v2.5 - auto-pause, first piece of issue #24
+# Android patch v2.6 - spoken announcements, second piece of issue #24
 
-Code plus docs. Auto-pause is ported from Endurain's phone app, unit-tested against Endurain's own
-shared vectors, and the debug APK builds. It has **not** run on the phone yet, so it is not done.
+Code plus docs. Ported from Endurain's phone app, tested against their own vectors, debug APK builds.
+Not done until it speaks on the phone with the screen off.
 
 ## Files
 
-- `app/src/main/java/app/fitnessunified/AutoPauseDetector.java` (new): the port. Pure JVM, no Android
-  types, so the vectors run as a plain unit test.
-- `app/src/test/java/app/fitnessunified/AutoPauseDetectorTest.java` (new): the nine shared vector
-  cases from endurain-flutter `test/fixtures/movement_auto_pause_vectors.json`, plus three checks of
-  our own (back-dating, reset, the distance formula). 12 tests, all green.
-- `app/src/main/java/app/fitnessunified/RecordingService.java`: feeds every fix to the detector, pauses
-  and resumes itself, back-dates the pause to when movement stopped, starts a new track segment on
-  resume, and reports the state.
-- `app/src/main/java/app/fitnessunified/ActivityRecorderPlugin.java`: `start({ type, autoPause })` and
-  a new `setAutoPause({ enabled, delaySeconds })`.
-- `app/src/main/res/values/strings.xml`: "Recording auto-paused" for the notification.
-- `docs/mobile/capability-contract.md`: the exact plugin contract, and where the detector comes from.
-- `docs/mobile/parity-mobile.md`: E1 says what is now ported and what remains.
+- `AnnouncementThresholds.java` (new): the threshold maths, ported from their
+  `AnnouncementThresholdCalculator`. The crossing is interpolated so "every 1 km" is announced at the
+  instant the kilometre was crossed, not at the next fix.
+- `AnnouncementState.java` (new): the configuration the page sends plus the durable counters that stop
+  a milestone repeating, including across a process restart.
+- `AnnouncementSpeech.java` (new): the sentence, built by literal substitution into the page's own
+  localized templates. Decimal separators follow the locale so German says "1,5 km".
+- `AnnouncementScheduler.java` (new): what to speak on a fix and on the clock, with the segment-break
+  rule that stops a pause being counted as distance.
+- `GeoDistance.java` (new): haversine, shared with the auto-pause detector.
+- `RecordingService.java`: parses the configuration, speaks on accepted fixes, ticks once a second so a
+  time-based schedule still announces while standing still, and speaks the pause and resume lines.
+- `ActivityRecorderPlugin.java`: `start({ announcements })`, `setAnnouncements`, and
+  `previewAnnouncement` for the settings screen's sample.
+- `docs/mobile/capability-contract.md`: the full configuration shape and what each placeholder means.
+- `docs/mobile/parity-mobile.md`: E1 now says what is ported.
 
-## The JS contract for the SPA
+## Tests
+
+46 green: 12 auto-pause, 18 announcement-threshold vectors from Endurain's shared file, 8 scheduler
+cases, 8 speech cases (substitution, lap vs overall, speed vs pace, no-pace, imperial, German decimal
+separator, the clock format, and the preview).
+
+## For the SPA
+
+Announcements need the page to send localized strings, because that is where our translations live:
 
 ```
-await R.start({ type: 'run', autoPause: { enabled: true, delaySeconds: 5 } })
-await R.setAutoPause({ enabled: false })   // off mid-run; if it was holding the run paused, this resumes
-const s = await R.state()
-// s.pausedBy is "auto" | "user" | null; s.autoPauseEnabled and s.autoPauseDelaySeconds are the setting
+await R.start({ type: 'run', announcements: {
+  enabled: true, languageTag: 'en-GB', intervalUnit: 'distance', distanceIntervalMeters: 1000,
+  useImperialUnits: false, metric: 'pace',
+  distanceUnitTemplate: '{value} km', metricUnitTemplate: '{value} min/km', metricLabel: 'Pace',
+  messageTemplate: '{distance} in {duration}, {lapMetric} for the last lap, {overallMetric} overall',
+  autoPausedMessage: 'Paused', autoResumedMessage: 'Resumed', noPaceMessage: 'no pace' } })
 ```
 
-The delay is clamped to 1 s to 600 s, default 5 s. Show "Auto-paused" when `pausedBy === "auto"`, so
-the user knows the phone did it and that moving again will start the recording.
-
-## Behaviour, from Endurain
-
-- Moving means a reported speed of at least 0.6 m/s, or, without a reported speed, displacement that
-  clears both fixes' combined accuracy radius and moves at least that fast.
-- A fix worse than 30 m accuracy never counts as movement and is never remembered.
-- Three consecutive moving fixes resume the recording.
-- An automatic pause is back-dated to when movement stopped, so the delay is not recorded as time, and
-  the fix that resumes the recording is kept as the start of a new segment.
+`previewAnnouncement` returns the exact sentence the settings screen should play, so the preview and
+the run cannot disagree.
 
 ## Not done until
 
-A ride on his phone with the screen off: stop for a minute, see it auto-pause, ride off, see it
-resume, and check that the paused stretch is missing from the moving time and that the saved track
-has no straight line across the gap.
+A run on his phone with the screen off and headphones on: the kilometre announcement arrives at the
+kilometre, music dips rather than stops, the pause and resume lines fire with auto-pause, and nothing
+repeats.
