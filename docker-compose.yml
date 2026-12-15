@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fitness
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fitness}
+      POSTGRES_DB: fitness
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fitness -d fitness"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FU_DATABASE_URL: postgresql+psycopg://fitness:${POSTGRES_PASSWORD:-fitness}@db:5432/fitness
+      FU_SECRET_KEY: ${FU_SECRET_KEY:-change-me-to-a-long-random-string}
+      FU_ISSUER: ${FU_ISSUER:-http://localhost:8090}
+      FU_DATA_DIR: /data
+      FU_ALLOWED_ORIGINS: '["http://localhost:8090","http://127.0.0.1:8090","https://localhost","capacitor://localhost"]'
+    volumes:
+      - appdata:/data
+      - ${OPENGYM_CATALOGUE:-./catalogue}:/catalogue:ro
+    ports:
+      - "8080:8080"
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8090:80"
+
+volumes:
+  pgdata:
+  appdata:

@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+*.log
+
+# Local state
+.env
+data/
+*.fit
+!backend/tests/fixtures/*.fit
+
+# Editors
+.vscode/
+.idea/
+.DS_Store

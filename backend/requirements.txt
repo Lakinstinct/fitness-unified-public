@@ -1,0 +1,15 @@
+# Runtime dependencies. Mirrors [project].dependencies in pyproject.toml, which
+# is the same list used for development. Pinned to the ranges that were tested.
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+alembic>=1.13
+psycopg[binary]>=3.2
+pydantic>=2.7
+pydantic-settings>=2.3
+email-validator>=2.1
+pwdlib[argon2]>=0.2
+pyjwt>=2.8
+python-multipart>=0.0.9
+fitdecode>=0.11.0
+gpxpy>=1.6

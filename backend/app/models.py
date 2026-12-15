@@ -1,0 +1,15 @@
+"""Import every model module so the whole schema is registered at once.
+
+SQLAlchemy resolves a foreign key by looking the target table up in the
+metadata, so a script that imports one model in isolation cannot build a mapper.
+Importing this module first is the fix, and it is what ``main`` and the Alembic
+environment do.
+"""
+
+from app.modules.activities import models as activities  # noqa: F401
+from app.modules.auth import models as auth  # noqa: F401
+from app.modules.exercises import models as exercises  # noqa: F401
+from app.modules.training import models as training  # noqa: F401
+from app.modules.users import models as users  # noqa: F401
+
+__all__ = ["activities", "auth", "exercises", "training", "users"]

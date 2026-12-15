@@ -1,0 +1,43 @@
+# Notices and attribution
+
+## This project
+
+Fitness Unified is licensed **AGPL-3.0-or-later** (see `LICENSE`), because both
+upstreams it merges are AGPL-3.0. If this is ever run as a service that other
+people use, the AGPL requires the source of the running version to be offered to
+those users. A private repository does not satisfy that requirement; running the
+service does.
+
+## openGym
+
+- Source: <https://github.com/DuarteSantos8/openGym>, AGPL-3.0.
+- Commit read for the merge: `1160bc003c7f568482331a089dcba18e6a472036`.
+- **The exercise media is not AGPL.** The stills and animations in
+  `catalogue/media/` are © Aliaksandr Makatserchyk, Gym visual
+  (<https://gymvisual.com>), provided strictly for use inside openGym. They are
+  **not** copied into this repository, and they must not be: reusing them needs a
+  licence from Gym visual. What is used here is the text of the catalogue (name,
+  body part, equipment, target, description, instructions), which this project
+  reads from openGym's own files at seed time.
+- openGym's design system (`frontend/src/index.css`) informed the visual
+  language of the web app, as the product owner asked.
+
+## Endurain
+
+- Source: <https://github.com/endurain-project/endurain>, AGPL-3.0.
+- Commit read for the merge: `8ababe35321e32f7f9c8d847aec4880db61eec82`.
+- **Endurain® is a trademark of João Vitória Silva.** The name and logo are not
+  used for this product, in its interface or its repository, and the trademark
+  policy (`TRADEMARK.md` upstream) forbids commercial use of them without
+  written permission.
+- Endurain's documented API contract (client-type header, PKCE exchange, token
+  bodies, error URNs, idempotency) is implemented here so that existing clients
+  keep working. Its FIT parser's field mapping is reproduced in
+  `backend/app/modules/activities/parsers/fit.py`.
+
+## Python and JavaScript dependencies
+
+Every dependency is free and open source, installed from PyPI or npm: FastAPI,
+SQLAlchemy, Alembic, psycopg, pydantic, PyJWT, pwdlib (Argon2), fitdecode,
+gpxpy, uvicorn; React, Vite, TypeScript. No paid service, API key or card is
+needed to build or run this project.

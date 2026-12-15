@@ -1,0 +1,419 @@
+"""Activities: upload, import status, list, detail, edit.
+
+The upload contract is Endurain's: a multipart ``file`` field, an
+``Idempotency-Key`` that must be an RFC 9651 quoted string, an answer of
+``202`` with ``content-location`` and ``retry-after``, and a job to poll.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from typing import Annotated
+
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Header,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session as DbSession, selectinload
+
+from app.core.config import get_settings
+from app.core.db import get_db, utcnow
+from app.core.deps import CurrentUser
+from app.modules.activities.importer import content_key, import_dir, process_job
+from app.modules.activities.models import Activity, ActivitySet, ImportJob
+from app.modules.activities.parsers import registry
+from app.modules.activities.parsers.base import ParseError
+from app.modules.training.routes import check_if_match, etag_for
+
+router = APIRouter(prefix="/activities", tags=["activities"])
+
+# RFC 9651 quoted string: "..." with optional escaped characters inside.
+_QUOTED = re.compile(r'^"(?:[^"\\]|\\.)*"$')
+
+
+def parse_idempotency_key(value: str | None) -> str | None:
+    """Validate the header and return its unquoted value."""
+
+    if value is None:
+        return None
+    if not _QUOTED.match(value.strip()):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"type": "urn:fu:error:invalid-idempotency-key", "title": "invalid-idempotency-key"},
+        )
+    return value.strip()[1:-1]
+
+
+class ImportAccepted(BaseModel):
+    job_id: str
+    status: str
+    content_location: str
+
+
+@router.post("/import", status_code=status.HTTP_202_ACCEPTED, response_model=ImportAccepted)
+async def import_activity(
+    background: BackgroundTasks,
+    user: CurrentUser,
+    db: Annotated[DbSession, Depends(get_db)],
+    response: Response,
+    file: Annotated[UploadFile, File()],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> ImportAccepted:
+    """Queue one activity file for import."""
+
+    key = parse_idempotency_key(idempotency_key)
+
+    if key is not None:
+        existing = db.scalar(
+            select(ImportJob).where(ImportJob.user_id == user.id, ImportJob.idempotency_key == key)
+        )
+        if existing is not None:
+            location = f"{get_settings().root_path}/activities/import/{existing.id}"
+            response.headers["content-location"] = location
+            response.headers["retry-after"] = "2"
+            return ImportAccepted(job_id=str(existing.id), status=existing.status, content_location=location)
+
+    settings = get_settings()
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail={"type": "urn:fu:error:empty-file"})
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(status_code=413, detail={"type": "urn:fu:error:file-too-large"})
+
+    try:
+        kind = registry.detect(file.filename, file.content_type, data)
+    except ParseError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail={"type": "urn:fu:error:unsupported-format", "title": str(exc)},
+        ) from exc
+
+    dedup_key = content_key(data)
+    duplicate = db.scalar(
+        select(Activity).where(Activity.user_id == user.id, Activity.dedup_key == dedup_key)
+    )
+    if duplicate is not None:
+        job = ImportJob(
+            user_id=user.id,
+            status="done",
+            filename=file.filename,
+            content_type=file.content_type,
+            idempotency_key=key,
+            activity_id=duplicate.id,
+            detail={"dedup_key": dedup_key, "format": kind, "deduplicated": True},
+        )
+        db.add(job)
+        db.commit()
+        location = f"{settings.root_path}/activities/import/{job.id}"
+        response.headers["content-location"] = location
+        response.headers["retry-after"] = "1"
+        return ImportAccepted(job_id=str(job.id), status="done", content_location=location)
+
+    directory = import_dir(user.id)
+    path = directory / f"{uuid.uuid4()}.{kind}"
+    path.write_bytes(data)
+
+    job = ImportJob(
+        user_id=user.id,
+        status="queued",
+        filename=file.filename,
+        content_type=file.content_type,
+        idempotency_key=key,
+        detail={"path": str(path), "dedup_key": dedup_key, "format": kind, "size": len(data)},
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+
+    background.add_task(process_job, job.id)
+
+    location = f"{settings.root_path}/activities/import/{job.id}"
+    response.headers["content-location"] = location
+    response.headers["retry-after"] = "2"
+    return ImportAccepted(job_id=str(job.id), status=job.status, content_location=location)
+
+
+class JobOut(BaseModel):
+    job_id: str
+    status: str
+    filename: str | None
+    activity_id: str | None
+    error: str | None
+    detail: dict | None
+
+
+@router.get("/import/{job_id}", response_model=JobOut)
+def import_status(
+    job_id: uuid.UUID, user: CurrentUser, db: Annotated[DbSession, Depends(get_db)]
+) -> JobOut:
+    """Read an import job."""
+
+    job = db.get(ImportJob, job_id)
+    if job is None or job.user_id != user.id:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+    return JobOut(
+        job_id=str(job.id),
+        status=job.status,
+        filename=job.filename,
+        activity_id=str(job.activity_id) if job.activity_id else None,
+        error=job.error,
+        detail=job.detail,
+    )
+
+
+class SetDetail(BaseModel):
+    id: str
+    index: int
+    exercise_name: str | None
+    exercise_id: str | None
+    set_type: str | None
+    repetitions: int | None
+    weight_kg: float | None
+    duration_s: float | None
+    start_time: str | None
+
+
+class LapDetail(BaseModel):
+    index: int
+    start_time: str | None
+    elapsed_time_s: float | None
+    distance_m: float | None
+    average_hr: int | None
+    max_hr: int | None
+    average_speed_mps: float | None
+
+
+class ActivitySummary(BaseModel):
+    id: str
+    name: str | None
+    activity_type: str
+    source: str
+    start_time: str
+    end_time: str | None
+    distance_m: float | None
+    total_elapsed_time_s: float | None
+    average_hr: int | None
+    max_hr: int | None
+    visibility: int
+    updated_at: str
+    deleted_at: str | None
+
+
+class ActivityDetail(ActivitySummary):
+    description: str | None
+    private_notes: str | None
+    total_timer_time_s: float | None
+    elevation_gain_m: float | None
+    elevation_loss_m: float | None
+    average_speed_mps: float | None
+    max_speed_mps: float | None
+    average_power: int | None
+    max_power: int | None
+    average_cadence: int | None
+    calories: int | None
+    tracker_manufacturer: str | None
+    tracker_model: str | None
+    laps: list[LapDetail]
+    sets: list[SetDetail]
+    streams: dict[str, int]
+
+
+def _summary(row: Activity) -> ActivitySummary:
+    return ActivitySummary(
+        id=str(row.id),
+        name=row.name,
+        activity_type=row.activity_type,
+        source=row.source,
+        start_time=row.start_time.isoformat(),
+        end_time=row.end_time.isoformat() if row.end_time else None,
+        distance_m=float(row.distance_m) if row.distance_m is not None else None,
+        total_elapsed_time_s=(
+            float(row.total_elapsed_time_s) if row.total_elapsed_time_s is not None else None
+        ),
+        average_hr=row.average_hr,
+        max_hr=row.max_hr,
+        visibility=row.visibility,
+        updated_at=row.updated_at.isoformat(),
+        deleted_at=row.deleted_at.isoformat() if row.deleted_at else None,
+    )
+
+
+def _detail(row: Activity) -> ActivityDetail:
+    return ActivityDetail(
+        **_summary(row).model_dump(),
+        description=row.description,
+        private_notes=row.private_notes,
+        total_timer_time_s=(
+            float(row.total_timer_time_s) if row.total_timer_time_s is not None else None
+        ),
+        elevation_gain_m=float(row.elevation_gain_m) if row.elevation_gain_m is not None else None,
+        elevation_loss_m=float(row.elevation_loss_m) if row.elevation_loss_m is not None else None,
+        average_speed_mps=(
+            float(row.average_speed_mps) if row.average_speed_mps is not None else None
+        ),
+        max_speed_mps=float(row.max_speed_mps) if row.max_speed_mps is not None else None,
+        average_power=row.average_power,
+        max_power=row.max_power,
+        average_cadence=row.average_cadence,
+        calories=row.calories,
+        tracker_manufacturer=row.tracker_manufacturer,
+        tracker_model=row.tracker_model,
+        laps=[
+            LapDetail(
+                index=lap.index,
+                start_time=lap.start_time.isoformat() if lap.start_time else None,
+                elapsed_time_s=float(lap.elapsed_time_s) if lap.elapsed_time_s is not None else None,
+                distance_m=float(lap.distance_m) if lap.distance_m is not None else None,
+                average_hr=lap.average_hr,
+                max_hr=lap.max_hr,
+                average_speed_mps=(
+                    float(lap.average_speed_mps) if lap.average_speed_mps is not None else None
+                ),
+            )
+            for lap in row.laps
+        ],
+        sets=[
+            SetDetail(
+                id=str(item.id),
+                index=item.index,
+                exercise_name=item.exercise_name,
+                exercise_id=item.exercise_id,
+                set_type=item.set_type,
+                repetitions=item.repetitions,
+                weight_kg=float(item.weight_kg) if item.weight_kg is not None else None,
+                duration_s=float(item.duration_s) if item.duration_s is not None else None,
+                start_time=item.start_time.isoformat() if item.start_time else None,
+            )
+            for item in row.sets
+        ],
+        streams={stream.stream_type: stream.sample_count for stream in row.streams},
+    )
+
+
+@router.get("", response_model=dict)
+def list_activities(
+    user: CurrentUser,
+    db: Annotated[DbSession, Depends(get_db)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    activity_type: Annotated[str | None, Query()] = None,
+) -> dict:
+    """The caller's activities, newest first."""
+
+    stmt = select(Activity).where(Activity.user_id == user.id, Activity.deleted_at.is_(None))
+    if activity_type:
+        stmt = stmt.where(Activity.activity_type == activity_type)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    rows = db.scalars(stmt.order_by(Activity.start_time.desc()).limit(limit).offset(offset)).all()
+    return {
+        "count": total,
+        "limit": limit,
+        "offset": offset,
+        "items": [_summary(row) for row in rows],
+    }
+
+
+@router.get("/{activity_id}", response_model=ActivityDetail)
+def get_activity(
+    activity_id: uuid.UUID,
+    user: CurrentUser,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> ActivityDetail:
+    """One activity with its laps, sets and a list of its streams."""
+
+    row = db.scalar(
+        select(Activity)
+        .where(Activity.id == activity_id, Activity.user_id == user.id)
+        .options(
+            selectinload(Activity.laps),
+            selectinload(Activity.sets),
+            selectinload(Activity.streams),
+        )
+    )
+    if row is None or row.deleted_at is not None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+    response.headers["ETag"] = etag_for(row)
+    return _detail(row)
+
+
+@router.get("/{activity_id}/streams/{stream_type}", response_model=dict)
+def get_stream(
+    activity_id: uuid.UUID,
+    stream_type: str,
+    user: CurrentUser,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict:
+    """One series of samples, for a chart or a map."""
+
+    from app.modules.activities.models import ActivityStream
+
+    row = db.scalar(
+        select(ActivityStream)
+        .join(Activity, ActivityStream.activity_id == Activity.id)
+        .where(
+            ActivityStream.activity_id == activity_id,
+            ActivityStream.stream_type == stream_type,
+            Activity.user_id == user.id,
+        )
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+    return {"stream_type": row.stream_type, "sample_count": row.sample_count, "values": row.values}
+
+
+class ActivityPatch(BaseModel):
+    name: str | None = Field(default=None, max_length=250)
+    description: str | None = Field(default=None, max_length=2500)
+    private_notes: str | None = None
+    visibility: int | None = Field(default=None, ge=0, le=2)
+    workout_feeling: int | None = Field(default=None, ge=0, le=100)
+    workout_rpe: int | None = Field(default=None, ge=0, le=100)
+
+
+@router.patch("/{activity_id}", response_model=ActivityDetail)
+def patch_activity(
+    activity_id: uuid.UUID,
+    payload: ActivityPatch,
+    user: CurrentUser,
+    db: Annotated[DbSession, Depends(get_db)],
+    if_match: Annotated[str | None, Header(alias="If-Match")] = None,
+) -> ActivityDetail:
+    """Rename or re-scope an activity."""
+
+    row = db.get(Activity, activity_id)
+    if row is None or row.user_id != user.id or row.deleted_at is not None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+    check_if_match(row, if_match)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(row, field, value)
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _detail(row)
+
+
+@router.delete("/{activity_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_activity(
+    activity_id: uuid.UUID, user: CurrentUser, db: Annotated[DbSession, Depends(get_db)]
+) -> Response:
+    """Remove an activity. The row stays so a phone can sync the deletion."""
+
+    row = db.get(Activity, activity_id)
+    if row is None or row.user_id != user.id or row.deleted_at is not None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+    row.deleted_at = utcnow()
+    db.add(row)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

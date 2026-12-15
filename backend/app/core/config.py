@@ -1,0 +1,54 @@
+"""Runtime configuration, read from the environment."""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Settings for the merged backend.
+
+    Every value can be set from the environment with the ``FU_`` prefix, for
+    example ``FU_DATABASE_URL``.
+    """
+
+    model_config = SettingsConfigDict(env_prefix="FU_", env_file=".env", extra="ignore")
+
+    app_name: str = "Fitness Unified"
+    api_version: str = "0.1.0"
+    root_path: str = "/api/v1"
+
+    database_url: str = "postgresql+psycopg://fitness:fitness@localhost:5432/fitness"
+
+    # Signing material. One secret derives two independent keys, one per token
+    # kind, so an access token can never be replayed as a refresh token.
+    secret_key: str = "dev-only-change-me"
+
+    access_token_minutes: int = 15
+    refresh_token_days: int = 7
+    session_idle_hours: int = 72
+    session_absolute_hours: int = 720
+
+    issuer: str = "http://localhost:8080"
+
+    # Capacitor's Android WebView origin is https://localhost. The Vite dev
+    # server is listed so the SPA can be developed against a live API.
+    allowed_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://localhost",
+        "capacitor://localhost",
+    ]
+
+    data_dir: str = "/data"
+    exercise_catalogue: str = ""
+
+    # Deliverable size limits, in bytes.
+    max_upload_bytes: int = 50 * 1024 * 1024
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return the process settings."""
+
+    return Settings()
