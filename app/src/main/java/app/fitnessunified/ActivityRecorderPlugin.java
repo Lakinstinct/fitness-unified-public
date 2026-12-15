@@ -48,7 +48,10 @@ import com.getcapacitor.annotation.PermissionCallback;
         permissions = {
                 @Permission(
                         alias = "location",
-                        strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION })
+                        strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }),
+                // The step counter needs this on Android 10 and later. The recording works without
+                // it; it simply has no step count.
+                @Permission(alias = "steps", strings = { Manifest.permission.ACTIVITY_RECOGNITION })
         })
 public class ActivityRecorderPlugin extends Plugin {
 
@@ -72,6 +75,24 @@ public class ActivityRecorderPlugin extends Plugin {
     private void locationResult(PluginCall call) {
         if (permissionState() == PermissionState.GRANTED) call.resolve();
         else call.reject("Location permission is needed to record a track", "permission");
+    }
+
+    /** Asks for the activity-recognition permission the step counter needs on Android 10 and later. */
+    @PluginMethod
+    public void requestStepPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACTIVITY_RECOGNITION)
+                == PackageManager.PERMISSION_GRANTED) {
+            call.resolve(RecordingService.snapshot(getContext()));
+            return;
+        }
+        requestPermissionForAlias("steps", call, "stepResult");
+    }
+
+    @PermissionCallback
+    private void stepResult(PluginCall call) {
+        // Denied is not a failure: the recording still works, it just has no step count.
+        call.resolve(RecordingService.snapshot(getContext()));
     }
 
     @PluginMethod

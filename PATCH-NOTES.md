@@ -1,39 +1,36 @@
-# Android patch v2.7 - the start countdown, third piece of issue #24
+# Android patch v2.11 - all six pieces of issue #24 in one drop
 
-Code plus docs. The debug APK builds and all 51 app tests pass. Not done until it counts down on the
-phone with the screen off.
+This supersedes v2.5 through v2.10. Those were sent one piece at a time; publish **this** one instead,
+because the pieces reference each other (the service calls the detector, the scheduler, the barometer
+and the step counter) and a partial drop would not compile.
 
-## What it does
+88 app tests green, debug APK builds.
 
-- `start({ countdown: { seconds, cueTemplate, startCue, voice, languageTag } })`. 0 or absent means the
-  recording starts at the tap, as it does today; otherwise 3 to 60 seconds, Endurain's range.
-- The countdown runs in the recording service, not in the page. That is the whole point: Android
-  freezes the WebView within seconds of the app going to the background, which would stall a countdown
-  driven by the page. The service is already a location foreground service, so nothing can kill it.
-- The GPS runs during the countdown and every fix is dropped. The recording clock starts when the
-  countdown ends, so the countdown is never part of the activity and `durationMs` is 0 until then.
-- Seconds shown are rounded up: 1 stays on screen until the very end, 0 only once it has passed. The
-  snapshot carries `countdownRemainingSeconds` on the same rule, so the page does not need its own timer.
-- The last three seconds are spoken once each, then the start cue. The notification says "Starting your
-  activity" meanwhile.
+## The six pieces
+
+1. **Auto-pause**, ported from Endurain's `MovementAutoPauseDetector` with its shared vectors. 12 tests.
+2. **Spoken announcements**, ported from their threshold calculator, scheduler and speech builder. The
+   page sends the localized strings; native only substitutes values. 34 tests.
+3. **The start countdown**, in the service rather than the page, because a frozen WebView would stall a
+   page-driven countdown. 5 tests.
+4. **Power and cadence**, ported from their GATT clients and vectors, in the existing heart-rate plugin
+   because they share the scan, the permission and the connection. 22 tests.
+5. **Barometric elevation**, ours: pressure to altitude plus a gated climb and descent accumulator. 9 tests.
+6. **Steps**, ours from FitoTrack's approach: the counter's difference from a per-recording baseline. 6 tests.
 
 ## Files
 
-- `StartCountdown.java` (new): the range, the rounding, the cue rule, kept out of the service so it is
-  testable without Android.
-- `RecordingService.java`: the warm-up state, the drop-everything rule during it, the countdown tick, and
-  the recording starting inside the same service when it ends.
-- `ActivityRecorderPlugin.java`: reads `countdown` from `start()`.
-- `strings.xml`: the countdown notification title.
-- `docs/mobile/capability-contract.md`: the countdown contract, and the widened `check()` object.
-- `docs/mobile/parity-mobile.md`: E1 now covers the countdown too.
+Main: `AutoPauseDetector`, `GeoDistance`, `AnnouncementThresholds`, `AnnouncementState`,
+`AnnouncementSpeech`, `AnnouncementScheduler`, `StartCountdown`, `BleParsers`, `SensorReadings`,
+`Barometer`, `StepCounter`, `RecordingService`, `ActivityRecorderPlugin`, `HeartRateSensorPlugin`,
+`res/values/strings.xml`, `AndroidManifest.xml` (ACTIVITY_RECOGNITION).
 
-## Tests
+Tests: one file per piece, `app/src/test/java/app/fitnessunified/`.
 
-51 green: 12 auto-pause, 18 threshold, 8 scheduler, 8 speech, 5 countdown.
+Docs: `docs/mobile/capability-contract.md` (every new method and field), `docs/mobile/parity-mobile.md`
+(E1, E2, E3), `docs/mobile/decisions.md` (decision 22).
 
-## Not done until
+## Not done
 
-A run on his phone: tap start with a 10-second countdown, lock the screen immediately, hear the last
-three seconds and the start cue with the screen off, and see the saved activity's duration start from
-the end of the countdown rather than the tap.
+Nothing here is done by the rule that matters: each piece has to run on his phone with the screen off.
+Power and cadence also need sensors on his bike, and the barometer needs a phone that has one.

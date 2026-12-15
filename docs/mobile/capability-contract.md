@@ -273,6 +273,64 @@ await R.previewAnnouncement({ announcements: { ... } }) // -> { text }
 - Announcements are on the recording service, so they run with the screen off. Nothing is spoken
   before the first fix that has a position to measure from.
 
+### Steps during a recording
+
+Ours, from FitoTrack's approach: their app runs a small foreground service on the step counter, and
+ours needs no service of its own because the recorder already is one.
+
+- `TYPE_STEP_COUNTER` counts since the phone booted, so a recording counts the difference from its own
+  baseline. The first reading only sets the baseline, and a counter that goes backwards (a reboot
+  mid-recording) starts a new baseline instead of subtracting.
+- On Android 10 and later this needs `ACTIVITY_RECOGNITION`. `requestStepPermission()` asks for it;
+  denial is not a failure, the recording simply has no step count.
+- Each point carries `steps` (cumulative for the recording) once the count is above zero, and the
+  snapshot carries `stepSensor` and `steps`.
+- Worth having because a treadmill walk has no GPS to infer movement from and the share card shows
+  steps. If Health Connect's numbers for the period prove good on his phone, this is the cheaper route
+  that needs no health permission.
+
+### Barometric elevation
+
+Ours, not a port: neither upstream reads a pressure sensor. The recording service listens to
+`TYPE_PRESSURE` when the phone has one, converts each reading to altitude with the standard
+atmosphere, and accumulates climb and descent with a 3 m gate so a wobbling sensor does not invent
+elevation. The gate is the whole point: GPS altitude on a wooded walk reports tens of metres of climb
+on flat ground, and a raw barometer does the same without one.
+
+- Each point carries `baroAlt` (metres) and `pressure` (hPa) when a barometer is present.
+- The snapshot carries `barometer` (whether the phone has one), `elevationGainM`, `elevationLossM` and
+  the live `baroAltitudeM`.
+- The altitude number is only good for changes, not absolute height: it assumes standard sea-level
+  pressure, so weather moves it by tens of metres over a day. Climb and descent are differences, so
+  that drift cancels.
+- No permission is needed for the pressure sensor, and nothing is asked of the user.
+
+### Power and cadence, in the same plugin
+
+The same plugin carries a ride's power meter and cadence sensor, because they share the scan, the
+permission and the connection handling. Decoding is ported from Endurain's app (`BleParsers`,
+`SensorReadings`) and tested against its own vector files.
+
+```
+scanSensors({ kind, timeoutMs })        -> { kind, devices: [ { id, name } ] }  // kind 'power' | 'cadence'
+connectSensor({ id, kind })             -> { kind, id, name }
+sensorStatus()                          -> { power: { connected, name, watts },
+                                             cadence: { connected, name, rpm } }
+disconnectSensor({ kind })              -> resolves
+```
+
+- Power: Cycling Power Measurement, 0x2A63 on 0x1818. Negative power (some trainers report it while
+  coasting) reads as 0.
+- Cadence: CSC Measurement 0x2A5B on 0x1816, or RSC Measurement 0x2A53 on 0x1814 for a foot pod. CSC
+  cadence is derived by differencing the crank counters, so a rider who stops pedalling gets 0 rpm
+  after 2.5 s rather than the last pedalling cadence, and the counters wrapping at 65536 does not
+  produce a nonsense number.
+- A reading older than 5 s reads as null and is not stamped onto points, so a sensor that goes out of
+  range does not keep writing its last value into the ride.
+- Each point carries `power` and `cadence` alongside `hr`, and the recording snapshot carries the live
+  `watts` and `rpm`.
+- Events for the page: `sensorConnected`, `sensorDisconnected`, `power`, `cadence`.
+
 ## Bluetooth heart rate, exact (`HeartRateSensor`, written for this fork)
 
 The standard Heart Rate profile, so a chest strap or armband that speaks it works with no vendor
