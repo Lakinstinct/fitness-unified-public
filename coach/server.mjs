@@ -15,6 +15,7 @@
 
 import http from 'node:http'
 import { coachRoutes } from './routes.js'
+import { publicConfig } from './config.js'
 
 const SECRET = process.env.FU_COACH_SECRET || ''
 const PORT = Number(process.env.COACH_PORT || 8091)
@@ -76,6 +77,9 @@ const server = http.createServer(async (req, res) => {
   if (req.url === '/health') return json(res, 200, { status: 'ok', routes: known.length })
 
   const path = new URL(req.url, 'http://coach').pathname
+  // What the app's /api/config needs to know: whether the Coach is on, and which
+  // provider, so its entry appears in the UI only when there is something behind it.
+  if (path === '/api/coach/public-config') return json(res, 200, { coach: publicConfig() })
   const key = `${req.method} ${path}`
   const handler = routes[key]
   if (!handler) return json(res, 404, { error: 'no such coach route' })

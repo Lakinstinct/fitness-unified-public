@@ -222,10 +222,43 @@ def me(request: Request, response: Response, db: Annotated[DbSession, Depends(ge
     return {"user": _public_user(user)}
 
 
+def _coach_http_get(url: str, headers: dict[str, str], timeout: float) -> Any:
+    """One short GET to the Coach service. Its own function so tests can stand in."""
+
+    import httpx
+
+    return httpx.get(url, headers=headers, timeout=timeout)
+
+
+def _coach_config() -> dict[str, Any] | None:
+    """What the Coach service says about itself, or None when there is no service.
+
+    openGym's client shows the Coach only when this is present, so an instance with
+    no Coach looks exactly as it did before the feature existed, and an instance
+    with one gets its entry without a reload of anything.
+    """
+
+    settings = get_settings()
+    if not settings.coach_url:
+        return None
+    try:
+        answer = _coach_http_get(
+            f"{settings.coach_url.rstrip('/')}/api/coach/public-config",
+            {"x-fu-secret": settings.coach_secret},
+            2.0,
+        )
+        if answer.status_code != 200:
+            return None
+        return answer.json().get("coach")
+    except Exception:  # noqa: BLE001 - a service that is down is simply not there
+        return None
+
+
 @router.get("/config")
 def config(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
     """What the sign-in screen and the boot read."""
 
+    coach = _coach_config() if _current(request, db) is not None else None
     return {
         "invite_only": False,
         "allow_guest": False,
@@ -233,6 +266,8 @@ def config(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[
         "password_login": True,
         # The merged backend reads a plain JSON body on the data routes.
         "gzip_body": False,
+        # Present only when a Coach service is configured and connected.
+        **({"coach": coach} if coach else {}),
     }
 
 

@@ -76,3 +76,57 @@ def test_a_service_that_is_down_says_so_in_the_apps_own_words(client, monkeypatc
     answer = client.get("/api/coach/status")
     assert answer.status_code == 503
     assert answer.json()["code"] == "off"
+
+
+def test_config_advertises_the_coach_only_when_a_service_answers(client, monkeypatch):
+    """openGym's client shows the Coach only when /api/config carries it."""
+
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    sign_up(client)
+
+    # No service: the key is absent, so the app looks as it did without a Coach.
+    assert "coach" not in client.get("/api/config").json()
+
+    monkeypatch.setattr(settings, "coach_url", "http://coach.test")
+    monkeypatch.setattr(settings, "coach_secret", "s3cret")
+
+    import types
+
+    import app.modules.opengym_compat.routes as routes_module
+
+    class FakeResponse:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"coach": {"enabled": True, "provider": "ollama", "providerLabel": "Ollama"}}
+
+    def fake_get(url, headers, timeout):
+        assert url.endswith("/api/coach/public-config")
+        assert headers["x-fu-secret"] == "s3cret"
+        return FakeResponse()
+
+    monkeypatch.setattr(routes_module, "_coach_http_get", fake_get)
+    body = client.get("/api/config").json()
+    assert body["coach"]["provider"] == "ollama"
+
+
+def test_a_coach_service_that_is_down_leaves_the_key_out(client, monkeypatch):
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "coach_url", "http://coach.test")
+    monkeypatch.setattr(settings, "coach_secret", "s3cret")
+
+    import types
+
+    import app.modules.opengym_compat.routes as routes_module
+
+    def boom(url, headers, timeout):
+        raise RuntimeError("refused")
+
+    monkeypatch.setattr(routes_module, "_coach_http_get", boom)
+    sign_up(client)
+    assert "coach" not in client.get("/api/config").json()
