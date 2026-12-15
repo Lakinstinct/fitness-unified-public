@@ -22,15 +22,28 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Build the merged web app
+      # The phone flavour, not the web one. VITE_MOBILE=1 is what turns the SPA into the app: it
+      # drops the service worker and the passkey login and switches to on-device storage. A plain
+      # `npm run build` would ship the web shell inside the APK, which is the exact mistake
+      # openGym's own check-mobile-bundle.mjs was written to catch.
+      - name: Build the merged web app (phone flavour)
         run: |
-          if [ -f web/package.json ]; then
-            cd web
-            npm ci || npm install
-            npm run build
-          else
+          if [ ! -f web/package.json ]; then
             echo "No web/package.json yet: the shell will ship its placeholder page."
+            exit 0
           fi
+          cd web
+          npm ci || npm install
+          if node -e "process.exit(require('./package.json').scripts['build:mobile'] ? 0 : 1)"; then
+            VITE_MOBILE=1 npx vite build
+            if [ -f scripts/check-season-clock.mjs ]; then node scripts/check-season-clock.mjs dist; fi
+            # Stages openGym's exercise media into dist/. Kept on purpose: this is a personal,
+            # non-commercial fork, which is the case openGym's media notice allows.
+            if [ -f ../scripts/catalogue/stage-media.mjs ]; then node ../scripts/catalogue/stage-media.mjs dist; fi
+          else
+            npm run build
+          fi
+          test -f dist/index.html || { echo "web build produced no dist/index.html"; exit 1; }
 
       - name: Build the Android shell
         working-directory: mobile

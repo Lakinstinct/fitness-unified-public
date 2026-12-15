@@ -17,14 +17,16 @@ What the merged SPA may call, and what it must not assume. Every entry is a Capa
 
 ## Storage names the shell already depends on
 
-These are referenced by the Android backup rules, so the SPA must use them exactly:
+The SPA is openGym's own front end, so the names that matter today are openGym's. The Android backup
+rules exclude both schemes until the merged SPA settles on one:
 
-- `fu-session.json` in `Directory.Data`: the server session. Excluded from cloud backup and from
-  device transfer, so a restored phone signs in again.
-- `fu-media/` in `Directory.Library`: photos and short videos of exercises. Excluded from cloud
-  backup (25 MB cap), kept for device transfer.
-
-Everything else the SPA stores is backed up and transferred as normal.
+- `opengym-remote.json`: openGym's server session and token. Excluded from cloud backup and from
+  device transfer, so a restored phone signs in again. Never let this file into a backup.
+- `opengym-health.json`, `opengym-health.next.json`: what was read from Health Connect. Same rule.
+- `opengym-media/` and `fu-media/`: photos and short videos of exercises. Excluded from cloud
+  backup because a whole backup is dropped past 25 MB, kept for device transfer.
+- `fu-session.json`: the name the shell's own session file would use if the SPA stops using
+  openGym's. Same treatment.
 
 ## Planned, not written yet
 

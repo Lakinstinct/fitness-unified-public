@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12 (API 31) and later. Same rule as backup_rules.xml for the cloud backup, where the
-     25 MB cap applies. A device-to-device transfer has no cap, so fu-media/ is left out of it and a
-     phone moved to a new one arrives with its photos and videos. The session file stays out of both. -->
+     25 MB cap applies. A device-to-device transfer has no cap, so the media folders are left out of
+     it and a phone moved to a new one arrives with its photos and videos. Credentials stay out of both. -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="file" path="opengym-media/" />
         <exclude domain="file" path="fu-media/" />
+        <exclude domain="file" path="opengym-remote.json" />
+        <exclude domain="file" path="opengym-health.json" />
+        <exclude domain="file" path="opengym-health.next.json" />
         <exclude domain="file" path="fu-session.json" />
+        <exclude domain="sharedpref" path="opengym_gym_reminder.xml" />
     </cloud-backup>
     <device-transfer>
+        <exclude domain="file" path="opengym-remote.json" />
+        <exclude domain="file" path="opengym-health.json" />
+        <exclude domain="file" path="opengym-health.next.json" />
         <exclude domain="file" path="fu-session.json" />
+        <exclude domain="sharedpref" path="opengym_gym_reminder.xml" />
     </device-transfer>
 </data-extraction-rules>
