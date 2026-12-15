@@ -70,6 +70,12 @@ jobs:
 
       - name: Build the Android shell
         working-directory: mobile
+        env:
+          # The run number is the versionCode: every build must be higher than the one on the
+          # phone, or Android refuses to install it over the previous one and the in-app updater
+          # has nothing to offer. The commit short SHA goes in the name so a build can be traced.
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: 0.1.${{ github.run_number }}
         run: |
           npm ci || npm install
           node scripts/copy-web.mjs

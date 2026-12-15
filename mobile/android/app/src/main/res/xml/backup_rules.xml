@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Auto Backup up to Android 11 (API 30). Everything comes back except:
-     - the exercise media folders. A whole app backup is dropped past 25 MB, so a few videos
-       would take the rest of the backup down with them. A phone linked to a server gets them
-       back from there; a local-only phone keeps them in the zip export.
-     - every file that holds a server credential or session, and what was read from Health
-       Connect. A backup is no place for a token: a restored phone signs in again. openGym's SPA
-       keeps its server token in opengym-remote.json, so that name is listed here even though the
-       shell itself never writes it. Both naming schemes stay listed until the SPA settles on one. -->
+<!-- Android Auto Backup up to Android 11 (API 30): what the cloud backup takes of the app.
+     Everything, as before, except the local copies of the photos and videos of custom exercises
+     (src/lib/media-store-fs.js, Directory.Library, which is the files directory). Auto Backup
+     skips an app's WHOLE backup once it passes 25 MB, and a few videos would take the state
+     mirror (opengym-state.json) down with them. A paired phone gets the files back from its
+     server; a phone in local mode keeps them in the zip export.
+     The pairing (opengym-remote.json) stays out as well: it holds the session token for the
+     server, and a backup is no place for a credential. A restored phone pairs again.
+     The gym reminder's places (opengym_gym_reminder.xml, #614) never leave the phone.
+     Nor does what was read from Health Connect (opengym-health.json, lib/health-sync.js), nor its next copy (lib/mobile.js writeJsonFile). -->
 <full-backup-content>
     <exclude domain="file" path="opengym-media/" />
-    <exclude domain="file" path="fu-media/" />
     <exclude domain="file" path="opengym-remote.json" />
     <exclude domain="file" path="opengym-health.json" />
     <exclude domain="file" path="opengym-health.next.json" />
-    <exclude domain="file" path="fu-session.json" />
     <exclude domain="sharedpref" path="opengym_gym_reminder.xml" />
 </full-backup-content>

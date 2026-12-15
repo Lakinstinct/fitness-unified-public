@@ -1,9 +1,0 @@
-{
-	"appId": "app.fitnessunified",
-	"appName": "Fitness Unified",
-	"webDir": "www",
-	"backgroundColor": "#0c0e12",
-	"android": {
-		"allowMixedContent": false
-	}
-}

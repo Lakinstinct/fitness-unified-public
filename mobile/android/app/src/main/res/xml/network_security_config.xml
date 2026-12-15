@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The only servers this app talks to are the ones its owner typed in: his own merged server,
-     possibly behind a private CA (Caddy "tls internal", a home PKI) and possibly on a home
-     network over plain http. Since API 24 an app trusts system CAs only, so a private CA has to
-     be trusted here as well, and Android cannot scope cleartext to private addresses, so it is
-     app wide. Same policy as openGym's app (its issue #213 and #428), kept on purpose: without
-     it a home server that the phone's browser opens fine would be refused inside the app.
-     Tokens travel on this connection, so the app warns when the address is plain http. -->
+<!-- Issue #213: a self-hosted server behind a private CA (Caddy "tls internal", a home PKI).
+     Since API 24 an app trusts system CAs only, so the WebView refused the handshake while
+     Chrome on the same phone, which honours user-installed CAs, opened the server fine.
+     Trust both. A user CA is something the owner of the phone installed on purpose, behind a
+     system warning; this is the same trust the browser already gives it.
+
+     Issues #428, #329: cleartext is allowed. The only servers this app talks to are the ones
+     its user typed in (their own openGym, their own Coach endpoint), and plenty of them run on
+     a home network over plain http, which the phone's browser opens fine. Android cannot scope
+     this to "private addresses", so it is app wide; the app's own downloads (exercise media)
+     use https addresses anyway. capacitor.config.json lets the WebView, an https page, make
+     those http requests (allowMixedContent), and pairing warns that http is not encrypted. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
