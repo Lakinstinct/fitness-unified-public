@@ -181,13 +181,14 @@ def test_a_stranger_reads_nothing(client):
     assert client.get("/api/trainer/members", headers=other).json()["members"] == []
 
 
-def test_there_is_no_write_side_yet(client):
+def test_the_parts_of_the_write_side_that_are_not_built_are_missing(client):
     member, trainer, _ = connected(client, {"workouts": "apply"})
     who = client.get("/api/v1/auth/me", headers=member).json()["id"]
-    # A level of apply is granted, but the route that would change anything does not
-    # exist: an unfinished write is worse than a missing one.
-    assert client.post("/api/trainer/ops", json={"memberId": who}, headers=trainer).status_code in (404, 405)
+    # Changes exist now (tests/test_trainer_write.py) and refuse an empty body. Comments and
+    # assignments do not exist yet: an unfinished write is worse than a missing one.
+    assert client.post("/api/trainer/ops", json={"memberId": who}, headers=trainer).json()["code"] == "bad-op"
     assert client.post("/api/trainer/comment", json={"memberId": who}, headers=trainer).status_code in (404, 405)
+    assert client.post("/api/trainer/assign", json={"memberIds": [who]}, headers=trainer).status_code in (404, 405)
 
 
 def test_the_member_cannot_read_the_trainer_s_side_of_their_own_grant(client):

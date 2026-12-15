@@ -13,6 +13,7 @@ lines, and the member must still be able to see that their trainer looked.
 
 from __future__ import annotations
 
+import copy
 import uuid
 from datetime import date, datetime, timezone
 from typing import Annotated, Any
@@ -25,10 +26,13 @@ from sqlalchemy.orm import Session as DbSession
 from app.core.db import get_db, utcnow
 from app.modules.opengym_compat.media import find_file
 from app.modules.opengym_compat.routes import OpenGymState
+from app.modules.sharing.codes import new_id
 from app.modules.sharing.dashboard_guard import access_for, note_access, require_user
-from app.modules.sharing.models import ShareGrant
+from app.modules.sharing.models import ShareChange, ShareGrant
+from app.modules.sharing.routes import _append_log
 from app.modules.sharing.projections import HASH, custom_names, progress_photos, project, summarize
-from app.modules.sharing.scopes import CATEGORY_IDS, clean_scopes
+from app.modules.sharing.ops import OP_CATEGORY, OpError, apply_ops, clean_ops, fingerprint_of
+from app.modules.sharing.scopes import CATEGORY_IDS, clean_scopes, rank
 from app.modules.users.models import User
 
 router = APIRouter(tags=["sharing"])
@@ -43,6 +47,31 @@ def _today() -> str:
 def _state(db: DbSession, user_id: uuid.UUID) -> dict[str, Any]:
     row = db.get(OpenGymState, user_id)
     return (row.state if row and isinstance(row.state, dict) else {}) or {}
+
+
+def write_state(db: DbSession, member_id: uuid.UUID, mutate) -> tuple[Any, dict[str, Any]]:
+    """The member's document, changed the way the member's own client changes it.
+
+    The same write ``PUT /api/data`` makes - the revision moves, the writer id changes - so
+    the member's devices pick the change up as they would their own, and the stamps the
+    mutation leaves decide how they merge it. Returns what ``mutate`` returned and the new
+    state, so a caller can compute an inverse and a fingerprint in the same transaction.
+    """
+
+    row = db.get(OpenGymState, member_id)
+    if row is None:
+        row = OpenGymState(user_id=member_id, rev=0, state={})
+        db.add(row)
+    # A deep copy, not a shallow one: the mutation reaches into the lists inside the
+    # document, and a shallow copy shares them with the value still attached to the row, so
+    # SQLAlchemy would see the new state as equal to the old and write nothing.
+    state = copy.deepcopy(row.state or {})
+    out = mutate(state)
+    row.rev = (row.rev or 0) + 1
+    row.state = state
+    row.wid = uuid.uuid4().hex[:16]
+    db.add(row)
+    return out, state
 
 
 def _person(user: User) -> dict[str, Any]:
@@ -179,6 +208,98 @@ def member_detail(
         "suggestions": [],
         "changes": [],
         "pending": 0,
+    }
+
+
+@router.post("/api/trainer/ops")
+def trainer_ops(request: Request, db: Db, body: dict[str, Any] | None = None) -> Any:
+    """A trainer's change to a member's training: operations, never a document.
+
+    Applied only where the member granted "Change directly". Where they granted "Suggest",
+    or only a view, nothing is written: the suggestion inbox that would carry a proposal is
+    not built yet (docs/SHARING.md), and a suggestion silently applied would be exactly the
+    thing the level exists to prevent.
+    """
+
+    user = require_user(request, db)
+    if isinstance(user, JSONResponse):
+        return user
+    body = body or {}
+    try:
+        member = db.get(User, uuid.UUID(str(body.get("memberId") or "")))
+    except (ValueError, TypeError):
+        member = None
+    if member is None or not member.is_active or member.deleted_at is not None:
+        return JSONResponse(status_code=404, content={"error": "no such member", "code": "not-found"})
+
+    levels, paused = access_for(db, user, None, member_id=member.id)
+    if not levels or all(levels.get(c, "off") == "off" for c in CATEGORY_IDS):
+        return JSONResponse(
+            status_code=403, content={"error": "they do not share their training with you", "code": "no-grant"}
+        )
+
+    try:
+        ops = clean_ops(body.get("ops"))
+    except OpError as problem:
+        return JSONResponse(status_code=problem.status, content={"error": str(problem), "code": problem.code})
+
+    allowed: list[dict[str, Any]] = []
+    refused: list[dict[str, Any]] = []
+    for op in ops:
+        category = OP_CATEGORY[op["op"]]
+        if not paused and rank(levels.get(category, "off")) >= rank("apply"):
+            allowed.append(op)
+        else:
+            refused.append(op)
+    if not allowed:
+        return JSONResponse(
+            status_code=403, content={"error": "they did not let you change that", "code": "level"}
+        )
+
+    by = {"kind": "trainer", "id": str(user.id), "name": user.username}
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+
+    def mutate(state: dict[str, Any]) -> dict[str, Any]:
+        records = apply_ops(state, allowed, by=by, t=now_ms)
+        return {
+            "records": records,
+            "fp": fingerprint_of(state, [one for record in records for one in record["touched"]]),
+        }
+
+    written, _ = write_state(db, member.id, mutate)
+    cats = sorted({record["cat"] for record in written["records"]})
+    change = ShareChange(
+        id=new_id("ch_"),
+        member_id=member.id,
+        at=utcnow(),
+        by=by,
+        grant_id=None,
+        accepted=False,
+        cats=cats,
+        summary=[record["summary"] for record in written["records"]],
+        inverse=[one for record in written["records"] for one in record["inverse"]],
+        touched=[one for record in written["records"] for one in record["touched"]],
+        fp=written["fp"],
+    )
+    db.add(change)
+    _append_log(
+        db,
+        member.id,
+        "trainer.change",
+        actor=by,
+        cat=cats[0] if cats else None,
+        msg=", ".join(
+            " ".join(str(part) for part in (one.get("kind"), one.get("name") or one.get("d") or "") if part)
+            for one in change.summary or []
+        )[:200],
+    )
+    db.commit()
+    return {
+        "ok": True,
+        "applied": len(allowed),
+        "refused": len(refused),
+        "changeId": change.id,
+        "categories": cats,
     }
 
 

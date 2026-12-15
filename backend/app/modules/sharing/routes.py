@@ -36,7 +36,8 @@ from app.core.deps import _user_from_access_token
 from app.modules.opengym_compat.routes import SESSION_COOKIE, _current
 from app.modules.sharing.codes import code_hash, make_code, new_id, normalize_code
 from app.modules.sharing.consent import consent_current, consent_hash, current_consent, language_of
-from app.modules.sharing.models import ShareCode, ShareConsent, ShareGrant, ShareLogEntry
+from app.modules.sharing.ops import apply_restores, fingerprint_of
+from app.modules.sharing.models import ShareChange, ShareCode, ShareConsent, ShareGrant, ShareLogEntry
 from app.modules.sharing.scopes import (
     CATEGORY_IDS,
     TRAINER_DEFAULTS,
@@ -745,6 +746,93 @@ def appoint_trainer(request: Request, db: Db, body: dict[str, Any] | None = None
     target.is_trainer = body.get("free") is True
     db.commit()
     return {"ok": True, "free": target.is_trainer}
+
+
+UNDO_DAYS = 30
+
+
+@router.get("/api/sharing/changes")
+def sharing_changes(
+    request: Request,
+    db: Db,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> Any:
+    """What trainers changed in this member's training, newest first, and what can still be undone."""
+
+    user = _require(request, db)
+    if isinstance(user, JSONResponse):
+        return user
+    rows = db.scalars(
+        select(ShareChange).where(ShareChange.member_id == user.id).order_by(ShareChange.at.desc()).limit(limit)
+    ).all()
+    cutoff = utcnow() - timedelta(days=UNDO_DAYS)
+    return {
+        "changes": [
+            {
+                "id": row.id,
+                "at": _ms(row.at),
+                "by": row.by,
+                "accepted": bool(row.accepted),
+                "cats": row.cats or [],
+                "summary": row.summary or [],
+                "undoneAt": _ms(row.undone_at),
+                "canUndo": row.undone_at is None and row.at >= cutoff,
+            }
+            for row in rows
+        ]
+    }
+
+
+@router.post("/api/sharing/undo")
+def sharing_undo(request: Request, db: Db, body: dict[str, Any] | None = None) -> Any:
+    """Undo one change a trainer made, as the member's own newest edit.
+
+    When the member changed the same entry since, it asks first: 409 ``changed-since``, then
+    the same call with ``force``. The undo is written with the client's own stamps, so it
+    wins on every device rather than fighting the trainer's change.
+    """
+
+    user = _require(request, db)
+    if isinstance(user, JSONResponse):
+        return user
+    body = body or {}
+    row = db.get(ShareChange, str(body.get("id") or ""))
+    if row is None or row.member_id != user.id:
+        return _fail(404, "nothing to undo there", "no-undo")
+    if row.undone_at is not None:
+        return _fail(409, "already undone", "already-undone")
+    if row.at < utcnow() - timedelta(days=UNDO_DAYS):
+        return _fail(410, "too old to undo", "too-old")
+
+    now_ms = int(utcnow().timestamp() * 1000)
+    outcome: dict[str, Any] = {}
+
+    def mutate(state: dict[str, Any]) -> None:
+        now = fingerprint_of(state, row.touched or [])
+        moved = [key for key, value in (row.fp or {}).items() if now.get(key) != value]
+        if moved and body.get("force") is not True:
+            outcome["moved"] = moved
+            return
+        apply_restores(state, row.inverse or [], t=now_ms)
+
+    # The document is written in the same transaction as the marker that says it was undone.
+    from app.modules.sharing.dashboard import write_state
+
+    write_state(db, user.id, mutate)
+    if outcome.get("moved"):
+        db.rollback()
+        return _fail(409, "you changed it since; undo anyway?", "changed-since", moved=outcome["moved"])
+    row.undone_at = utcnow()
+    _append_log(
+        db,
+        user.id,
+        "trainer.undo",
+        actor={"kind": "self", "id": str(user.id), "name": user.username},
+        peer=row.by,
+        msg=", ".join(str(one.get("kind")) for one in (row.summary or []))[:200],
+    )
+    db.commit()
+    return {"ok": True}
 
 
 __all__ = ["router", "SESSION_COOKIE"]

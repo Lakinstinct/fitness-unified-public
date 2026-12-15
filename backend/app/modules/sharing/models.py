@@ -129,3 +129,35 @@ class ShareLogEntry(TimestampMixin, Base):
         UniqueConstraint("id", name="uq_share_log_id"),
         Index("ix_share_log_member_at", "member_id", "at"),
     )
+
+
+class ShareChange(TimestampMixin, Base):
+    """One change a trainer made to a member's training, with what it takes to undo it.
+
+    Upstream keeps this in the member's sharing document (``log.addUndo``); here it is a
+    row, because the inverse is the member's only way back and has to survive a restart.
+    The inverse is what the ops reported when they ran: the entries as they were, and the
+    fingerprint of what they became, so an undo can say "you changed it since".
+    """
+
+    __tablename__ = "share_changes"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    member_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    by: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    grant_id: Mapped[str | None] = mapped_column(String(32))
+    # A change the member accepted from a suggestion, rather than one applied directly.
+    accepted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    cats: Mapped[list[str] | None] = mapped_column(JSON)
+    summary: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON)
+    inverse: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON)
+    touched: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON)
+    fp: Mapped[dict[str, str] | None] = mapped_column(JSON)
+    undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index("ix_share_changes_member_at", "member_id", "at"),
+    )
