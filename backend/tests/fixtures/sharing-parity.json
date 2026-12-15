@@ -1,0 +1,1729 @@
+{
+  "levels": [
+    "off",
+    "view",
+    "suggest",
+    "apply"
+  ],
+  "categories": [
+    {
+      "id": "metrics",
+      "max": "view"
+    },
+    {
+      "id": "workouts",
+      "max": "apply"
+    },
+    {
+      "id": "plans",
+      "max": "apply"
+    },
+    {
+      "id": "bodyweight",
+      "max": "apply"
+    },
+    {
+      "id": "measurements",
+      "max": "apply"
+    },
+    {
+      "id": "photos",
+      "max": "view"
+    },
+    {
+      "id": "notes",
+      "max": "view"
+    },
+    {
+      "id": "nutrition",
+      "max": "view"
+    }
+  ],
+  "category_ids": [
+    "metrics",
+    "workouts",
+    "plans",
+    "bodyweight",
+    "measurements",
+    "photos",
+    "notes",
+    "nutrition"
+  ],
+  "trainer_defaults": {
+    "metrics": "view",
+    "workouts": "view",
+    "plans": "suggest",
+    "bodyweight": "view",
+    "measurements": "off",
+    "photos": "off",
+    "notes": "off",
+    "nutrition": "off"
+  },
+  "lead_modes": [
+    "row",
+    "mirror",
+    "none"
+  ],
+  "clean": [
+    {
+      "input": null,
+      "apply": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      },
+      "view": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "input": {},
+      "apply": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      },
+      "view": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "input": {
+        "workouts": "view"
+      },
+      "apply": {
+        "metrics": "off",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      },
+      "view": {
+        "metrics": "off",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "input": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "apply": {
+        "metrics": "view",
+        "workouts": "apply",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      },
+      "view": {
+        "metrics": "view",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "input": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "apply": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "view",
+        "notes": "view",
+        "nutrition": "view"
+      },
+      "view": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "view",
+        "notes": "view",
+        "nutrition": "view"
+      }
+    },
+    {
+      "input": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "apply": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      },
+      "view": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "input": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "apply": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "suggest",
+        "bodyweight": "view",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      },
+      "view": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "view",
+        "bodyweight": "view",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "input": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "apply": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "apply",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      },
+      "view": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "view",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    }
+  ],
+  "lead": [
+    {
+      "mode": "row",
+      "trainer": null,
+      "picked": null,
+      "scopes": {
+        "metrics": "view",
+        "workouts": "view",
+        "plans": "view",
+        "bodyweight": "view",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": null,
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "view",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": null,
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "view",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {},
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {},
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {},
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "workouts": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "workouts": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "workouts": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "view",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "view",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "view",
+        "notes": "view",
+        "nutrition": "view"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "view",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "view",
+        "bodyweight": "view",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "view",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "row",
+      "trainer": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": null,
+      "picked": null,
+      "scopes": {
+        "metrics": "view",
+        "workouts": "view",
+        "plans": "view",
+        "bodyweight": "view",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": null,
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "view",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": null,
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "view",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {},
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {},
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {},
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "workouts": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "workouts": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "workouts": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "view",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "view",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "view",
+        "workouts": "view",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "view",
+        "notes": "view",
+        "nutrition": "view"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "view",
+        "notes": "view",
+        "nutrition": "view"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "view",
+        "notes": "view",
+        "nutrition": "view"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "view",
+        "bodyweight": "view",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "view",
+        "bodyweight": "view",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "view",
+        "bodyweight": "view",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "view",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "view",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "mirror",
+      "trainer": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "view",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": null,
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": null,
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": null,
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {},
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {},
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {},
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "workouts": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "workouts": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "workouts": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "picked": null,
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "picked": {
+        "metrics": "view",
+        "workouts": "apply"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    },
+    {
+      "mode": "none",
+      "trainer": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "picked": {
+        "photos": "view"
+      },
+      "scopes": {
+        "metrics": "off",
+        "workouts": "off",
+        "plans": "off",
+        "bodyweight": "off",
+        "measurements": "off",
+        "photos": "off",
+        "notes": "off",
+        "nutrition": "off"
+      }
+    }
+  ],
+  "shares_nothing": [
+    {
+      "input": null,
+      "value": true
+    },
+    {
+      "input": {},
+      "value": true
+    },
+    {
+      "input": {
+        "workouts": "view"
+      },
+      "value": false
+    },
+    {
+      "input": {
+        "workouts": "apply",
+        "metrics": "apply"
+      },
+      "value": false
+    },
+    {
+      "input": {
+        "photos": "apply",
+        "notes": "suggest",
+        "nutrition": "view"
+      },
+      "value": false
+    },
+    {
+      "input": {
+        "metrics": "nonsense",
+        "workouts": "off"
+      },
+      "value": true
+    },
+    {
+      "input": {
+        "plans": "suggest",
+        "bodyweight": "view"
+      },
+      "value": false
+    },
+    {
+      "input": {
+        "measurements": "apply",
+        "unknown": "view"
+      },
+      "value": false
+    }
+  ],
+  "lead_mode": [
+    {
+      "input": "row",
+      "value": "row"
+    },
+    {
+      "input": "mirror",
+      "value": "mirror"
+    },
+    {
+      "input": "none",
+      "value": "none"
+    },
+    {
+      "input": "other",
+      "value": "row"
+    },
+    {
+      "input": null,
+      "value": "row"
+    }
+  ],
+  "consent": [
+    {
+      "kind": "trainer",
+      "v": 1,
+      "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+      "text": "You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read."
+    },
+    {
+      "kind": "lead",
+      "v": 1,
+      "hash": "c26e318da21c578d9197894a137d5ce8a1d6fe9d273138144904695b3538a5a6",
+      "text": "You are joining this gym. Its gym lead sees your name and the categories you mark here, never more than view. You can change this or leave the gym any time, and it stops working the moment you do."
+    },
+    {
+      "kind": "library",
+      "v": 1,
+      "hash": "3d9ee11c7db462b321beac7acd6e93ae8ea29b14e9669f51e6c8c7a02491c5a8",
+      "text": "This is public to everyone on this server: everyone with an account here can see it, try it and copy it. Your name and the date go with it, always. Only share what is yours: something you made, recorded or have the right to pass on. The exercise pictures and animations of the built-in library are licensed and can never be shared. You can stop sharing any time; copies people already took stay with them."
+    }
+  ]
+}
