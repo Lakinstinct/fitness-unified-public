@@ -15,6 +15,7 @@ from app.modules.activities.routes import router as activities_router
 from app.modules.auth.routes import router as auth_router
 from app.modules.exercises.routes import router as exercises_router
 from app.modules.opengym_compat.account import router as opengym_account_router
+from app.modules.opengym_compat.calendar import router as calendar_router
 from app.modules.opengym_compat.passkeys import router as passkeys_router
 from app.modules.opengym_compat.routes import router as opengym_router
 from app.modules.sync.routes import router as sync_router
@@ -52,6 +53,7 @@ for router in (auth_router, exercises_router, training_router, activities_router
 app.include_router(opengym_router)
 app.include_router(opengym_account_router)
 app.include_router(passkeys_router)
+app.include_router(calendar_router)
 
 
 @app.exception_handler(Exception)

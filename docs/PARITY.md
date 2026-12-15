@@ -37,7 +37,7 @@ line of new UI: they are openGym's screens, running.
 | Push notifications | not started | Substitute decided: Web Push with locally generated VAPID keys, no Firebase project |
 | OIDC / SSO | not started | Substitute decided: a generic OIDC client, tested against a self-hosted Authentik, so no hosted provider account |
 | Sharing, trainer, community, inbox | not started | Endurain-side social features on `/api/sharing*`, `/api/trainer`, `/api/shared/`. openGym's screens exist and 404 today |
-| Calendar feed (.ics) | not started | openGym's `CalendarFeed` component and `/api/calendar` |
+| Calendar feed (.ics) | done | `/api/calendar` switches it on, changes what it shows and renews the address; `/api/calendar.ics?token=` answers without a session. The plan becomes weekly recurring events, finished sessions appear when the profile asks. 7 tests |
 | Custom exercise media upload | not started | `/api/media/*`; openGym's own media store, not Gym visual's |
 | Admin: gyms, staff, OIDC providers | not started | Server-side multi-gym administration |
 | Barcode/QR, NFC, watch, widgets | Android agent's half | Native plugins ported; SPA wiring where a screen needs it |
