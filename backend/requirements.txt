@@ -21,3 +21,7 @@ garminconnect>=0.2.19
 
 # WebAuthn, for openGym's passkey sign-in and Settings (BSD-3-Clause).
 webauthn>=2.5
+
+# Web Push with VAPID (MIT/MPL): notifications without a Firebase project.
+pywebpush>=2.0
+cryptography>=42

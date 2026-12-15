@@ -21,6 +21,7 @@ from app.modules.exercises import models as exercises_models  # noqa: F401
 from app.modules.opengym_compat import account as opengym_account_models  # noqa: F401
 from app.modules.opengym_compat import calendar as opengym_calendar_models  # noqa: F401
 from app.modules.opengym_compat import passkeys as opengym_passkey_models  # noqa: F401
+from app.modules.opengym_compat import push as opengym_push_models  # noqa: F401
 from app.modules.opengym_compat import routes as opengym_models  # noqa: F401
 from app.modules.training import models as training_models  # noqa: F401
 from app.modules.users import models as users_models  # noqa: F401

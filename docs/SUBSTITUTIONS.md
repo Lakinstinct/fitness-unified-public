@@ -58,3 +58,17 @@ best available, and the gap that remains.
   example `ollama pull llama3.1`), which is a step he does once. The proxy and the
   service are tested; the Coach has not yet been exercised end to end with a live
   model in this build.
+
+## Push notifications
+
+- **Blocked:** the usual route for a web app's notifications is Firebase Cloud
+  Messaging, which needs a Google Cloud project and its credentials.
+- **Used instead:** the Web Push protocol directly, signed with **VAPID** keys this
+  server generates on first use and keeps in its data directory (`pywebpush`,
+  MIT/MPL). No account, no third party holding the delivery.
+- **Why:** it is the standard the browsers implement, it needs nothing from him,
+  and the keys belong to his instance.
+- **Gap:** iOS Safari only delivers web pushes to an installed home-screen app, and
+  a subscription dies silently when a browser clears its storage — the server
+  removes a subscription that answers 404/410, but nothing tells the user to
+  re-subscribe except the Settings row showing no devices.
