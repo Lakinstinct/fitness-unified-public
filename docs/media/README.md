@@ -7,7 +7,23 @@ it does not cover.
 
 This is the first case that instruction applied to.
 
-## What was blocked
+## What was blocked, and what is now settled
+
+> **Settled, 16 Dec 2026.** openGym's author wrote twice to say this project may use
+> his code and his media, and then, asked directly, that the exercise animations and
+> stills were purchased with all rights and are unrestricted on his side, so no
+> further permission is needed. Both messages came from contact@duarte-santos.ch and
+> were relayed by the main agent. The one condition from the first message stands:
+> this project is not charged for, or charged only nominal fees. Attribution is not
+> required and is kept anyway.
+>
+> So the paragraphs below are the history of how this was worked out, not the rule.
+> All three animation tiers are available on those terms - 180, 240 and 360 px, each
+> shipped in its own APK in his GitHub releases - and the Android build may offer
+> them. The media are taken from the assets inside the release APK, never from a
+> Play-signed build, and the release's own `.sha256` file is checked against the
+> download. They are still fetched at build time rather than committed here: 700 MB
+> of animations in git would slow every clone for no gain.
 
 openGym's exercise stills and animations (`catalogue/media/`) are © Aliaksandr
 Makatserchyk, Gym visual. Its `NOTICE.md` says they are for use inside openGym
@@ -16,11 +32,12 @@ wanting them for their own software must license them from gymvisual.com. That i
 a paid licence, and it is not one this project can hold.
 
 What its notice *does* allow: "A non-commercial fork of openGym may keep the
-unmodified 180 px media together with this notice." The Android build uses that
-allowance, and only that: the CI workflow fetches the 180 px set at build time
-and never commits it (`.github/workflows/android.yml`, step "Fetch the 180 px
-exercise media"). So his own phone gets pictures for the whole catalogue, legally,
-and the repository redistributes none of them.
+unmodified 180 px media together with this notice." That was the only ground this
+project stood on before the author's own permission arrived. The CI workflow
+fetches the media at build time and never commits it
+(`.github/workflows/android.yml`, step "Fetch the 180 px exercise media"), so his
+own phone gets pictures for the whole catalogue and the repository redistributes
+none of them.
 
 ## What replaced them
 

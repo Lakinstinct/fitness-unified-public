@@ -30,7 +30,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // A pinned debug signing key, committed on purpose. Android refuses to install a build signed
+    // with a different key over an existing one, and CI generates a fresh debug key per run, so
+    // without this every new APK would need the old one uninstalled first, taking the phone's data
+    // with it. It is a debug key for a personal app, not a release key; if this ever ships to a
+    // store it needs a release key held by the owner.
+    signingConfigs {
+        debug {
+            storeFile file("../keystore/debug.keystore")
+            storePassword "fitnessunified"
+            keyAlias "fitnessunified"
+            keyPassword "fitnessunified"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

@@ -37,13 +37,17 @@ service does.
 - **The exercise media is not AGPL.** The stills and animations in
   `catalogue/media/` are © Aliaksandr Makatserchyk, Gym visual
   (<https://gymvisual.com>). **Permission:** on 16 Dec 2026 openGym's author gave
-  permission in writing (e-mail from contact@duarte-santos.ch, relayed by the main
-  agent) for this project to use the codebase, the animations, the stills, the
-  figure illustrations and the app imagery, on the one condition that it is not
-  charged for, or charged only nominal fees. Attribution is not required by that
-  grant; it is kept here because it costs nothing. Nothing is extracted from an
-  App Store build. The catalogue's text (name, body part, equipment, target,
-  description, instructions) is also read from openGym's own files at seed time.
+  permission in writing, in two messages to contact@duarte-santos.ch (relayed by the
+  main agent). The first covered the codebase, the animations, the stills, the figure
+  illustrations and the app imagery, on one condition: this project is not charged
+  for, or charged only nominal fees. The second, asked directly, says the animations
+  and stills were purchased with all rights and are unrestricted on his side, so no
+  further permission is needed. Attribution is not required by either message; it is
+  kept here because it costs nothing. The media are taken from the assets inside his
+  released APK, with the release's `.sha256` checked against the download, and are
+  fetched at build time rather than committed. The catalogue's text (name, body part,
+  equipment, target, description, instructions) is also read from openGym's own files
+  at seed time.
 - openGym's design system (`frontend/src/index.css`) informed the visual
   language of the web app, as the product owner asked.
 

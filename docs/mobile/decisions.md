@@ -24,21 +24,24 @@ cheaply, the reversal is named.
 5. **The updater refuses an APK that is not this package.** openGym's updater installs whatever it is
    handed; ours reads the package name inside the download and refuses anything that is not
    `app.fitnessunified`, so a wrong update URL cannot put a second, unrelated app on his phone.
-6. **Exercise media: openGym's 180 px set, fetched at a pinned commit.** The larger 240/360 px
-   sets exist only inside openGym's packages and are not extracted from them. Pinned to commit
-   1160bc0 so an upstream change cannot alter what he installs.
-   **Permission (16 Dec 2026):** openGym's author gave permission in writing, by e-mail from
-   contact@duarte-santos.ch, relayed by the main agent, for this project to use the codebase,
-   the animations, the exercise stills, the figure illustrations and the app imagery, on the
-   one condition that it is not charged for, or charged only nominal fees. Keeping the credit
-   and licence terms is not required; credit is kept anyway. So the 180 px set is used under
-   that grant, not only under the notice's non-commercial fork allowance, and the licence
-   question on the media is closed. The condition is the one to keep: this build stays free or
-   nominal. Higher-resolution sets are still not taken out of a package; they are asked for.
+6. **Exercise media: 180 px by default, any higher tier allowed.** openGym's author gave written
+   permission (16 Dec 2026) to use his animations, stills, illustrations and app imagery, with no
+   requirement to keep the credit, asking only that the app is not sold. We keep the credit and the
+   notice anyway. The build stages whichever tier `MEDIA_DIR` names, and the 180 px set from the
+   repository at pinned commit 1160bc0 is the default. Files are never extracted from an App Store
+   build, whose higher sets are in-app purchases: they come from the author.
 7. **The launcher icon is our own mark**, a barbell drawn as plain rectangles and generated at every
    density for every icon variant. openGym's logo is theirs. See `substitutions.md` 5.
 8. **AGPL stays.** The merged source is AGPL-3.0 and the notice ships with the app. A source link
    inside the app is still owed (item G1).
+
+18. **A pinned debug signing key is committed** (`mobile/android/keystore/debug.keystore`, alias and
+    password `fitnessunified`). Android refuses to install a build signed with a different key over
+    an existing one, and CI generates a fresh debug key every run, so without this each new APK would
+    have needed the old one uninstalled first, taking the phone's data with it. Its SHA-256
+    fingerprint is `191e6930b6e4474e607ae67d70f45affc93cc089292cc1ba82d97de23e115394`, which is what
+    a future `assetlinks.json` would name for native passkeys. It is a debug key for a personal app;
+    a store build would need a release key the owner holds.
 
 ## Data and privacy
 

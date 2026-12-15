@@ -1,19 +1,41 @@
 name: android-debug
 
 on:
-  # The default branch is web/v0.1-foundation, so a push there is the normal way this
-  # repository changes. Without it in this list, every web push produced no APK at all
-  # and the only builds came from android/** branches, which is backwards: the app the
-  # phone installs is built from the web tree.
   push:
+    # The default branch too: a merged commit is what has to produce the APK he installs.
     branches: ['android/**', 'web/v0.1-foundation']
   pull_request:
   workflow_dispatch:
 
+# Three tiers, built side by side. lite is the only one that may be handed to anyone until the
+# media licence question is answered in writing: the higher tiers carry openGym's larger animations,
+# and the APK's own notice says third parties may not redistribute them.
+#
+# Sizes measured on this machine: lite 237 MB, plus 429 MB, pro 749 MB. They are too big for the
+# Actions artifact quota on a free private repo (500 MB), so they go onto a draft release instead,
+# which is unmetered and still private to the repository's collaborators.
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tier: lite
+            label: '180 px, the repository set'
+            media_asset: ''
+            clip_ext: mp4
+          - tier: plus
+            label: '240 px animations from openGym Plus'
+            media_asset: 'https://github.com/DuarteSantos8/openGym/releases/download/v1.4.7/openGym-Plus-1.4.7.apk'
+            clip_ext: webp
+          - tier: pro
+            label: '360 px animations from openGym HD'
+            media_asset: 'https://github.com/DuarteSantos8/openGym/releases/download/v1.4.7/openGym-HD-1.4.7.apk'
+            clip_ext: webp
     steps:
       - uses: actions/checkout@v4
 
@@ -26,15 +48,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # The phone flavour, not the web one. VITE_MOBILE=1 is what turns the SPA into the app: it
-      # drops the service worker and the passkey login and switches to on-device storage. A plain
-      # `npm run build` would ship the web shell inside the APK, which is the exact mistake
-      # openGym's own check-mobile-bundle.mjs was written to catch.
-      # The exercise media is 180 px and lives in openGym's repository, not in ours. A
-      # non-commercial fork may keep it unmodified with its notice, so it is fetched at a pinned
-      # commit rather than committed here: 216 MB in git would slow every clone for no gain, and
-      # pinning means a change upstream cannot silently alter what we ship.
-      - name: Fetch the 180 px exercise media
+      # The exercise media is not in this repository. The 180 px set comes from openGym's own repo
+      # at a pinned commit; the larger tiers come out of their released APK, which the author's
+      # permission covers and which is fetched rather than committed because a tier is hundreds of
+      # megabytes.
+      - name: Fetch the 180 px media
         env:
           UPSTREAM: https://github.com/DuarteSantos8/openGym.git
           UPSTREAM_SHA: 1160bc003c7f568482331a089dcba18e6a472036
@@ -51,9 +69,22 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/catalogue" "$GITHUB_WORKSPACE/scripts/catalogue"
           cp -r catalogue/media "$GITHUB_WORKSPACE/catalogue/"
           cp scripts/catalogue/stage-media.mjs "$GITHUB_WORKSPACE/scripts/catalogue/"
-          echo "media fetched at $UPSTREAM_SHA"
 
+      - name: Fetch the ${{ matrix.tier }} animations
+        if: matrix.media_asset != ''
+        run: |
+          curl -sL -o /tmp/tier.apk "${{ matrix.media_asset }}"
+          unzip -q -o /tmp/tier.apk 'assets/public/exercise-media/clip/*' -d /tmp/tier
+          mkdir -p /tmp/clips
+          mv /tmp/tier/assets/public/exercise-media/clip/* /tmp/clips/
+          echo "clips: $(ls /tmp/clips | wc -l)"
+
+      # The phone flavour, not the web one. VITE_MOBILE=1 drops the service worker and the passkey
+      # login and switches to on-device storage; a plain `npm run build` would ship the web shell
+      # inside the APK, which is the mistake openGym's own check-mobile-bundle.mjs exists to catch.
       - name: Build the merged web app (phone flavour)
+        env:
+          CLIP_EXT: ${{ matrix.clip_ext }}
         run: |
           if [ ! -f web/package.json ]; then
             echo "No web/package.json yet: the shell will ship its placeholder page."
@@ -61,38 +92,43 @@ jobs:
           fi
           cd web
           npm ci || npm install
-          if node -e "process.exit(require('./package.json').scripts['build:mobile'] ? 0 : 1)"; then
-            VITE_MOBILE=1 npx vite build
-            if [ -f scripts/check-season-clock.mjs ]; then node scripts/check-season-clock.mjs dist; fi
-            # Stages openGym's exercise media into dist/. Kept on purpose: this is a personal,
-            # non-commercial fork, which is the case openGym's media notice allows.
-            if [ -f ../scripts/catalogue/stage-media.mjs ]; then node ../scripts/catalogue/stage-media.mjs dist; fi
-          else
-            npm run build
+          VITE_MOBILE=1 npx vite build
+          if [ -f scripts/check-season-clock.mjs ]; then node scripts/check-season-clock.mjs dist; fi
+          if [ -d /tmp/clips ] && [ "$CLIP_EXT" = webp ]; then
+            APP_MEDIA_DIR=/tmp/clips VITE_CLIP_EXT=webp node ../scripts/catalogue/stage-media.mjs dist
+          elif [ -f ../scripts/catalogue/stage-media.mjs ]; then
+            node ../scripts/catalogue/stage-media.mjs dist
           fi
           test -f dist/index.html || { echo "web build produced no dist/index.html"; exit 1; }
 
       - name: Build the Android shell
         working-directory: mobile
         env:
-          # The run number is the versionCode: every build must be higher than the one on the
-          # phone, or Android refuses to install it over the previous one and the in-app updater
-          # has nothing to offer. The commit short SHA goes in the name so a build can be traced.
+          TIER: ${{ matrix.tier }}
           APP_VERSION_CODE: ${{ github.run_number }}
-          APP_VERSION_NAME: 0.1.${{ github.run_number }}
+          APP_VERSION_NAME: 0.1.${{ github.run_number }}-${{ matrix.tier }}
         run: |
           npm ci || npm install
           node scripts/copy-web.mjs
           npx cap sync android
           cd android
-          # A zip or a copy can lose the executable bit, and a missing one fails the build with a
-          # permission error that looks like something else.
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --console=plain
+          cp app/build/outputs/apk/debug/app-debug.apk \
+             "$GITHUB_WORKSPACE/fitness-unified-${TIER}.apk"
 
-      - name: Upload the APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: fitness-unified-debug-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      - name: Publish the APK on a draft release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: android-${{ github.run_number }}
+          TIER: ${{ matrix.tier }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --draft --title "Android build $TAG" \
+              --notes "Debug APKs built from ${{ github.sha }}. lite is the only tier that may be handed out until the media licence question is answered."
+          for i in 1 2 3; do
+            gh release upload "$TAG" "fitness-unified-$TIER.apk" --clobber && break
+            sleep 5
+          done
+          ls -lh "fitness-unified-$TIER.apk"

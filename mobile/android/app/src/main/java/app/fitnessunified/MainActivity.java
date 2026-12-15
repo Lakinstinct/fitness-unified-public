@@ -27,6 +27,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(HealthConnectPlugin.class);
         registerPlugin(ChannelPlugin.class);
+        // Passkey and SSO sign-in through the system browser, returning through fitnessunified://.
+        registerPlugin(SignInBrowserPlugin.class);
         // Cardio recording: a foreground service keeps the GPS track coming with the screen off.
         registerPlugin(ActivityRecorderPlugin.class);
         // Bluetooth heart-rate straps (the standard Heart Rate profile), for a recording.

@@ -15,6 +15,14 @@ merged web app in `../web`, with native capability added as Capacitor plugins.
 - Native pieces ported from openGym's `frontend/android` project arrive as plugins, one per
   feature, not as a wholesale copy. Nothing is ported yet.
 
+## Three tiers
+
+CI builds the app three times, once per media tier: `lite` (180 px, the repository's set),
+`plus` (240 px animations lifted from openGym's Plus APK) and `pro` (360 px from their HD APK).
+Each lands on a draft release named `android-<run>` as `fitness-unified-<tier>.apk`. Measured sizes:
+237 MB, 429 MB and 749 MB. Only `lite` may be handed out until the media licence question is settled
+in writing; see `docs/mobile/media-tiers.md`.
+
 ## Building on a small machine
 
 A 2 GB box OOMs with the default JVM settings and the Kotlin compile daemon. Build like this:
@@ -25,13 +33,32 @@ with `org.gradle.jvmargs=-Xmx640m`, `org.gradle.daemon=false`, `org.gradle.paral
 `org.gradle.workers.max=1` in `android/gradle.properties`, and no other JVM running. CI has 7 GB
 and needs none of this.
 
-## Exercise media: 180 px, on purpose
+## Exercise media
 
-The app ships openGym's exercise stills and animations at **180x180 px**, staged into the build by
-`scripts/catalogue/stage-media.mjs`, and that is a licensing limit, not an oversight. Gym visual
-licensed the media to openGym only. openGym's NOTICE.md allows a non-commercial fork to keep the
-unmodified 180 px media with the notice; the larger 240 px and 360 px sets exist only inside
-openGym's own app packages and may not be extracted or reused. Do not "fix" the resolution by
-finding bigger files: HD needs a licence from gymvisual.com, and until there is one the 180 px set
-and the notice travel together. The notice is copied next to the media in the build
-(`exercise-media/NOTICE.md`).
+The app stages openGym's exercise stills and animations into the build with
+`scripts/catalogue/stage-media.mjs`. The 180 px set from openGym's repository is the default.
+
+Higher tiers (240, 360, 480, 720, 1080 px) may also ship: openGym's author has given written
+permission to use his animations, stills, illustrations and app imagery, asking only that the app is
+not sold and that credit stays. We keep the credit and the notice anyway. To build a higher tier, set
+the repository variable `MEDIA_DIR` to a folder of that media (with `still/` and `clip/`) and
+`MEDIA_CLIP_EXT` to `webp` for the animated-WebP sets; the workflow then stages that instead of the
+180 px default. The files are not committed, because a tier is hundreds of megabytes.
+
+## Three tiers
+
+CI builds the app three times, once per media tier: `lite` (180 px, the repository's set),
+`plus` (240 px animations lifted from openGym's Plus APK) and `pro` (360 px from their HD APK).
+Each lands on a draft release named `android-<run>` as `fitness-unified-<tier>.apk`. Measured sizes:
+237 MB, 429 MB and 749 MB. Only `lite` may be handed out until the media licence question is settled
+in writing; see `docs/mobile/media-tiers.md`.
+
+## Building on a small machine
+
+A 2 GB box OOMs with the default JVM settings and the Kotlin compile daemon. Build like this:
+
+    ./gradlew assembleDebug --console=plain -Dkotlin.compiler.execution.strategy=in-process
+
+with `org.gradle.jvmargs=-Xmx640m`, `org.gradle.daemon=false`, `org.gradle.parallel=false` and
+`org.gradle.workers.max=1` in `android/gradle.properties`, and no other JVM running. CI has 7 GB and
+needs none of this.

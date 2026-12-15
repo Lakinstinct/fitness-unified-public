@@ -10,16 +10,20 @@ best available, and the gap that remains.
 
 ## Exercise pictures
 
-> **Update, 16 Dec 2026: the restriction below is lifted.** openGym's author gave
-> permission in writing, by e-mail from contact@duarte-santos.ch, relayed here by
-> the main agent: this project may use the whole codebase, the animations, the
-> exercise stills, the figure illustrations and the app imagery, with the one
-> condition that it is not charged for, or charged only nominal fees. Keeping the
-> credit and licence terms is not required. Credit is kept anyway (NOTICE.md and
+> **Update, 16 Dec 2026: the restriction below is lifted, and it covers the
+> animations too.** openGym's author said so in writing, in a second message to the
+> same address (contact@duarte-santos.ch, relayed here by the main agent): the
+> exercise animations and stills were purchased with all rights and are unrestricted
+> on his side, and no further permission is needed. That settles the one question
+> this document raised - whether he could grant what is licensed to him from Gym
+> visual - in our favour, in his words. Earlier he had granted the codebase, the
+> animations, the stills, the figure illustrations and the app imagery on one
+> condition: this project is not charged for, or charged only nominal fees. Keeping
+> the credit and licence terms is not required; credit is kept anyway (NOTICE.md and
 > the About page), because attribution costs nothing and the author did the work.
-> The condition is the part to honour: this build stays free or nominal. Nothing is
-> extracted from an App Store build; if the higher-resolution sets are wanted, the
-> author is asked for them rather than a package being opened.
+> The condition is the part to honour: this build stays free or nominal. The media
+> come from the assets inside his GitHub release APK, not from a Play-signed build,
+> and the release's own `.sha256` file is checked against the download.
 
 - **Blocked (before the grant above):** openGym's stills and animations are
   © Gym visual, licensed for use inside openGym only. Reusing them needed a
@@ -34,10 +38,13 @@ best available, and the gap that remains.
   repository still carries the files.
 - **Gap:** 140 of 5,632 exercises, line art rather than photographs, no
   animations. His own phone keeps the full 180 px set through the build-time fetch.
-  With the grant above, the fetched set is now used under the author's permission
-  (free or nominal fees) rather than only under the notice's non-commercial fork
+  With the grant above, the fetched set is used under the author's permission (free
+  or nominal fees) rather than only under the notice's non-commercial fork
   allowance, and the licence-terms requirement no longer applies. The fetch is
   still pinned to one upstream commit, so what ships cannot change under us.
+  Since the second message, the higher tiers are available on the same terms: the
+  240 px (Plus) and 360 px (HD) animation sets are in his released APKs and are
+  covered by the same grant, which is why the Android build can now offer a tier.
 - Full reasoning: `docs/media/README.md`.
 
 ## Garmin

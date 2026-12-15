@@ -38,6 +38,8 @@ shell and the native plugins ported from openGym's app module (Android agent). A
 | B5 | Local-only mode: no account, the phone is the account | openGym | partial | openGym's SPA does this already; unverified on a device |
 | B6 | Pairing code to link a second device | openGym | not started | Needs the merged backend to expose the pairing endpoints |
 | B7 | Account migration between servers | Endurain | not started | - |
+| B8 | Passkey sign-in | openGym | partial | `SignInBrowser` opens the server's own page in a Custom Tab, where the browser answers the passkey for the server's domain; the way back is `fitnessunified://`. Native Credential Manager passkeys are parked: they need a stable signing key in the server's assetlinks.json (`sign-in-modes.md`) |
+| B9 | Device lock before the app opens | openGym | partial | `DeviceAuthPlugin` ported (`USE_BIOMETRIC`); the SPA has to ask for it |
 
 ## C. Offline, sync and data safety
 

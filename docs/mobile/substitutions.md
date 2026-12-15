@@ -45,20 +45,21 @@ or open replacement, its licence and attribution, and what the replacement does 
   That needs an App Link, which needs a domain and an `assetlinks.json` served from it. Reversal: one
   manifest block once a domain exists.
 
-## 4. Exercise media at HD -> openGym's 180 px set, and a licence-free option for later
+## 4. Exercise media at HD -> allowed now, with the author's written permission
 
-- **Blocked by:** Gym visual licensed the media to openGym only. The 240/360 px sets exist only
-  inside openGym's packages and may not be extracted; a non-commercial fork may keep the
-  **unmodified 180 px** media with the notice.
-- **Used instead:** openGym's 180 px stills and animations, fetched at a pinned commit, staged into
-  the build, with `NOTICE.md` travelling beside them.
-- **Licence:** Gym visual, for openGym only; our use rests on the non-commercial fork allowance, so
-  the app cannot be sold or published as a commercial product with the media in it.
-- **If a licence-free set is ever wanted:** `free-exercise-db` (public domain exercise images and
-  names) or `wger` (CC-BY-SA 4.0) are the open options, with attribution in both cases.
-- **Not covered by those substitutes:** they have no animations, cover a different exercise list, and
-  mapping their entries to openGym's exercise ids is real work. That is why the 180 px set stays for
-  now.
+- **Was blocked by:** Gym visual licensed the media to openGym only, and the notice allowed a
+  non-commercial fork to keep only the unmodified 180 px set.
+- **Now:** openGym's author wrote to us on 16 Dec 2026 granting use of his animations, stills, figure
+  illustrations and app imagery, on the condition that the app is not sold (or only for nominal
+  fees), and explicitly not requiring the credit to be kept. We keep the credit and the notice
+  anyway, because it is the honest thing to do and costs nothing.
+- **How a higher tier ships:** the workflow stages whatever folder `MEDIA_DIR` names, with
+  `MEDIA_CLIP_EXT=webp` for animated-WebP sets, instead of the 180 px default.
+- **Still not done, and it is a delivery question rather than a licence one:** the higher sets are
+  not in openGym's repository, and they must not be pulled out of an App Store build, where they are
+  in-app purchases. They come from the author as files or a link.
+- **Not covered by the permission:** selling the app, and any media whose rights are not the
+  author's to grant. Both are recorded here rather than assumed.
 
 ## 5. Launcher icon -> our own mark
 
