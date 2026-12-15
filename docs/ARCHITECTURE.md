@@ -237,6 +237,20 @@ Rejected alternatives, and why:
 - **Count only one side** (activities always win, or sessions always win). That
   hides the other's data: a run has no sets, and a session has no GPS.
 
+**Three ways in, and each one has to work from the phone.** Password (a name or an
+e-mail address in the same field, because openGym identifies by name and Endurain by
+address), passkey, and the identity provider. The phone cannot use the web session:
+the app runs in a WebView at its own origin, so a cookie is invisible to it and a
+passkey cannot be minted for the server's relying party. That is why the phone signs
+in the way Endurain's app does, with a PKCE exchange for a token
+(`web/src/lib/mobile-session.js`), and why the provider flow has a mode of its own:
+`mode=app` on `/api/oidc/start` sends the system browser to the provider and comes
+back on `opengym://oidc` with a one-time code that is only good with the verifier the
+app kept, which `/api/oidc/app/redeem` trades for an API token. Passkeys stay a
+browser-only way in until the app can talk to Android's Credential Manager; loosening
+the origin check to make them "work" in a WebView would remove the protection that
+makes a passkey a passkey.
+
 **Trainer sharing keeps its records in tables, not files.** openGym stores a
 member's grants, consents and sharing log as JSON beside the profile document, so a
 sync merge cannot touch them. Here they are rows (`share_grants`, `share_consents`,

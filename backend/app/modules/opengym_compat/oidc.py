@@ -20,15 +20,16 @@ from __future__ import annotations
 import base64
 import hashlib
 import logging
+import re
 import secrets
 import uuid
 from datetime import timedelta
 from typing import Annotated, Any
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import jwt
 from fastapi import APIRouter, Depends, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session as DbSession, mapped_column
 
@@ -43,6 +44,12 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["opengym-oidc"])
 
 STATE_MINUTES = 10
+# The phone's one-time handoff: how long the app has to trade the code it came back
+# with for a session. Short, because it travels through a URL scheme.
+HANDOFF_MINUTES = 5
+# The addresses the phone may be sent back to. A fixed list, checked before anything
+# else: an address that is not on it is exactly where a code must never go.
+APP_RETURNS = ("opengym://oidc",)
 
 
 class OpenGymOidcLink(TimestampMixin, Base):
@@ -73,6 +80,30 @@ class OpenGymOidcState(Base, TimestampMixin):
     link_user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE")
     )
+    expires_at: Mapped[Any] = mapped_column(DateTime(timezone=True), nullable=False)
+    # web | app | link | reauth. Only 'app' changes where the callback ends up.
+    mode: Mapped[str] = mapped_column(String(8), nullable=False, default="web", server_default="web")
+    # The phone's half of the app flow: where to come back to, the PKCE challenge it
+    # made, and the state it will check on the way in.
+    app_return: Mapped[str | None] = mapped_column(String(64))
+    app_challenge: Mapped[str | None] = mapped_column(String(128))
+    app_astate: Mapped[str | None] = mapped_column(String(128))
+
+
+class OpenGymOidcHandoff(Base, TimestampMixin):
+    """The one-time code the phone trades for a session.
+
+    It is good only together with the verifier the app made and never sent, so
+    another app that catches the URL scheme gets nothing usable.
+    """
+
+    __tablename__ = "opengym_oidc_handoffs"
+
+    code: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    challenge: Mapped[str] = mapped_column(String(128), nullable=False)
     expires_at: Mapped[Any] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
@@ -209,13 +240,44 @@ def unlink(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[
 
 @router.get("/oidc/start")
 def start(
-    request: Request, db: Annotated[DbSession, Depends(get_db)], mode: str | None = None
-) -> RedirectResponse:
-    """Send the browser to the provider."""
+    request: Request,
+    db: Annotated[DbSession, Depends(get_db)],
+    mode: str | None = None,
+    return_: str | None = None,
+    challenge: str | None = None,
+    astate: str | None = None,
+) -> Any:
+    """Send the browser, or the phone's system browser, to the provider.
+
+    ``mode=app`` is the phone's flow (``web/src/lib/oidc-app.js``): the app opens the
+    system browser, the provider comes back to the callback here, and the callback
+    sends the browser to the app's own scheme with a one-time code. The code is only
+    good with the verifier the app kept, so another app that catches the scheme
+    cannot use it.
+    """
 
     settings = get_settings()
     if not configured():
         return RedirectResponse("/?oidc-error=off", status_code=303)
+    if mode is None:
+        mode = request.query_params.get("mode") or "web"
+    if mode not in ("web", "app", "link", "reauth"):
+        return JSONResponse(status_code=400, content={"error": "unknown mode", "code": "oidc-mode"})
+    app: dict[str, str] | None = None
+    if mode == "app":
+        wanted = return_ or request.query_params.get("return") or ""
+        made = challenge or request.query_params.get("challenge") or ""
+        kept = astate or request.query_params.get("astate") or ""
+        if wanted not in APP_RETURNS:
+            return JSONResponse(
+                status_code=400,
+                content={"error": "that return address is not allowed", "code": "oidc-return"},
+            )
+        if not re.fullmatch(r"[A-Za-z0-9_-]{43}", made) or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", kept):
+            return JSONResponse(
+                status_code=400, content={"error": "bad app parameters", "code": "oidc-app"}
+            )
+        app = {"return": wanted, "challenge": made, "astate": kept}
     try:
         document = _discovery()
     except Exception:  # noqa: BLE001 - a provider that does not answer is not a crash
@@ -233,6 +295,10 @@ def start(
             verifier=verifier,
             expires_at=utcnow() + timedelta(minutes=STATE_MINUTES),
             link_user_id=linking.id if linking else None,
+            mode=mode,
+            app_return=(app or {}).get("return"),
+            app_challenge=(app or {}).get("challenge"),
+            app_astate=(app or {}).get("astate"),
         )
     )
     db.commit()
@@ -395,9 +461,79 @@ def callback(
     audit(db, "auth.oidc.signin", actor=user, msg=issuer)
     db.commit()
 
+    if row.mode == "app" and row.app_return:
+        # The phone is waiting on its own scheme with the verifier it kept. The code
+        # is single use and short lived, and useless without that verifier.
+        handoff = secrets.token_urlsafe(24)
+        db.add(
+            OpenGymOidcHandoff(
+                code=handoff,
+                user_id=user.id,
+                challenge=row.app_challenge or "",
+                expires_at=utcnow() + timedelta(minutes=HANDOFF_MINUTES),
+            )
+        )
+        db.commit()
+        return RedirectResponse(
+            f"{row.app_return}?code={handoff}&astate={quote(row.app_astate or '', safe='')}",
+            status_code=303,
+        )
+
     redirect = RedirectResponse("/?oidc=ok", status_code=303)
     _sign_in(db, user, redirect)
     return redirect
+
+
+@router.post("/oidc/app/redeem")
+def app_redeem(request: Request, db: Annotated[DbSession, Depends(get_db)], body: dict[str, Any]) -> Any:
+    """The phone trades its one-time code and its verifier for a session token.
+
+    The token is the same one ``/api/v1/auth/login`` hands a phone: an access token
+    for the API, with the refresh token beside it so the app can keep the session
+    alive without signing in again.
+    """
+
+    from fastapi import Response as PlainResponse
+
+    from app.modules.auth.models import Session as AuthSession
+    from app.modules.auth.routes import _issue_tokens
+
+    code = body.get("code") if isinstance(body, dict) else None
+    verifier = body.get("verifier") if isinstance(body, dict) else None
+    refused = JSONResponse(
+        status_code=400,
+        content={"error": "that sign-in has expired, try again", "code": "oidc-invalid"},
+    )
+    if not isinstance(code, str) or not code:
+        return refused
+    handoff = db.get(OpenGymOidcHandoff, code)
+    if handoff is None:
+        return refused
+    # Single use, whether or not the verifier matches: a code that was presented is spent.
+    db.delete(handoff)
+    db.commit()
+    if handoff.expires_at < utcnow():
+        return refused
+    if not isinstance(verifier, str) or not re.fullmatch(r"[A-Za-z0-9._~-]{43,128}", verifier):
+        return refused
+    made = _b64(hashlib.sha256(verifier.encode("ascii")).digest())
+    if not secrets.compare_digest(made, handoff.challenge):
+        return refused
+
+    user = db.get(User, handoff.user_id)
+    if user is None or not user.is_active or user.deleted_at is not None:
+        return refused
+    session = AuthSession(user_id=user.id, client_type="mobile", state="active")
+    db.add(session)
+    db.flush()
+    issued = _issue_tokens(db, session, user, PlainResponse(), "mobile")
+    return {
+        "token": issued["access_token"],
+        "user": _public_user(user),
+        "refresh_token": issued.get("refresh_token"),
+        "session_id": issued["session_id"],
+        "expires_in": issued["expires_in"],
+    }
 
 
 @router.get("/admin/oidc")

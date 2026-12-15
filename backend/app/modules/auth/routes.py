@@ -19,7 +19,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Cookie, Depends, Form, Header, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.config import get_settings
@@ -180,7 +180,12 @@ def login(
     code_challenge_method: Annotated[str | None, Form()] = None,
     device_id_header: Annotated[str | None, Header(alias="X-Device-Id")] = None,
 ) -> dict[str, Any]:
-    """Sign in with a username and password."""
+    """Sign in with a name or an e-mail address, and a password.
+
+    Endurain's accounts are identified by e-mail and openGym's by name, so the
+    merged sign-in takes either in the same field: an account that has an address
+    can sign in with it, and one that does not still signs in with its name.
+    """
 
     if client_type not in ("web", "mobile"):
         raise AuthError("invalid-client-type")
@@ -191,7 +196,13 @@ def login(
     elif code_challenge is not None:
         raise AuthError("invalid-pkce")
 
-    user = db.scalar(select(User).where(User.username == username))
+    wanted = (username or "").strip()
+    user = db.scalar(
+        select(User).where(
+            (User.username == wanted)
+            | (func.lower(User.email) == wanted.lower() if wanted else False)
+        )
+    )
     if user is None or not verify_password(password, user.hashed_password) or not user.is_active:
         raise AuthError("invalid-credentials", scheme="Session")
 

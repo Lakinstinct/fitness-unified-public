@@ -198,3 +198,79 @@ def test_unlinking_is_refused_when_the_provider_is_the_only_way_in(client, confi
 
     refused = client.post("/api/oidc/unlink")
     assert refused.json()["code"] == "last-way-in"
+
+
+# ---------------------------------------------------------------- the phone's flow
+
+
+def test_the_app_flow_comes_back_on_the_app_scheme(client, configured, idp):
+    verifier = "v" * 43
+    import hashlib
+
+    challenge = __import__("base64").urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    astate = "a" * 20
+    start = client.get(
+        f"/api/oidc/start?mode=app&return=opengym://oidc&challenge={challenge}&astate={astate}",
+        follow_redirects=False,
+    )
+    assert start.status_code == 303, start.text
+    query = parse_qs(urlparse(start.headers["location"]).query)
+    idp["seen"]["nonce"] = query["nonce"][0]
+
+    back = client.get(
+        f"/api/oidc/callback?code=abc&state={query['state'][0]}", follow_redirects=False
+    )
+    assert back.status_code == 303
+    assert back.headers["location"].startswith("opengym://oidc?code=")
+    assert f"astate={astate}" in back.headers["location"]
+
+    code = parse_qs(urlparse(back.headers["location"]).query)["code"][0]
+    redeemed = client.post("/api/oidc/app/redeem", json={"code": code, "verifier": verifier})
+    assert redeemed.status_code == 200, redeemed.text
+    body = redeemed.json()
+    assert body["user"]["name"] == "lakshan"
+    assert body["refresh_token"]
+    # The token really is a session: it reads the merged API.
+    me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {body['token']}"})
+    assert me.status_code == 200, me.text
+
+
+def test_the_handoff_is_single_use_and_needs_the_verifier(client, configured, idp):
+    import base64
+    import hashlib
+
+    verifier = "w" * 43
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    start = client.get(
+        f"/api/oidc/start?mode=app&return=opengym://oidc&challenge={challenge}&astate={'b' * 20}",
+        follow_redirects=False,
+    )
+    query = parse_qs(urlparse(start.headers["location"]).query)
+    idp["seen"]["nonce"] = query["nonce"][0]
+    back = client.get(f"/api/oidc/callback?code=abc&state={query['state'][0]}", follow_redirects=False)
+    code = parse_qs(urlparse(back.headers["location"]).query)["code"][0]
+
+    wrong = client.post("/api/oidc/app/redeem", json={"code": code, "verifier": "x" * 43})
+    assert wrong.status_code == 400
+    assert wrong.json()["code"] == "oidc-invalid"
+    # Spent by the failed attempt: a code that was presented is used up.
+    again = client.post("/api/oidc/app/redeem", json={"code": code, "verifier": verifier})
+    assert again.status_code == 400
+
+
+def test_a_return_address_off_the_list_is_refused_before_anything_else(client, configured):
+    answer = client.get(
+        "/api/oidc/start?mode=app&return=https://evil.test/grab&challenge=" + "c" * 43 + "&astate=" + "d" * 20,
+        follow_redirects=False,
+    )
+    assert answer.status_code == 400
+    assert answer.json()["code"] == "oidc-return"
+
+
+def test_bad_app_parameters_are_refused(client, configured):
+    answer = client.get(
+        "/api/oidc/start?mode=app&return=opengym://oidc&challenge=short&astate=short",
+        follow_redirects=False,
+    )
+    assert answer.status_code == 400
+    assert answer.json()["code"] == "oidc-app"
