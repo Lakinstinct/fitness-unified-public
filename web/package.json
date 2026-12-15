@@ -42,6 +42,7 @@
     "fast-check": "^4.10.2",
     "happy-dom": "^20.14.6",
     "linkedom": "^0.18.13",
+    "playwright": "^1.66.0",
     "typescript": "7.0.2",
     "vite": "^8.3.4",
     "vitest": "^4.1.12"

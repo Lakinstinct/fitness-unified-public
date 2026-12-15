@@ -60,18 +60,6 @@ async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
     )
 
 
-# Serve the built front end when one is present, so the app and the API share an
-# origin exactly as they do behind nginx in docker-compose. Mounted last, so
-# /api/* keeps winning.
-from pathlib import Path as _Path
-
-from fastapi.staticfiles import StaticFiles as _StaticFiles
-
-_web_dist = _Path(__file__).resolve().parents[2] / "web" / "dist"
-if _web_dist.is_dir():
-    app.mount("/", _StaticFiles(directory=str(_web_dist), html=True), name="web")
-
-
 @app.get(f"{settings.root_path}/about")
 def about() -> dict[str, str]:
     """Name, version and licence of this server."""
@@ -98,3 +86,15 @@ def health() -> dict[str, str]:
     except Exception:
         db_state = "unavailable"
     return {"status": "ok" if db_state == "ok" else "degraded", "database": db_state}
+
+
+# Serve the built front end when one is present, so the app and the API share an
+# origin exactly as they do behind nginx in docker-compose. Mounted last, so
+# /api/* keeps winning.
+from pathlib import Path as _Path
+
+from fastapi.staticfiles import StaticFiles as _StaticFiles
+
+_web_dist = _Path(__file__).resolve().parents[2] / "web" / "dist"
+if _web_dist.is_dir():
+    app.mount("/", _StaticFiles(directory=str(_web_dist), html=True), name="web")

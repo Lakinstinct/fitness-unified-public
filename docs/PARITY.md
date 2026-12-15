@@ -124,6 +124,29 @@ Last updated: 2026-12-15, after milestone `web/v0.1-foundation`.
 | Backup / restore of the whole instance | not started | |
 | Import of Endurain's own export | not started | |
 
+## Screens: openGym's own, or assembled from openGym's parts
+
+The rule is that a screen openGym has is openGym's screen. This table says, per
+screen, which it is. "openGym" means the file is openGym's own and unmodified.
+"Assembled" means a screen for a feature openGym does not have, built from
+openGym's components, tokens and layout rules.
+
+| Screen | Source | Status |
+| --- | --- | --- |
+| Sign in (passkey, password, code from another device) | openGym, `views/Login.jsx` | running |
+| Home (today, week strip, streak, check-in, body weight) | openGym, `views/Home.jsx` | running |
+| Plan and routine editing | openGym, `views/Plan.jsx`, `RoutineEdit.jsx` | running |
+| Workout logging and rest timer | openGym, `FocusView.jsx` and its components | running |
+| Stats, history, exercises, library, measurements | openGym, its views | running |
+| Settings, modules, integrations, API tokens | openGym, its views | running |
+| Activity list, activity detail (sets, laps, streams) | assembled | not in the vendored app yet |
+| Activity import (FIT, GPX, TCX) | assembled | not in the vendored app yet |
+| Gear, goals, health and sleep, followers | assembled | not started |
+
+The assembled screens currently exist only as API endpoints under `/api/v1`;
+their UI is the next milestone. When they are built, they go into openGym's
+navigation and use its components, so the app keeps one look.
+
 ## What the next milestone should take
 
 1. Port openGym's Plan screen and workout screen from its React source into

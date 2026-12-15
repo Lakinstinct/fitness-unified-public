@@ -75,6 +75,36 @@ price of the decision, and it is the smaller of the two prices.
 | Import parsers | `fitdecode`, `gpxpy`, and a namespace-tolerant TCX reader on the standard library | Endurain's FIT field mapping, reproduced: `set` gives duration, repetitions, weight, set_type, start_time and the raw category pair; `exercise_title` gives the names. |
 | Sync | `updated_at`/`deleted_at` on every syncable row, `ETag`/`If-Match` on writes, `GET /sync/changes?since=` | New. openGym's phone is offline-first and Endurain's is server-authoritative; the merged app has to be both, so a phone can push what it logged in a basement. |
 
+## The front end is openGym's own, not a likeness of it
+
+The owner's rule is parity with openGym's design, not a design in its spirit, so
+the app is openGym's front end rather than a rebuild in its style:
+
+- `web/` is openGym's `frontend/` folder vendored unmodified: its components,
+  its `index.css` and tokens, its spacing, radii, motion, navigation and screens.
+  Upstream fixes are picked up by copying the folder again, not by re-implementing.
+- openGym's frontend imports shared pure modules from its `api/` folder
+  (`api/coach/core/*`, `api/library/*`). Those are vendored at the path its
+  imports expect. The Node server beside them is not used; the server here is
+  `backend/`.
+- openGym's client keeps a profile's whole plan and history in one document and
+  syncs it with `GET/PUT /api/data` plus a `GET /api/data/rev` poll.
+  `app/modules/opengym_compat` stores that document per user in PostgreSQL
+  (`opengym_states`) and answers with openGym's own response shapes and cookie
+  session, so its screens run unmodified.
+- Two namespaces, on purpose: **`/api` is openGym's contract** (what its client
+  already speaks) and **`/api/v1` is the merged API** (auth with PKCE for the
+  phone, the catalogue, routines, sessions, activity import, sync). Nothing is
+  duplicated for show: `/api` exists because the vendored client calls it.
+- A screen that exists in openGym is openGym's screen. A screen for a feature
+  openGym does not have is assembled from openGym's own components and tokens,
+  never from another design language; `docs/PARITY.md` marks which is which.
+
+What this costs, stated plainly: the profile document and the relational tables
+are two representations of related facts, and reconciling them is the next
+milestone's real design work. Until then the merged product's training side is
+openGym's, running on Postgres, and its activity side is `/api/v1`.
+
 ## What was designed new, because neither upstream had it
 
 - **The merge itself.** openGym has routines and sessions; Endurain has

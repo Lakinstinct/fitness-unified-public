@@ -18,6 +18,7 @@ from app.core.db import Base
 from app.modules.activities import models as activities_models  # noqa: F401
 from app.modules.auth import models as auth_models  # noqa: F401
 from app.modules.exercises import models as exercises_models  # noqa: F401
+from app.modules.opengym_compat import routes as opengym_models  # noqa: F401
 from app.modules.training import models as training_models  # noqa: F401
 from app.modules.users import models as users_models  # noqa: F401
 
