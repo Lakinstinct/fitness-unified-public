@@ -94,15 +94,19 @@ cheaply, the reversal is named.
     preview is `getUserMedia`, which openGym's own progress-photo camera already proves inside this
     WebView, and capture is one `drawImage` of the video element into the card canvas.
 
-## Recording pipeline (FitoTrack as the reference, 16 Dec 2026)
+## Recording pipeline (checked against both upstreams, 16 Dec 2026)
 
-22. **The recorder becomes a pipeline of components, and auto-pause and announcements live in it, not
-    in the SPA.** He sent FitoTrack to check; it is a native Compose app so its screens and Kotlin do
-    not drop into a WebView shell, but its recorder is the right shape: one stream with nineteen
-    small components subscribed to it, each owning one concern. Our `ActivityRecorder` does three
-    things in one class, which stops working at the fourth. The correction that matters: the parity
-    checklist called auto-pause and the spoken countdown "the SPA's", and they cannot be, because
-    Android freezes the WebView with the screen off, so its timers and position callbacks stop. That
-    is the same reason decision 17 makes recording native. openGym already carries the speech half
-    (`SpeechCue`), so announcements are a trigger plus that existing voice. Barometric elevation is an
-    improvement rather than parity and is parked if the phone has no barometer. See #24.
+22. **Auto-pause, announcements, the start countdown and BLE power/cadence are ports from Endurain, not
+    new designs, and they belong in the native recorder.** He asked us to check Endurain's own phone app
+    before building any of it, and it already has all four: `MovementAutoPauseDetector` with a
+    configurable delay (5 s default) and shared vectors, `AnnouncementThresholdCalculator` with
+    `AnnouncementScheduler`, `AnnouncementSpeechBuilder` and a `TextToSpeech` announcer that ducks other
+    audio, a native start countdown with a wake lock, and GATT clients for 0x180D, 0x1818, 0x1816 and
+    0x1814 with shared vectors. All AGPL-3.0, our own licence, so the Kotlin ports directly; what we
+    write is the Capacitor plumbing and the SPA settings screens. This corrects the first version of this
+    entry, which credited FitoTrack for the auto-pause and announcement design: FitoTrack contributes only
+    what Endurain lacks, barometric elevation and step counting, and its component-pipeline recorder shape
+    is still the model for our one-class `ActivityRecorder`. The planning correction it forced: the parity
+    checklist called auto-pause and the spoken countdown "the SPA's", and they cannot be, because Android
+    freezes the WebView with the screen off, so its timers and position callbacks stop, the same reason as
+    decision 17. See #24.
