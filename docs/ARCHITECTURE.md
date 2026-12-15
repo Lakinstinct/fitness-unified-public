@@ -151,3 +151,23 @@ be pointed back at openGym.
 
 - openGym `1160bc003c7f568482331a089dcba18e6a472036` (2026-12-13)
 - endurain `8ababe35321e32f7f9c8d847aec4880db61eec82` (2026-12-07)
+
+## Licensing
+
+The merged product is **AGPL-3.0-or-later**: openGym and Endurain are both AGPL,
+so the merge is too, and neither upstream's name or logo ships here.
+
+- **Source offer.** AGPL §13 asks that anyone who uses the running service over a
+  network can get its source. The app's About page now points at this repository
+  rather than at openGym's. That offer is only real while the repository is
+  public: today it is private, so the offer covers him and nobody else. Making it
+  public is his decision, not this agent's.
+- **Exercise media.** openGym's stills and animations are Gym visual's and are
+  never committed; the phone build fetches the 180 px set at build time under
+  openGym's non-commercial-fork allowance. The redistributable set is Everkinetic,
+  CC BY-SA 4.0, staged by `scripts/catalogue/stage-open-media.mjs`. Both notices
+  are in `NOTICE.md` and on the About page.
+- **Substitutions.** Anything blocked on a paid licence, an account or hardware
+  gets an open replacement with its licence recorded, and the gap written down:
+  `docs/SUBSTITUTIONS.md` is the register, `docs/media/README.md` the long form
+  for the picture set.

@@ -1401,12 +1401,20 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           build there is no address bar and no about box, so without this there is no way to tell
           which build you are running, or whether an update actually installed. */}
       <div className="dim small sp-version">
-        openGym v{__APP_VERSION__} · {t('free & open source (AGPL v3)')}<br />
-        <a href="https://github.com/DuarteSantos8/openGym" target="_blank" rel="noopener"><span>{t('Source code')}</span></a><br />
-        {/* Attribution the media licence asks for word for word (agreement §8c), so it is not translated.
+        Fitness Unified v{__APP_VERSION__} · {t('free & open source (AGPL v3)')}<br />
+        {/* The AGPL asks that whoever uses this over a network can reach its source, so this
+            points at this project, not at openGym. It is honest only while the repository is
+            public: see docs/ARCHITECTURE.md, "Licensing". */}
+        <a href="https://github.com/lakshanmodules/fitness-unified" target="_blank" rel="noopener"><span>{t('Source code')}</span></a><br />
+        {/* Both upstreams, because this app is their merge. */}
+        Built on openGym (<a href="https://github.com/DuarteSantos8/openGym" target="_blank" rel="noopener"><span>source</span></a>) and
+        Endurain (<a href="https://github.com/endurain-project/endurain" target="_blank" rel="noopener"><span>source</span></a>), both AGPL v3.<br />
+        {/* The openly licensed picture set (docs/media/README.md). CC BY-SA 4.0 asks for this. */}
+        Exercise drawings © <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener"><span>Everkinetic</span></a>, CC BY-SA 4.0.<br />
+        {/* Attribution openGym's media licence asks for word for word, so it is not translated.
             The spans keep each link's words above its neighbours' 44 px tap targets (index.css). */}
-        Exercise media © Aliaksandr Makatserchyk, <a href="https://gymvisual.com/" target="_blank" rel="noopener"><span>Gym visual</span></a>, gymvisual.com.
-        Media licensed for use in openGym only; see <a href="https://github.com/DuarteSantos8/openGym/blob/main/NOTICE.md" target="_blank" rel="noopener"><span>NOTICE.md</span></a>
+        Exercise media © Aliaksandr Makatserchyk, <a href="https://gymvisual.com/" target="_blank" rel="noopener"><span>Gym visual</span></a>, gymvisual.com,
+        licensed for use in openGym only; see <a href="https://github.com/DuarteSantos8/openGym/blob/main/NOTICE.md" target="_blank" rel="noopener"><span>NOTICE.md</span></a>
       </div>
     </>,
 
