@@ -75,3 +75,21 @@ cheaply, the reversal is named.
     (`ActivityRecorder`, `HeartRateSensor`), because a WebView stops receiving positions when Android
     freezes it. Building GPX and uploading it is the SPA's job, which keeps the file format and the
     retry policy in one place.
+
+## Share card (his order, 16 Dec 2026)
+
+19. **FitShare parity first, exactly what it has, and the video story is part of it.** He asked for
+    FitShare's feature set before anything of our own. Two formats come out of it, the transparent
+    PNG card and the 1080x1920 video story, and both are parity. The video story is sequenced after
+    the image card because it needs one new native plugin, not because it is optional: FitShare
+    writes the MP4 by compositing the card over a picked video clip with AndroidX Media3 Transformer
+    (`VideoExporter.kt`, silent by default, `setRemoveAudio(!keepSound)`), so ours does the same and
+    the overlay is the very PNG the image card already produces. Reversal if the plugin turns out
+    worse than expected: the card alone still works and video waits, but it stays owed.
+20. **No OCR, because our app holds the numbers.** FitShare reads workouts out of other apps'
+    screenshots because it has no data of its own. The merged app knows the distance, time and heart
+    rate of its own workouts, so the card is built from real numbers. Importing a screenshot from Mi
+    Fitness or Garmin stays an optional extra, never a dependency.
+21. **Camera comes after parity, and it is small.** Not in the parity build (#21). When it comes, the
+    preview is `getUserMedia`, which openGym's own progress-photo camera already proves inside this
+    WebView, and capture is one `drawImage` of the video element into the card canvas.

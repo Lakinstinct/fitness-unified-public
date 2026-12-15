@@ -82,6 +82,17 @@ shell and the native plugins ported from openGym's app module (Android agent). A
 | E8 | Metric/imperial units, diagnostics report | Endurain | not started | - |
 | E9 | Wear OS workouts reaching the phone | Endurain | not started | Follows D8 |
 
+## J. Share card (FitShare parity, his order of 16 Dec 2026)
+
+He asked for FitShare's feature set first, exactly as it is, before anything of our own. Both of its
+formats are parity; the camera is not part of it (#21).
+
+| # | Item | Source | Status | Evidence / gap |
+|---|---|---|---|---|
+| J1 | Image card: 1080x1920 story and 1080x1350 feed, four layouts, 13 stats, colour and darkening, photo treatments, toggles, looks and their history | FitShare | not started | Renderer is the SPA's (#19). The device half is gallery save and share sheet, both already in the build |
+| J2 | Video story: 1080x1920 MP4 from a picked clip with the card overlaid, silent by default, the clip's own sound optional | FitShare | not started | **Part of parity, sequenced second.** Needs one native plugin over Media3 Transformer (#22); its overlay is the same PNG J1 produces |
+| J3 | Camera capture and effects beyond FitShare's set | ours | not started | After parity, not part of it (#21). `getUserMedia` is already proven in this WebView by openGym's progress-photo camera |
+
 ## F. Endurain features that arrive through the merged web UI
 
 | # | Item | Source | Status | Evidence / gap |
