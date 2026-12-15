@@ -33,7 +33,7 @@ import {
   readSpool,
   recorder,
 } from '../lib/cardio.js'
-import { announcementConfig, readAnnouncementSettings } from '../lib/announcements.js'
+import { announcementConfig, countdownConfig, readAnnouncementSettings } from '../lib/announcements.js'
 
 const SPORTS = [
   { value: 'run', label: 'Run' },
@@ -142,13 +142,17 @@ export default function Record() {
       // Auto-pause on by default, five seconds of stillness, the same default as
       // Endurain's own recorder: the service pauses and resumes itself, and state()
       // says which of the two paused it.
-      const announcements = announcementConfig(readAnnouncementSettings())
+      const settings = readAnnouncementSettings()
+      const announcements = announcementConfig(settings)
+      const countdown = countdownConfig(settings)
       const now = await plugin.start({
         type: sport,
         autoPause: { enabled: true, delaySeconds: 5 },
         // Every localized string goes over once; the service only substitutes values,
         // which is what lets it keep announcing with the WebView frozen.
         ...(announcements ? { announcements } : {}),
+        // The service counts down, not this page: see lib/announcements.js.
+        ...(countdown ? { countdown } : {}),
       })
       startedAt.current = now?.startedAt || Date.now()
       setState(now)
@@ -347,7 +351,9 @@ export default function Record() {
                   icon="location"
                   title={t('Positions')}
                   value={String(state.points ?? 0)}
-                  subtitle={t(pauseLabel(state))}
+                  subtitle={state.countdownRemainingSeconds > 0
+                    ? t('Starting in {0}', state.countdownRemainingSeconds)
+                    : t(pauseLabel(state))}
                 />
               </div>
               <div style={{ display: 'flex', gap: 12 }}>

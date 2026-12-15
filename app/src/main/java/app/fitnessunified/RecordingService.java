@@ -50,6 +50,11 @@ public class RecordingService extends Service implements LocationListener {
     static final String EXTRA_AUTO_PAUSE_DELAY = "autoPauseDelaySeconds";
     static final String ACTION_SET_ANNOUNCEMENTS = "app.fitnessunified.recorder.SET_ANNOUNCEMENTS";
     static final String EXTRA_ANNOUNCEMENTS_JSON = "announcementsJson";
+    static final String EXTRA_COUNTDOWN_SECONDS = "countdownSeconds";
+    static final String EXTRA_COUNTDOWN_CUE = "countdownCue";
+    static final String EXTRA_COUNTDOWN_START_CUE = "countdownStartCue";
+    static final String EXTRA_COUNTDOWN_VOICE = "countdownVoice";
+    static final String EXTRA_COUNTDOWN_LANGUAGE = "countdownLanguage";
 
     private static final String CHANNEL = "recording";
     private static final int NOTIFICATION_ID = 4711;
@@ -79,6 +84,16 @@ public class RecordingService extends Service implements LocationListener {
     private static AnnouncementState announcements = null;
     // Set when the track restarts, so the next fix seeds a new segment instead of adding the jump.
     private static boolean newSegment = false;
+    // The start countdown. The service runs throughout it so a frozen WebView cannot stall it, and
+    // every fix during it is dropped: the recording has not begun.
+    private static boolean warmingUp = false;
+    private static long warmUpEndsAt = 0;
+    private static int countdownSeconds = 0;
+    private static int lastCueSpoken = -1;
+    private static String countdownCue = "";
+    private static String countdownStartCue = "";
+    private static boolean countdownVoice = true;
+    private static String countdownLanguage = "";
     private static Handler ticker = null;
     private final Runnable tickTask = new Runnable() {
         @Override public void run() {
@@ -119,6 +134,24 @@ public class RecordingService extends Service implements LocationListener {
                 announcements = parseAnnouncements(intent.getStringExtra(EXTRA_ANNOUNCEMENTS_JSON));
                 newSegment = true;
                 recording = true;
+                countdownSeconds = clampCountdown(intent.getIntExtra(EXTRA_COUNTDOWN_SECONDS, 0));
+                countdownCue = intent.getStringExtra(EXTRA_COUNTDOWN_CUE) == null
+                        ? "" : intent.getStringExtra(EXTRA_COUNTDOWN_CUE);
+                countdownStartCue = intent.getStringExtra(EXTRA_COUNTDOWN_START_CUE) == null
+                        ? "" : intent.getStringExtra(EXTRA_COUNTDOWN_START_CUE);
+                countdownVoice = intent.getBooleanExtra(EXTRA_COUNTDOWN_VOICE, true);
+                countdownLanguage = intent.getStringExtra(EXTRA_COUNTDOWN_LANGUAGE) == null
+                        ? "" : intent.getStringExtra(EXTRA_COUNTDOWN_LANGUAGE);
+                lastCueSpoken = -1;
+                warmingUp = countdownSeconds > 0;
+                if (warmingUp) {
+                    // The recording clock has not started yet: it starts when the countdown ends.
+                    startedAt = 0;
+                    warmUpEndsAt = System.currentTimeMillis() + countdownSeconds * 1000L;
+                    detector.reset(System.currentTimeMillis());
+                } else {
+                    warmUpEndsAt = 0;
+                }
                 try { new FileWriter(spool, false).close(); } catch (Exception ignored) { }
             }
             startInForeground();
@@ -131,6 +164,7 @@ public class RecordingService extends Service implements LocationListener {
                 if (recording && !paused) {
                     paused = true;
                     autoPaused = false;
+                    warmingUp = false;
                     pausedAt = System.currentTimeMillis();
                     last = null;
                     if (detector != null) detector.reset(null);
@@ -185,6 +219,8 @@ public class RecordingService extends Service implements LocationListener {
                 if (recording && paused && pausedAt > 0) pausedTotalMs += System.currentTimeMillis() - pausedAt;
                 paused = false;
                 autoPaused = false;
+                warmingUp = false;
+                countdownSeconds = 0;
                 recording = false;
                 pausedAt = 0;
                 last = null;
@@ -232,8 +268,11 @@ public class RecordingService extends Service implements LocationListener {
         boolean p;
         boolean auto;
         synchronized (LOCK) { p = paused; auto = autoPaused; }
-        int title = !p ? R.string.recording_notification_title
-                : (auto ? R.string.recording_notification_auto_paused : R.string.recording_notification_paused);
+        boolean warming;
+        synchronized (LOCK) { warming = warmingUp; }
+        int title = warming ? R.string.recording_notification_counting_down
+                : (!p ? R.string.recording_notification_title
+                : (auto ? R.string.recording_notification_auto_paused : R.string.recording_notification_paused));
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_dumbbell)
                 .setContentTitle(getString(title))
@@ -269,6 +308,9 @@ public class RecordingService extends Service implements LocationListener {
         boolean notify = false;
         synchronized (LOCK) {
             if (!recording) return;
+            // During the start countdown the GPS runs so the first fix is a good one, but every fix
+            // is dropped: the recording has not begun, and nothing is stored.
+            if (warmingUp) return;
             // The detector judges every fix, coarse ones included: it has its own accuracy limit,
             // and a run of coarse fixes must not be able to fake a stop or a start.
             if (detector != null && autoPauseEnabled) {
@@ -410,14 +452,58 @@ public class RecordingService extends Service implements LocationListener {
         if (ticker != null) ticker.removeCallbacks(tickTask);
     }
 
-    /** Once a second: lets a time-based schedule announce while standing still. */
+    /** Once a second: runs the start countdown, or lets a time-based schedule announce. */
     private void tick() {
+        boolean notify = false;
         synchronized (LOCK) {
-            if (recording && !paused && announcements != null && announcements.enabled) {
+            if (recording && warmingUp) {
+                notify = tickCountdownLocked();
+            } else if (recording && !paused && announcements != null && announcements.enabled) {
                 speak(AnnouncementScheduler.onElapsedTime(announcements, (int) elapsedSecondsLocked()));
             }
         }
+        if (notify) notifyState();
         if (ticker != null && recordingNow()) ticker.postDelayed(tickTask, 1000L);
+    }
+
+    /**
+     * One second of the start countdown. The seconds shown are the time left rounded up, so 1 stays
+     * until the very end, and each of the last three seconds is spoken. Returns true when the state
+     * changed and the notification should be refreshed.
+     */
+    private boolean tickCountdownLocked() {
+        long now = System.currentTimeMillis();
+        int remaining = StartCountdown.remainingSeconds(warmUpEndsAt, now);
+        if (remaining > 0) {
+            if (countdownVoice && StartCountdown.shouldCue(remaining, lastCueSpoken)) {
+                lastCueSpoken = remaining;
+                speakText(StartCountdown.cue(countdownCue, remaining), countdownLanguage);
+            }
+            return false;
+        }
+        // The countdown is over and the recording begins here, inside this service, so it starts with
+        // a location fix already in hand and without a background start Android might refuse.
+        warmingUp = false;
+        startedAt = now;
+        newSegment = true;
+        if (detector != null) detector.reset(now);
+        if (countdownVoice && !countdownStartCue.trim().isEmpty()) {
+            speakText(countdownStartCue, countdownLanguage);
+        }
+        return true;
+    }
+
+    /** Speaks one line in the given language, through openGym's own voice path. */
+    private void speakText(String text, String languageTag) {
+        if (text == null || text.trim().isEmpty()) return;
+        try {
+            SpeechCue.speak(this, text, languageTag, 1.0f, 1.0f, null, false);
+        } catch (Exception ignored) { }
+    }
+
+    /** 0 means no countdown; anything else is the length a person meant. */
+    private static int clampCountdown(int seconds) {
+        return StartCountdown.clampSeconds(seconds);
     }
 
     private static boolean recordingNow() {
@@ -444,6 +530,10 @@ public class RecordingService extends Service implements LocationListener {
             out.put("pausedBy", paused ? (autoPaused ? "auto" : "user") : null);
             out.put("autoPauseEnabled", autoPauseEnabled);
             out.put("autoPauseDelaySeconds", autoPauseDelayMs / 1000L);
+            out.put("warmingUp", warmingUp);
+            out.put("countdownSeconds", countdownSeconds);
+            out.put("countdownRemainingSeconds", warmingUp
+                    ? StartCountdown.remainingSeconds(warmUpEndsAt, now) : 0);
             out.put("announcementsEnabled", announcements != null && announcements.enabled);
             out.put("announcementsIntervalUnit", announcements == null ? null : announcements.intervalUnit);
             out.put("announcementsInterval", announcements == null ? null

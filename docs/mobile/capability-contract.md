@@ -147,11 +147,12 @@ uploading it is the SPA's half.
 
 ```
 available()                    -> { gps: boolean, backgroundLocation: boolean }
-check()                        -> { recording, paused, pausedBy, autoPauseEnabled,
-                                   autoPauseDelaySeconds, type, points, distanceM, durationMs,
-                                   startedAt, pending, permission }
+check()                        -> { recording, paused, pausedBy, warmingUp, countdownSeconds,
+                                   countdownRemainingSeconds, autoPauseEnabled,
+                                   autoPauseDelaySeconds, announcementsEnabled, type, points,
+                                   distanceM, durationMs, startedAt, pending, permission }
 requestPermission()            -> resolves, or rejects with code 'permission'
-start({ type, autoPause })     -> same object as check()
+start({ type, autoPause, announcements, countdown })  -> same object as check()
 pause() / resume() / stop()    -> same object as check()
 setAutoPause({ enabled, delaySeconds })  -> same object as check()
 setAnnouncements({ announcements })      -> same object as check()
@@ -194,6 +195,31 @@ moving fixes. `AutoPauseDetectorTest` runs the nine shared vector cases from tha
 
 The detector runs on every fix, coarse ones included, while points are still only recorded when the
 fix is good enough and the recording is running.
+
+### The start countdown
+
+```
+await R.start({ type: 'run', countdown: {
+  seconds: 10,             // 0 or absent means the recording starts at the tap; otherwise 3 to 60
+  cueTemplate: '{seconds}',// spoken for each of the last three seconds
+  startCue: 'Go',          // spoken when the recording begins
+  voice: true,
+  languageTag: 'en-GB' } })
+```
+
+- The countdown runs **in the service**, not in the page, for the same reason the recording does:
+  Android freezes the WebView within seconds of the app going to the background, which would stall a
+  page-driven countdown. The service is already a location foreground service, so the countdown cannot
+  be killed either.
+- The GPS runs throughout it and every fix is dropped: the recording has not begun. Nothing is stored,
+  and `durationMs` stays 0 until the countdown ends.
+- The seconds shown are the time left rounded up, so 1 stays on screen until the very end and 0 only
+  once it has passed. `countdownRemainingSeconds` in the snapshot follows the same rule, so the page
+  can show the number without its own timer.
+- Only the last three seconds are spoken, once each, then `startCue`.
+- The recording clock starts when the countdown ends, so the countdown is never part of the activity.
+- `pause()` during the countdown cancels it and leaves the recording paused; `stop()` ends everything.
+- The notification says "Starting your activity" while the countdown runs.
 
 ### Spoken progress announcements
 
