@@ -100,6 +100,9 @@ def _sign_in(db: DbSession, user: User, response: Response) -> str:
 class Credentials(BaseModel):
     name: str
     password: str
+    # openGym's invite-only instance: the code an admin made. Ignored when the
+    # instance is open, which is how it ships.
+    invite: str | None = None
 
 
 @router.post("/login/password")
@@ -148,14 +151,38 @@ def register_password(
         response.status_code = 409
         return {"error": "that name is taken", "code": "name-taken"}
 
+    from app.core.config import get_settings
+    from app.modules.opengym_compat.account import OpenGymInvite, audit
+
+    # The first account bootstraps the instance, so an invite-only server still
+    # lets its owner in.
+    first = db.scalar(select(User).limit(1)) is None
+
+    invite = None
+    if get_settings().invite_only and not first:
+        code = (payload.invite or "").strip().upper()
+        invite = db.get(OpenGymInvite, code) if code else None
+        if invite is None or invite.used_by is not None:
+            response.status_code = 403
+            return {"error": "this instance is invite-only", "code": "invite"}
+
     user = User(
         username=name,
         hashed_password=hash_password(payload.password),
-        is_admin=db.scalar(select(User).limit(1)) is None,
+        is_admin=first,
+        # The first account owns the instance: it is the only one that may
+        # appoint or remove admins, as openGym's owner is.
+        is_owner=first,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
+    if invite is not None:
+        invite.used_by = user.id
+        invite.used_at = utcnow()
+        db.add(invite)
+    audit(db, "auth.register.ok", actor=user, msg=invite.code if invite else "password")
+    db.commit()
     _sign_in(db, user, response)
     return {"user": _public_user(user)}
 

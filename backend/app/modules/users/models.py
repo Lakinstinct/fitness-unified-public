@@ -23,6 +23,13 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # openGym has an owner above the admins: the first account, and the only
+    # one that may appoint admins or delete them.
+    is_owner: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # A one-time code an admin hands to someone locked out (openGym's
+    # password-reset and recovery screens). Stored hashed, never in the clear.
+    recovery_code_hash: Mapped[str | None] = mapped_column(String(64))
+    recovery_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Body weight is the one health value the training side needs on day one:
     # bodyweight exercises and volume totals use it.

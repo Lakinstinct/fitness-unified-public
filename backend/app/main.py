@@ -14,6 +14,7 @@ import app.models  # noqa: F401  (registers every table)
 from app.modules.activities.routes import router as activities_router
 from app.modules.auth.routes import router as auth_router
 from app.modules.exercises.routes import router as exercises_router
+from app.modules.opengym_compat.account import router as opengym_account_router
 from app.modules.opengym_compat.routes import router as opengym_router
 from app.modules.sync.routes import router as sync_router
 from app.modules.training.routes import router as training_router
@@ -48,6 +49,7 @@ for router in (auth_router, exercises_router, training_router, activities_router
 
 # openGym's own front end talks to /api, unversioned, exactly as its server did.
 app.include_router(opengym_router)
+app.include_router(opengym_account_router)
 
 
 @app.exception_handler(Exception)

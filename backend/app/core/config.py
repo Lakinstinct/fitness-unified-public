@@ -40,6 +40,10 @@ class Settings(BaseSettings):
         "capacitor://localhost",
     ]
 
+    # openGym's invite-only switch: with it on, a sign-up needs a code an
+    # admin made. Off by default, as openGym ships it.
+    invite_only: bool = False
+
     data_dir: str = "/data"
     exercise_catalogue: str = ""
 

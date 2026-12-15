@@ -63,7 +63,7 @@ def client(migrated_database):
                 "TRUNCATE users, sessions, devices, api_keys, exercises, routines, routine_days, "
                 "routine_exercises, workout_sessions, workout_sets, activities, activity_laps, "
                 "activity_streams, activity_sets, activity_exercise_titles, activity_workout_steps, "
-                "import_jobs RESTART IDENTITY CASCADE"
+                "import_jobs, opengym_states, opengym_invites, opengym_audit RESTART IDENTITY CASCADE"
             )
         )
     with TestClient(app) as test_client:
