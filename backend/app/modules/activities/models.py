@@ -47,6 +47,13 @@ class Activity(TimestampMixin, SoftDeleteMixin, Base):
     activity_type: Mapped[str] = mapped_column(String(32), default="other", nullable=False)
     # fit | gpx | tcx | manual
     source: Mapped[str] = mapped_column(String(8), nullable=False)
+    # The logged session this activity is the same workout as, when a strength
+    # file was imported from the watch that recorded a session already logged in
+    # the app. Two records, one workout: this is the link between them, and what
+    # stops the totals counting it twice.
+    session_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("workout_sessions.id", ondelete="SET NULL"), index=True
+    )
 
     start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     end_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

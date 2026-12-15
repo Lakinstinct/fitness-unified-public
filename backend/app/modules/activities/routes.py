@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import (
@@ -33,6 +34,7 @@ from app.core.deps import CurrentUser
 from app.modules.activities.importer import content_key, import_dir, process_job
 from app.modules.activities.models import Activity, ActivitySet, ImportJob
 from app.modules.activities.parsers import registry
+from app.modules.training.models import WorkoutSession
 from app.modules.activities.parsers.base import ParseError
 from app.modules.training.routes import check_if_match, etag_for
 
@@ -194,6 +196,10 @@ class LapDetail(BaseModel):
     average_speed_mps: float | None
 
 
+class LinkSessionIn(BaseModel):
+    session_id: uuid.UUID | None = None
+
+
 class ActivitySummary(BaseModel):
     id: str
     name: str | None
@@ -206,6 +212,10 @@ class ActivitySummary(BaseModel):
     average_hr: int | None
     max_hr: int | None
     visibility: int
+    # The logged session this activity is the same workout as, when it has been
+    # linked: two records, one workout (docs/ARCHITECTURE.md, "One workout, two
+    # records").
+    session_id: str | None = None
     updated_at: str
     deleted_at: str | None
 
@@ -244,6 +254,7 @@ def _summary(row: Activity) -> ActivitySummary:
         average_hr=row.average_hr,
         max_hr=row.max_hr,
         visibility=row.visibility,
+        session_id=str(row.session_id) if row.session_id else None,
         updated_at=row.updated_at.isoformat(),
         deleted_at=row.deleted_at.isoformat() if row.deleted_at else None,
     )
@@ -402,6 +413,86 @@ def patch_activity(
     db.commit()
     db.refresh(row)
     return _detail(row)
+
+
+@router.get("/{activity_id}/session-candidates")
+def session_candidates(
+    activity_id: uuid.UUID, user: CurrentUser, db: Annotated[DbSession, Depends(get_db)]
+) -> dict:
+    """Logged sessions that could be the same workout as this activity.
+
+    Same profile, starting within two hours of the activity, not already linked to
+    another activity. That is the honest window: a watch file and a logged session
+    of one workout never start further apart than that, and guessing wider would
+    offer the wrong session on a two-a-day.
+    """
+
+    row = db.get(Activity, activity_id)
+    if row is None or row.user_id != user.id or row.deleted_at is not None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+    window = timedelta(hours=2)
+    linked = select(Activity.session_id).where(
+        Activity.user_id == user.id, Activity.session_id.is_not(None), Activity.id != row.id
+    )
+    candidates = db.scalars(
+        select(WorkoutSession)
+        .where(
+            WorkoutSession.user_id == user.id,
+            WorkoutSession.deleted_at.is_(None),
+            WorkoutSession.started_at >= row.start_time - window,
+            WorkoutSession.started_at <= row.start_time + window,
+            WorkoutSession.id.not_in(linked),
+        )
+        .order_by(WorkoutSession.started_at.desc())
+    ).all()
+    return {
+        "items": [
+            {
+                "id": str(session.id),
+                "name": session.name,
+                "started_at": session.started_at.isoformat(),
+                "ended_at": session.ended_at.isoformat() if session.ended_at else None,
+                "total_volume_kg": float(session.total_volume_kg) if session.total_volume_kg is not None else None,
+            }
+            for session in candidates
+        ]
+    }
+
+
+@router.post("/{activity_id}/link-session")
+def link_session(
+    activity_id: uuid.UUID,
+    payload: LinkSessionIn,
+    user: CurrentUser,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict:
+    """Say that this activity and a logged session are the same workout."""
+
+    row = db.get(Activity, activity_id)
+    if row is None or row.user_id != user.id or row.deleted_at is not None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+    if payload.session_id is None:
+        row.session_id = None
+        db.add(row)
+        db.commit()
+        return {"ok": True, "session_id": None}
+    session = db.get(WorkoutSession, payload.session_id)
+    if session is None or session.user_id != user.id or session.deleted_at is not None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:session-not-found"})
+    taken = db.scalar(
+        select(Activity).where(
+            Activity.user_id == user.id,
+            Activity.session_id == session.id,
+            Activity.id != row.id,
+            Activity.deleted_at.is_(None),
+        )
+    )
+    if taken is not None:
+        raise HTTPException(status_code=409, detail={"type": "urn:fu:error:session-already-linked"})
+    row.session_id = session.id
+    db.add(row)
+    db.commit()
+    return {"ok": True, "session_id": str(session.id)}
 
 
 @router.delete("/{activity_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -201,3 +201,43 @@ Consequences worth knowing:
   account, nothing leaving the machine.
 - Updating the Coach means copying `api/coach/` again from the pinned upstream
   commit. `coach/PATCHES.md` says which two files are ours.
+
+## One workout, two records: the merged timeline
+
+This is the first decision in the merge that neither upstream had to make, and it
+is recorded here because it will shape the stats screens.
+
+The problem: openGym logs a workout as a session with sets. Endurain imports an
+activity as a file with laps, streams and maybe its own sets. On a real day both
+describe **one** workout — the session typed into the app and the file the watch
+recorded — so a naive merge counts it twice in every total, streak and goal.
+
+The decision: **both records stay, and a link says they are the same workout.**
+
+- `activities.session_id` points at the session it is the same workout as, or is
+  null. Nothing is copied between the two, and neither is deleted.
+- An activity may only be linked to a session of the same profile that starts
+  within two hours of it and is not already claimed by another activity
+  (`POST /activities/{id}/link-session`; `409` when it is taken, `404` when the
+  session is someone else's).
+- `GET /activities/{id}/session-candidates` offers exactly those sessions, so the
+  UI never has to guess and the user is never offered a session from a different
+  day or a two-a-day's other half.
+- The link is undoable, because it is a claim the user makes, not a fact the server
+  derived: `{"session_id": null}` clears it.
+
+Rejected alternatives, and why:
+
+- **Merge the two into one row** when a file arrives. It destroys one of them: a
+  file has streams and laps the session does not, and a session has RIR, notes and
+  a routine day the file does not. Whichever row is kept, something real is lost.
+- **Drop the duplicate silently** by time and duration. It is a guess, and a wrong
+  guess deletes the user's own record of their training. A link the user confirms
+  is the same rule with the guess removed.
+- **Count only one side** (activities always win, or sessions always win). That
+  hides the other's data: a run has no sets, and a session has no GPS.
+
+What still has to follow from this: the stats, streaks and goals must count a
+linked pair once, and the History screen should show the pair as one row with the
+activity's numbers attached. Both are the next milestone's work; the link and its
+rules are in place and tested now.
