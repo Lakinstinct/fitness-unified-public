@@ -72,7 +72,7 @@ shell and the native plugins ported from openGym's app module (Android agent). A
 
 | # | Item | Source | Status | Evidence / gap |
 |---|---|---|---|---|
-| E1 | Start/pause/resume/stop/discard, countdown, auto-pause, spoken countdown | Endurain | partial | Native start, pause, resume and stop exist in `ActivityRecorder`; the countdown, auto-pause and the screens are the SPA's |
+| E1 | Start/pause/resume/stop/discard, countdown, auto-pause, spoken countdown | Endurain | partial | Native start, pause, resume and stop exist in `ActivityRecorder`; the countdown and the screens are the SPA's. Auto-pause and the spoken announcements are **native, not the SPA's** (#24): with the screen off the WebView is frozen, so its timers and position callbacks stop, the same reason recording is native (decision 17) |
 | E2 | Background GPS recording with a foreground service | Endurain | partial | `ActivityRecorderPlugin` and `RecordingService`: location foreground service, points spooled to disk, distance, paused time. GPX and upload are the SPA's |
 | E3 | BLE heart-rate, power and cadence sensors | Endurain | partial | `HeartRateSensorPlugin` reads the standard Heart Rate profile and stamps each recorded point with `hr`. Power and cadence are not done; they need the Cycling Power and CSC profiles |
 | E4 | Live map with lock/heading and configurable tile server | Endurain | not started | openGym already bundles leaflet |
