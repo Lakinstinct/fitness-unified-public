@@ -26,6 +26,7 @@ from app.modules.opengym_compat import oidc as opengym_oidc_models  # noqa: F401
 from app.modules.opengym_compat import passkeys as opengym_passkey_models  # noqa: F401
 from app.modules.opengym_compat import push as opengym_push_models  # noqa: F401
 from app.modules.opengym_compat import routes as opengym_models  # noqa: F401
+from app.modules.sharing import models as sharing_models  # noqa: F401
 from app.modules.training import models as training_models  # noqa: F401
 from app.modules.users import models as users_models  # noqa: F401
 

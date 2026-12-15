@@ -30,8 +30,8 @@ client contract in `web/src/lib/sharing-api.js` and
 
 | Phase | What it adds | State |
 | --- | --- | --- |
-| 1 | Data model and lifecycle: codes (hash only), requests, grants with per-category scopes, consent record, sharing log, and the member endpoints (`/api/sharing`, `/code`, `/connect`, `/decline`, `/update`, `/disconnect`, `/log`, `/export`) | the vocabulary is ported and tested (`app/modules/sharing/scopes.py`, `consent.py`); the tables and endpoints are not started |
-| 2 | The trainer's side: their code screen, their request inbox, the answer endpoint, and the granted read surface | not started |
+| 1 | Data model and lifecycle: codes (hash only), requests, grants with per-category scopes, consent record, sharing log, and the member endpoints (`/api/sharing`, `/code`, `/connect`, `/decline`, `/update`, `/disconnect`, `/log`, `/export`) | done for a trainer without a gym. Tables `share_codes`, `share_grants`, `share_consents`, `share_log` (migration `e629bfa23c44`), and 15 tests in `tests/test_sharing.py` cover the whole lifecycle. The trainer's own side (`/api/trainer`, codes, answering a request, disconnecting) came with it, because a grant nobody can answer would leave every connection pending |
+| 2 | The trainer's side: the granted read surface, and the dashboard that reads a member's granted categories | the endpoints are in (`GET /api/trainer`, codes, answer, disconnect); the projection of a member's data to a trainer is not started |
 | 3 | The trainer's own screens in the SPA, built from openGym's `Settings` rows and `Segmented`, and `trainers: { on: true }` in `/api/config` | not started |
 | 4 | Gyms: a gym entity, a lead row, joining and leaving, and the gym's view of its members | not started |
 
@@ -55,6 +55,42 @@ upstream does.
 Phase 1 and 2 are backend-only and are proven by tests, not by a browser. Phase 3
 is the first point at which anything is visible to a member, and it is the first
 point at which the flag may be advertised.
+
+## What phase 1 does, and where it stops
+
+Implemented, tested, and reachable only with `trainers` off (so no screen calls it yet):
+
+| Route | What it does |
+| --- | --- |
+| `POST /api/trainer/codes` | a trainer makes a code; shown once, stored as a hash, 7 days, one use unless asked otherwise |
+| `POST /api/trainer/codes/revoke` | a trainer kills a code they made |
+| `POST /api/sharing/code` | a member checks a code: who the trainer is, the defaults, the consent text |
+| `POST /api/sharing/connect` | the member's yes: a pending grant with per-category scopes and a consent row |
+| `POST /api/sharing/decline` | "not now": nothing is created, the code stays usable, the member's log says no |
+| `POST /api/trainer/requests/answer` | the trainer accepts or turns down a pending request |
+| `GET /api/sharing` | the member's connections, their scopes, whether each is paused, and why |
+| `POST /api/sharing/update` | the member changes scopes; a new consent row is written and the old one revoked |
+| `POST /api/sharing/disconnect` | the member ends it; the trainer loses the member on their next read |
+| `POST /api/trainer/disconnect` | the trainer ends it |
+| `GET /api/sharing/log` | the member's log, newest first, paged by `before` |
+| `GET /api/sharing/export` | everything kept about this member's sharing, in one file |
+| `POST /api/admin/users/trainer` | an admin or the owner makes someone a trainer, or stops them |
+
+Two limits, stated rather than hidden:
+
+- **No account budgets.** Upstream spends a budget on every one of these routes
+  (`api/budgets.js`). This build has no budgets module, so a wrong code is counted
+  per address and per account in memory and paused after eight tries in ten
+  minutes. That stops a guesser; it does not survive a restart and it does not
+  throttle a member who is merely busy. When budgets land, these routes use them.
+- **Pausing is checked, not pushed.** A connection is live while the trainer may
+  still train (`users.is_trainer`), and `GET /api/sharing` says `paused:
+  "not-trainer"` when they may not. Nothing is deleted when the role goes, because
+  the member's log has to keep saying what happened.
+
+Gyms are phase 4. The columns (`gym_id`) and the response keys (`gym`, `gyms`,
+`leadOnly`, `leadMode`) exist and are null or empty, so the member screen's shape
+does not change when gyms arrive.
 
 ## What is deliberately not copied
 

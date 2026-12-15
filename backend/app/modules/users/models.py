@@ -26,6 +26,9 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     # openGym has an owner above the admins: the first account, and the only
     # one that may appoint admins or delete them.
     is_owner: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # A trainer without a gym (openGym's "free trainer"): only these may hand out a
+    # private invitation code. An owner appoints them, as openGym's admin does.
+    is_trainer: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
     # A one-time code an admin hands to someone locked out (openGym's
     # password-reset and recovery screens). Stored hashed, never in the clear.
     recovery_code_hash: Mapped[str | None] = mapped_column(String(64))

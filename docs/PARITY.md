@@ -118,4 +118,4 @@ openGym does not have, built from openGym's components, tokens and layout rules.
    timeline, which is the first genuinely new design decision in the merge.
 5. A device run: nothing in the phone half is proven until it has run on his
    phone.
-| Sharing with a trainer | openGym member + trainer flow | not started, planned in phases in `docs/SHARING.md`; the `trainers` flag stays off until phase 3 |
+| Sharing with a trainer | partial | The lifecycle is built and tested for a trainer without a gym: codes (hash only, single use, expiry), a pending request the trainer answers, per-category scopes, a versioned consent record, the member's log and export, and pausing when the trainer role goes. 15 tests. The trainer's read of a member's granted data, the SPA screens and the `trainers` flag are phase 2 and 3 (`docs/SHARING.md`), and gyms are phase 4 |

@@ -17,7 +17,8 @@ from app.modules.opengym_compat import oidc as opengym_oidc  # noqa: F401  (link
 from app.modules.opengym_compat import passkeys as opengym_passkeys
 from app.modules.opengym_compat import push as opengym_push  # noqa: F401  (push subscriptions)  # noqa: F401  (credentials, challenges)
 from app.modules.opengym_compat import routes as opengym_compat  # noqa: F401  (its state table)
+from app.modules.sharing import models as sharing  # noqa: F401  (codes, grants, consents, log)
 from app.modules.training import models as training  # noqa: F401
 from app.modules.users import models as users  # noqa: F401
 
-__all__ = ["activities", "auth", "exercises", "gear", "goals", "opengym_compat", "opengym_account", "opengym_passkeys", "opengym_calendar", "opengym_push", "opengym_oidc", "training", "users"]
+__all__ = ["activities", "auth", "exercises", "gear", "goals", "opengym_compat", "opengym_account", "opengym_passkeys", "opengym_calendar", "opengym_push", "opengym_oidc", "sharing", "training", "users"]

@@ -237,6 +237,24 @@ Rejected alternatives, and why:
 - **Count only one side** (activities always win, or sessions always win). That
   hides the other's data: a run has no sets, and a session has no GPS.
 
+**Trainer sharing keeps its records in tables, not files.** openGym stores a
+member's grants, consents and sharing log as JSON beside the profile document, so a
+sync merge cannot touch them. Here they are rows (`share_grants`, `share_consents`,
+`share_log`), which gives the same isolation with a foreign key on it: deleting the
+member takes their log with them, and nothing else can write to it. The shapes are
+upstream's field for field, because its member screens read them as written.
+
+**A consent is never edited in place.** Changing scopes revokes the old consent row
+and writes a new one, so "what did he agree to on 4 November" has an answer. The
+row carries the version, the hash of the canonical English text and the language it
+was read in, and the server refuses a consent whose hash is not the current one
+(409 `consent-outdated`, with the current text so the screen can show it again).
+
+**The sharing routes read openGym's cookie and also accept the merged bearer
+token.** openGym's own session is a cookie; the phone and the tests carry a bearer
+token. Accepting both is a superset of upstream, and it means the same route serves
+the SPA and the app without a second surface.
+
 Where the merged totals are today: `GET /api/v1/stats/summary` is the only place
 that adds both kinds of training up, and it counts a linked pair once. Time and
 distance come from activities, because that is where they are measured; volume and
