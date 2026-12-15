@@ -251,3 +251,15 @@ def test_recovery_code_for_a_locked_out_member(client):
     # The owner cannot make one for themselves: they are signed in.
     me = next(r for r in client.get("/api/admin/users").json()["users"] if r["name"] == "lakshan")
     assert client.post("/api/admin/user/recovery", json={"id": me["id"]}).json()["code"] == "self"
+
+
+def test_the_watch_relay_says_nothing_is_paired(client):
+    """openGym's client polls this while a page is open; a 404 there is console noise."""
+
+    sign_up(client)
+    answer = client.get("/api/watch/events")
+    assert answer.status_code == 200
+    assert answer.json() == {"events": [], "paired": 0, "seen": 0}
+
+    client.cookies.clear()
+    assert client.get("/api/watch/events").status_code == 401

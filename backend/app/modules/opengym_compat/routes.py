@@ -282,6 +282,23 @@ def config(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[
     }
 
 
+@router.get("/watch/events")
+def watch_events(request: Request, response: Response, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
+    """openGym's watch relay, answered honestly: nothing is paired.
+
+    The relay is openGym's server-side half of its watch app, which this build does
+    not run (the Android shell owns the watch side). Its client polls this while a
+    page is open, so an empty answer keeps the console quiet and tells the app the
+    truth - no watch is paired - instead of leaving a 404 in every session.
+    """
+
+    user = _current(request, db)
+    if user is None:
+        response.status_code = 401
+        return {"error": "not signed in"}
+    return {"events": [], "paired": 0, "seen": 0}
+
+
 @router.get("/data")
 def get_data(request: Request, response: Response, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
     """The profile's document."""
