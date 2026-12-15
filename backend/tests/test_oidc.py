@@ -81,7 +81,10 @@ def idp(monkeypatch):
     import app.modules.opengym_compat.oidc as oidc_module
 
     monkeypatch.setattr(oidc_module, "_http", Client(), raising=False)
+    # Both caches are module-level: a key from another test would fail verification
+    # here, and the failure would look like a broken callback.
     oidc_module._DISCOVERY.clear()
+    oidc_module._JWKS.clear()
 
     # The module uses httpx directly; point it at the stub.
     class FakeHttpx:
@@ -160,3 +163,38 @@ def test_the_admin_panel_reports_the_provider(client, configured, idp):
     assert state["keys"] == 1
     assert state["algs"] == ["RS256"]
     assert state["redirectUri"].endswith("/api/oidc/callback")
+
+
+def test_settings_can_attach_the_provider_to_the_profile_signed_in(client, configured, idp):
+    from tests.test_account import sign_up
+
+    sign_up(client)
+    started = client.post("/api/oidc/link")
+    assert started.status_code == 200
+    assert started.json()["url"].endswith("/api/oidc/start?mode=link")
+
+    redirect = client.get("/api/oidc/start?mode=link", follow_redirects=False)
+    query = parse_qs(urlparse(redirect.headers["location"]).query)
+    idp["seen"]["nonce"] = query["nonce"][0]
+    answer = client.get(
+        f"/api/oidc/callback?code=abc&state={query['state'][0]}", follow_redirects=False
+    )
+    assert answer.headers["location"].endswith("oidc=linked")
+    # Still the same profile, and it keeps its own session.
+    assert client.get("/api/me").json()["user"]["name"] == "lakshan"
+
+    unlinked = client.post("/api/oidc/unlink")
+    assert unlinked.json()["ok"] is True
+    assert unlinked.json()["linked"] == 0
+
+
+def test_unlinking_is_refused_when_the_provider_is_the_only_way_in(client, configured, idp):
+    # A profile made by the provider has no password.
+    start = client.get("/api/oidc/start", follow_redirects=False)
+    query = parse_qs(urlparse(start.headers["location"]).query)
+    idp["seen"]["nonce"] = query["nonce"][0]
+    client.get(f"/api/oidc/callback?code=abc&state={query['state'][0]}", follow_redirects=False)
+    assert client.get("/api/me").status_code == 200
+
+    refused = client.post("/api/oidc/unlink")
+    assert refused.json()["code"] == "last-way-in"

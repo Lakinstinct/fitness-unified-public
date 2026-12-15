@@ -68,6 +68,11 @@ class OpenGymOidcState(Base, TimestampMixin):
     state: Mapped[str] = mapped_column(String(64), primary_key=True)
     nonce: Mapped[str] = mapped_column(String(64), nullable=False)
     verifier: Mapped[str] = mapped_column(String(128), nullable=False)
+    # Set when the ceremony was started from Settings to attach the provider to the
+    # profile already signed in, rather than to sign somebody in.
+    link_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
     expires_at: Mapped[Any] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
@@ -160,8 +165,52 @@ def _back(base: str, code: str) -> RedirectResponse:
     return RedirectResponse(f"{base}/?oidc-error={code}", status_code=303)
 
 
+@router.post("/oidc/link")
+def link_start(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
+    """Give Settings the address that attaches the provider to this profile."""
+
+    user = _current(request, db)
+    if user is None:
+        return {"error": "not signed in"}
+    if not configured():
+        return {"error": "this instance has no identity provider", "code": "off"}
+    return {"url": f"/api/oidc/start?mode=link", "user": user.username}
+
+
+@router.post("/oidc/unlink")
+def unlink(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
+    """Detach the provider identity from this profile.
+
+    Refused when the provider is the only way in: a profile with no password and no
+    passkey would be locked out of itself.
+    """
+
+    user = _current(request, db)
+    if user is None:
+        return {"error": "not signed in"}
+    links = db.scalars(select(OpenGymOidcLink).where(OpenGymOidcLink.user_id == user.id)).all()
+    if not links:
+        return {"ok": True, "linked": 0}
+    if not user.hashed_password:
+        from app.modules.opengym_compat.passkeys import OpenGymCredential
+
+        passkeys = db.scalar(
+            select(__import__("sqlalchemy").func.count())
+            .select_from(OpenGymCredential)
+            .where(OpenGymCredential.user_id == user.id)
+        )
+        if not passkeys:
+            return {"error": "set a password or add a passkey first", "code": "last-way-in"}
+    for row in links:
+        db.delete(row)
+    db.commit()
+    return {"ok": True, "linked": 0}
+
+
 @router.get("/oidc/start")
-def start(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> RedirectResponse:
+def start(
+    request: Request, db: Annotated[DbSession, Depends(get_db)], mode: str | None = None
+) -> RedirectResponse:
     """Send the browser to the provider."""
 
     settings = get_settings()
@@ -176,12 +225,14 @@ def start(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> Redire
     nonce = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(64)[:64]
     challenge = _b64(hashlib.sha256(verifier.encode("ascii")).digest())
+    linking = _current(request, db) if mode == "link" else None
     db.add(
         OpenGymOidcState(
             state=state,
             nonce=nonce,
             verifier=verifier,
             expires_at=utcnow() + timedelta(minutes=STATE_MINUTES),
+            link_user_id=linking.id if linking else None,
         )
     )
     db.commit()
@@ -284,6 +335,26 @@ def callback(
     subject = str(claims["sub"])
     email = str(claims.get("email") or "") or None
     email_verified = bool(claims.get("email_verified"))
+
+    if row.link_user_id is not None:
+        # Started from Settings: attach this identity to the profile that asked,
+        # rather than signing anyone in as somebody else.
+        holder = db.get(User, row.link_user_id)
+        if holder is None:
+            return RedirectResponse("/?oidc-error=state", status_code=303)
+        existing = db.scalar(
+            select(OpenGymOidcLink).where(
+                OpenGymOidcLink.issuer == issuer, OpenGymOidcLink.subject == subject
+            )
+        )
+        if existing is not None and existing.user_id != holder.id:
+            return RedirectResponse("/?oidc-error=linked", status_code=303)
+        if existing is None:
+            db.add(
+                OpenGymOidcLink(user_id=holder.id, issuer=issuer, subject=subject, email=email)
+            )
+            db.commit()
+        return RedirectResponse("/?oidc=linked", status_code=303)
 
     link = db.scalar(
         select(OpenGymOidcLink).where(
