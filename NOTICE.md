@@ -8,6 +8,19 @@ people use, the AGPL requires the source of the running version to be offered to
 those users. A private repository does not satisfy that requirement; running the
 service does.
 
+## Exercise drawings (Everkinetic)
+
+- Source: <https://github.com/everkinetic/data>
+- Licence: **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>).
+- Used for: the openly licensed exercise picture set in
+  `web/public/exercise-media/still/`, staged by
+  `scripts/catalogue/stage-open-media.mjs`. `docs/media/README.md` explains why
+  this set was chosen and what it does not cover; `docs/media/open-media-map.json`
+  maps each staged file back to the Everkinetic exercise it came from.
+- Attribution: © Everkinetic, licensed CC BY-SA 4.0. The drawings remain under
+  CC BY-SA 4.0 and are not relicensed by this project; a redistribution of them
+  must keep this notice and the same licence.
+
 ## openGym
 
 - Source: <https://github.com/DuarteSantos8/openGym>, AGPL-3.0.

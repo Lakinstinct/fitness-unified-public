@@ -1,0 +1,1218 @@
+{
+  "1182": {
+    "exercise": "push up (on knees)",
+    "catalogueId": "1182",
+    "everkinetic": "push-ups",
+    "title": "Push Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1228": {
+    "exercise": "dumbbell standing inner biceps curl",
+    "catalogueId": "1228",
+    "everkinetic": "standing-inner-biceps-curl-with-dumbbell",
+    "title": "Standing Inner Biceps Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1238": {
+    "exercise": "cable seated row (bent bar)",
+    "catalogueId": "1238",
+    "everkinetic": "seated-cable-rows",
+    "title": "Seated Cable Rows",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1307": {
+    "exercise": "push up on bosu ball",
+    "catalogueId": "1307",
+    "everkinetic": "bosu-ball-push-up",
+    "title": "Bosu Ball Push Up",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1326": {
+    "exercise": "chin-up",
+    "catalogueId": "1326",
+    "everkinetic": "chin-ups",
+    "title": "Chin Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1368": {
+    "exercise": "ankle circles",
+    "catalogueId": "1368",
+    "everkinetic": "ankle-circles",
+    "title": "Ankle Circles",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1371": {
+    "exercise": "barbell seated calf raise",
+    "catalogueId": "1371",
+    "everkinetic": "seated-calf-raise-with-barbell",
+    "title": "Seated Calf Raise with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1372": {
+    "exercise": "barbell standing calf raise",
+    "catalogueId": "1372",
+    "everkinetic": "standing-barbell-calf-raise",
+    "title": "Standing Barbell Calf Raise",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1430": {
+    "exercise": "chest dip (on dip-pull-up cage)",
+    "catalogueId": "1430",
+    "everkinetic": "chest-dips",
+    "title": "Chest Dips",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1460": {
+    "exercise": "walking lunge",
+    "catalogueId": "1460",
+    "everkinetic": "walking-lunges",
+    "title": "Walking Lunges",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1486": {
+    "exercise": "push up (with push up handles)",
+    "catalogueId": "1486",
+    "everkinetic": "push-ups",
+    "title": "Push Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1500": {
+    "exercise": "band upright row (under two feet)",
+    "catalogueId": "1500",
+    "everkinetic": "upright-band-rows",
+    "title": "Upright Band Rows",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1509": {
+    "exercise": "barbell bench squat (with chains)",
+    "catalogueId": "1509",
+    "everkinetic": "squat-to-bench-with-barbell",
+    "title": "Squat to Bench with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1553": {
+    "exercise": "dumbbell lateral lunge with bicep curl",
+    "catalogueId": "1553",
+    "everkinetic": "lateral-lunge-with-biceps-curl-with-dumbbell",
+    "title": "Lateral Lunge with Bicep Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1605": {
+    "exercise": "cable triceps pushdown (sz bar)",
+    "catalogueId": "1605",
+    "everkinetic": "triceps-pushdown-with-cable",
+    "title": "Triceps Pushdown with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1629": {
+    "exercise": "barbell standing wide grip biceps curl",
+    "catalogueId": "1629",
+    "everkinetic": "wide-grip-standing-biceps-curl-with-barbell",
+    "title": "Wide Grip Standing Biceps Curl with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1634": {
+    "exercise": "cable lying bicep curl",
+    "catalogueId": "1634",
+    "everkinetic": "lying-bicep-cable-curl",
+    "title": "Lying Bicep Cable Curl",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1636": {
+    "exercise": "cable overhead curl",
+    "catalogueId": "1636",
+    "everkinetic": "overhead-curl-with-cable",
+    "title": "Overhead Curl with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1653": {
+    "exercise": "dumbbell bicep curl with stork stance",
+    "catalogueId": "1653",
+    "everkinetic": "stork-stance-biceps-curl-with-dumbbells",
+    "title": "Stork Stance Bicep Curl with Dumbbells",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1654": {
+    "exercise": "dumbbell biceps curl reverse",
+    "catalogueId": "1654",
+    "everkinetic": "biceps-curl-reverse-with-dumbbells",
+    "title": "Biceps Curl Reverse with Dumbbells",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1655": {
+    "exercise": "dumbbell biceps curl squat",
+    "catalogueId": "1655",
+    "everkinetic": "biceps-curl-squat-with-dumbbell",
+    "title": "Biceps Curl Squat with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1661": {
+    "exercise": "dumbbell lying supine biceps curl",
+    "catalogueId": "1661",
+    "everkinetic": "lying-supine-biceps-curl-with-dumbbell",
+    "title": "Lying Supine Biceps Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1677": {
+    "exercise": "dumbbell seated bicep curl",
+    "catalogueId": "1677",
+    "everkinetic": "seated-biceps-curl-with-dumbbell",
+    "title": "Seated Bicep Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1680": {
+    "exercise": "dumbbell standing one arm curl over incline bench",
+    "catalogueId": "1680",
+    "everkinetic": "standing-one-arm-curl-over-incline-bench-with-dumbbell",
+    "title": "Standing One Arm Curl Over Incline Bench with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "1765": {
+    "exercise": "dumbbell upright row (back pov)",
+    "catalogueId": "1765",
+    "everkinetic": "dumbbell-upright-rows",
+    "title": "Dumbbell Upright Rows",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "2249": {
+    "exercise": "cable triceps pushdown (v bar)",
+    "catalogueId": "2249",
+    "everkinetic": "triceps-pushdown-with-cable",
+    "title": "Triceps Pushdown with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "2294": {
+    "exercise": "dumbbell zottman preacher curl",
+    "catalogueId": "2294",
+    "everkinetic": "zottman-preacher-curl-with-dumbbells",
+    "title": "Zottman Preacher Curl with Dumbbells",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "2401": {
+    "exercise": "dumbbell biceps curl (with arm blaster)",
+    "catalogueId": "2401",
+    "everkinetic": "biceps-curl-with-dumbbell",
+    "title": "Biceps Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "2405": {
+    "exercise": "cable triceps pushdown (v-bar) (with arm blaster)",
+    "catalogueId": "2405",
+    "everkinetic": "triceps-pushdown-with-cable",
+    "title": "Triceps Pushdown with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "2407": {
+    "exercise": "barbell biceps curl (with arm blaster)",
+    "catalogueId": "2407",
+    "everkinetic": "biceps-curls-with-barbell",
+    "title": "Biceps Curls with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "2768": {
+    "exercise": "hip adduction",
+    "catalogueId": "2768",
+    "everkinetic": "hip-adduction",
+    "title": "Hip Adduction",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "2891": {
+    "exercise": "flutter kicks (hands under hips head up)",
+    "catalogueId": "2891",
+    "everkinetic": "flutter-kicks",
+    "title": "Flutter Kicks",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "2899": {
+    "exercise": "side plank (beginner)",
+    "catalogueId": "2899",
+    "everkinetic": "side-plank",
+    "title": "Side Plank",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "3068": {
+    "exercise": "cable standing biceps curl (with rope)",
+    "catalogueId": "3068",
+    "everkinetic": "standing-biceps-curl-with-cable",
+    "title": "Standing Biceps Curl with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "3175": {
+    "exercise": "dumbbell fly (knees at 90 degrees)",
+    "catalogueId": "3175",
+    "everkinetic": "dumbbell-flys",
+    "title": "Dumbbell Flys",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "3176": {
+    "exercise": "dumbbell straight arm pullover (knees at 90 degrees)",
+    "catalogueId": "3176",
+    "everkinetic": "straight-arm-dumbbell-pullover",
+    "title": "Straight Arm Dumbbell Pullover",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "3184": {
+    "exercise": "barbell squat (with hanging band technique)",
+    "catalogueId": "3184",
+    "everkinetic": "barbell-squat",
+    "title": "Barbell Squat",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "3188": {
+    "exercise": "dumbbell straight arm pullover (with hanging band technique)",
+    "catalogueId": "3188",
+    "everkinetic": "straight-arm-dumbbell-pullover",
+    "title": "Straight Arm Dumbbell Pullover",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "3311": {
+    "exercise": "barbell front squat (from blocks)",
+    "catalogueId": "3311",
+    "everkinetic": "front-squat-with-barbell",
+    "title": "Front Squat with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "3436": {
+    "exercise": "superman",
+    "catalogueId": "3436",
+    "everkinetic": "supermans",
+    "title": "Supermans",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "3593": {
+    "exercise": "barbell squat",
+    "catalogueId": "3593",
+    "everkinetic": "barbell-squat",
+    "title": "Barbell Squat",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "3727": {
+    "exercise": "barbell front bench squat",
+    "catalogueId": "3727",
+    "everkinetic": "front-squat-to-bench-with-barbells",
+    "title": "Front Squat to Bench with Barbells",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "4326": {
+    "exercise": "dumbbell bent arm pullover",
+    "catalogueId": "4326",
+    "everkinetic": "dumbbell-bent-arm-pullover",
+    "title": "Dumbbell Bent Arm Pullover",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "4338": {
+    "exercise": "barbell spider curl",
+    "catalogueId": "4338",
+    "everkinetic": "spider-curl-with-barbell",
+    "title": "Spider Curl with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "4343": {
+    "exercise": "dumbbell one arm triceps extension",
+    "catalogueId": "4343",
+    "everkinetic": "one-arm-triceps-extension-with-dumbbell",
+    "title": "One Arm Triceps Extension with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "4349": {
+    "exercise": "barbell single leg squat",
+    "catalogueId": "4349",
+    "everkinetic": "single-leg-squat-with-barbell",
+    "title": "Single Leg Squat with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "4353": {
+    "exercise": "cable lying triceps extension (with rope)",
+    "catalogueId": "4353",
+    "everkinetic": "lying-triceps-extension-with-cable",
+    "title": "Lying Tricep Extension with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "4544": {
+    "exercise": "band incline bench press",
+    "catalogueId": "4544",
+    "everkinetic": "incline-bench-press-with-bands",
+    "title": "Incline Bench Press with Bands",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "4724": {
+    "exercise": "chin up (in squatting position)",
+    "catalogueId": "4724",
+    "everkinetic": "chin-ups",
+    "title": "Chin Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "4725": {
+    "exercise": "chin up (isometric and negative)",
+    "catalogueId": "4725",
+    "everkinetic": "chin-ups",
+    "title": "Chin Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "4832": {
+    "exercise": "lying rear lateral raise",
+    "catalogueId": "4832",
+    "everkinetic": "lying-rear-lateral-raise",
+    "title": "Lying Rear Lateral Raise",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "4973": {
+    "exercise": "dumbbell incline biceps curl (70 degrees)",
+    "catalogueId": "4973",
+    "everkinetic": "incline-inner-biceps-curl-with-dumbbell",
+    "title": "Incline Biceps Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "5241": {
+    "exercise": "old school reverse extensions",
+    "catalogueId": "5241",
+    "everkinetic": "old-school-reverse-extensions",
+    "title": "Old School Reverse Extensions",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "5243": {
+    "exercise": "cable lying triceps extension (low)",
+    "catalogueId": "5243",
+    "everkinetic": "lying-triceps-extension-with-cable",
+    "title": "Lying Tricep Extension with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "5261": {
+    "exercise": "dumbbell incline shoulders press",
+    "catalogueId": "5261",
+    "everkinetic": "incline-shoulder-press-dumbbell",
+    "title": "Incline Shoulder Press Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "5921": {
+    "exercise": "dumbbell hammer preacher curl",
+    "catalogueId": "5921",
+    "everkinetic": "preacher-hammer-curl-with-dumbbell",
+    "title": "Preacher Hammer Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "7385": {
+    "exercise": "pull up (negative)",
+    "catalogueId": "7385",
+    "everkinetic": "pull-ups",
+    "title": "Pull Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0003": {
+    "exercise": "air bike",
+    "catalogueId": "0003",
+    "everkinetic": "air-bike",
+    "title": "Air Bike",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0020": {
+    "exercise": "balance board",
+    "catalogueId": "0020",
+    "everkinetic": "balance-board",
+    "title": "Balance Board",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0934": {
+    "exercise": "band upright row",
+    "catalogueId": "0934",
+    "everkinetic": "upright-band-rows",
+    "title": "Upright Band Rows",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0024": {
+    "exercise": "barbell bench front squat",
+    "catalogueId": "0024",
+    "everkinetic": "front-squat-to-bench-with-barbells",
+    "title": "Front Squat to Bench with Barbells",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0026": {
+    "exercise": "barbell bench squat",
+    "catalogueId": "0026",
+    "everkinetic": "squat-to-bench-with-barbell",
+    "title": "Squat to Bench with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0027": {
+    "exercise": "barbell bent over row",
+    "catalogueId": "0027",
+    "everkinetic": "bent-over-row-with-barbell",
+    "title": "Bent Over Row with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0030": {
+    "exercise": "barbell close-grip bench press",
+    "catalogueId": "0030",
+    "everkinetic": "close-grip-barbell-bench-press",
+    "title": "Close Grip Barbell Bench Press",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0033": {
+    "exercise": "barbell decline bench press",
+    "catalogueId": "0033",
+    "everkinetic": "decline-barbell-bench-press",
+    "title": "Decline Barbell Bench Press",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0037": {
+    "exercise": "barbell decline wide-grip pullover",
+    "catalogueId": "0037",
+    "everkinetic": "wide-grip-decline-barbell-pullover",
+    "title": "Wide Grip Decline Barbell Pullover",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0038": {
+    "exercise": "barbell drag curl",
+    "catalogueId": "0038",
+    "everkinetic": "drag-curl-with-barbell",
+    "title": "Drag Curl with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0040": {
+    "exercise": "barbell front raise and pullover",
+    "catalogueId": "0040",
+    "everkinetic": "barbell-front-raise-pullover",
+    "title": "Barbell Front Raise and Pullover",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0042": {
+    "exercise": "barbell front squat",
+    "catalogueId": "0042",
+    "everkinetic": "front-squat-with-barbell",
+    "title": "Front Squat with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0044": {
+    "exercise": "barbell good morning",
+    "catalogueId": "0044",
+    "everkinetic": "barbell-good-mornings",
+    "title": "Barbell Good Mornings",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0046": {
+    "exercise": "barbell hack squat",
+    "catalogueId": "0046",
+    "everkinetic": "hack-squat-with-barbell",
+    "title": "Hack Squat with barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0051": {
+    "exercise": "barbell jefferson squat",
+    "catalogueId": "0051",
+    "everkinetic": "jefferson-squats-with-barbell",
+    "title": "Jefferson Squats with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0054": {
+    "exercise": "barbell lunge",
+    "catalogueId": "0054",
+    "everkinetic": "barbell-lunges",
+    "title": "Barbell Lunges",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0063": {
+    "exercise": "barbell narrow stance squat",
+    "catalogueId": "0063",
+    "everkinetic": "narrow-stance-squat-with-barbell",
+    "title": "Narrow Stance Squat with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0065": {
+    "exercise": "barbell one arm floor press",
+    "catalogueId": "0065",
+    "everkinetic": "one-arm-barbell-floor-press",
+    "title": "One Arm Barbell Floor Press",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0066": {
+    "exercise": "barbell one arm side deadlift",
+    "catalogueId": "0066",
+    "everkinetic": "one-arm-side-deadlift-with-barbell",
+    "title": "One Arm Side Deadlift with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0067": {
+    "exercise": "barbell one arm snatch",
+    "catalogueId": "0067",
+    "everkinetic": "one-arm-snatch-with-barbell",
+    "title": "One Arm Snatch with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0068": {
+    "exercise": "barbell one leg squat",
+    "catalogueId": "0068",
+    "everkinetic": "one-leg-squat-with-barbell",
+    "title": "One Leg Squat with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0069": {
+    "exercise": "barbell overhead squat",
+    "catalogueId": "0069",
+    "everkinetic": "overhead-squat-with-barbell",
+    "title": "Overhead Squat with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0070": {
+    "exercise": "barbell preacher curl",
+    "catalogueId": "0070",
+    "everkinetic": "preacher-curl-with-barbell",
+    "title": "Preacher Curl with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0078": {
+    "exercise": "barbell rear lunge",
+    "catalogueId": "0078",
+    "everkinetic": "rear-lunges-with-barbell",
+    "title": "Rear Lunges with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0118": {
+    "exercise": "barbell reverse grip bent over row",
+    "catalogueId": "0118",
+    "everkinetic": "reverse-grips-bent-over-barbell-rows",
+    "title": "Reverse Grips Bent Over Barbell Rows",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0088": {
+    "exercise": "barbell seated calf raise",
+    "catalogueId": "0088",
+    "everkinetic": "seated-calf-raise-with-barbell",
+    "title": "Seated Calf Raise with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0089": {
+    "exercise": "barbell seated close-grip concentration curl",
+    "catalogueId": "0089",
+    "everkinetic": "seated-close-grip-concentration-curls-with-barbell",
+    "title": "Seated Close Grip Concentration Curls with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0092": {
+    "exercise": "barbell seated overhead triceps extension",
+    "catalogueId": "0092",
+    "everkinetic": "seated-overhead-triceps-extension-with-barbell",
+    "title": "Seated Overhead Triceps Extension with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0095": {
+    "exercise": "barbell shrug",
+    "catalogueId": "0095",
+    "everkinetic": "barbell-shrugs",
+    "title": "Barbell Shrugs",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0101": {
+    "exercise": "barbell speed squat",
+    "catalogueId": "0101",
+    "everkinetic": "speed-squats-with-barbell",
+    "title": "Speed Squats with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0102": {
+    "exercise": "barbell squat (on knees)",
+    "catalogueId": "0102",
+    "everkinetic": "barbell-squat",
+    "title": "Barbell Squat",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0109": {
+    "exercise": "barbell standing overhead triceps extension",
+    "catalogueId": "0109",
+    "everkinetic": "standing-overhead-triceps-extension-with-barbell",
+    "title": "Standing Overhead Triceps Extension with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0114": {
+    "exercise": "barbell step-up",
+    "catalogueId": "0114",
+    "everkinetic": "step-ups-with-barbell",
+    "title": "Step Ups with Barbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0120": {
+    "exercise": "barbell upright row",
+    "catalogueId": "0120",
+    "everkinetic": "upright-barbell-rows",
+    "title": "Upright Barbell Rows",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0129": {
+    "exercise": "bench dip (knees bent)",
+    "catalogueId": "0129",
+    "everkinetic": "bench-dips",
+    "title": "Bench Dips",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0172": {
+    "exercise": "cable incline pushdown",
+    "catalogueId": "0172",
+    "everkinetic": "incline-pushdown-with-cable",
+    "title": "Incline Pushdown with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0173": {
+    "exercise": "cable incline triceps extension",
+    "catalogueId": "0173",
+    "everkinetic": "incline-triceps-extension-with-cable",
+    "title": "Incline Triceps Extension with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0176": {
+    "exercise": "cable kneeling triceps extension",
+    "catalogueId": "0176",
+    "everkinetic": "kneeling-triceps-extension-with-cable-2",
+    "title": "Kneeling Triceps Extension with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0187": {
+    "exercise": "cable lying triceps extension",
+    "catalogueId": "0187",
+    "everkinetic": "lying-triceps-extension-with-cable",
+    "title": "Lying Tricep Extension with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0195": {
+    "exercise": "cable preacher curl",
+    "catalogueId": "0195",
+    "everkinetic": "preacher-curl-with-cable",
+    "title": "Preacher Curl with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0215": {
+    "exercise": "cable seated rear lateral raise",
+    "catalogueId": "0215",
+    "everkinetic": "seated-rear-lateral-cable-raise",
+    "title": "Seated Rear Lateral Cable Raise",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0861": {
+    "exercise": "cable seated row",
+    "catalogueId": "0861",
+    "everkinetic": "seated-cable-rows",
+    "title": "Seated Cable Rows",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0241": {
+    "exercise": "cable triceps pushdown (v-bar)",
+    "catalogueId": "0241",
+    "everkinetic": "triceps-pushdown-with-cable",
+    "title": "Triceps Pushdown with Cable",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0246": {
+    "exercise": "cable upright row",
+    "catalogueId": "0246",
+    "everkinetic": "upright-cable-row",
+    "title": "Upright Cable Row",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0251": {
+    "exercise": "chest dip",
+    "catalogueId": "0251",
+    "everkinetic": "chest-dips",
+    "title": "Chest Dips",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0253": {
+    "exercise": "chin-ups (narrow parallel grip)",
+    "catalogueId": "0253",
+    "everkinetic": "chin-ups",
+    "title": "Chin Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0262": {
+    "exercise": "cross body crunch",
+    "catalogueId": "0262",
+    "everkinetic": "cross-body-crunch",
+    "title": "Cross Body Crunch",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0277": {
+    "exercise": "decline crunch",
+    "catalogueId": "0277",
+    "everkinetic": "decline-crunch",
+    "title": "Decline Crunch",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0289": {
+    "exercise": "dumbbell bench press",
+    "catalogueId": "0289",
+    "everkinetic": "bench-press-dumbbell",
+    "title": "Bench Press Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0291": {
+    "exercise": "dumbbell bench squat",
+    "catalogueId": "0291",
+    "everkinetic": "squat-to-bench-with-dumbbells",
+    "title": "Squat to Bench with Dumbbells",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0294": {
+    "exercise": "dumbbell biceps curl",
+    "catalogueId": "0294",
+    "everkinetic": "biceps-curl-with-dumbbell",
+    "title": "Biceps Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0297": {
+    "exercise": "dumbbell concentration curl",
+    "catalogueId": "0297",
+    "everkinetic": "concentration-curls-with-dumbbell",
+    "title": "Concentration Curls with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0298": {
+    "exercise": "dumbbell cross body hammer curl",
+    "catalogueId": "0298",
+    "everkinetic": "cross-body-hammer-curl-with-dumbbell",
+    "title": "Cross Body Hammer Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0299": {
+    "exercise": "dumbbell cuban press",
+    "catalogueId": "0299",
+    "everkinetic": "cuban-dumbbell-press",
+    "title": "Cuban Dumbbell Press",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0301": {
+    "exercise": "dumbbell decline bench press",
+    "catalogueId": "0301",
+    "everkinetic": "decline-dumbbell-bench-press",
+    "title": "Decline Dumbbell Bench Press",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0306": {
+    "exercise": "dumbbell decline triceps extension",
+    "catalogueId": "0306",
+    "everkinetic": "decline-triceps-extension-with-dumbbell",
+    "title": "Decline Triceps Extension with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0308": {
+    "exercise": "dumbbell fly",
+    "catalogueId": "0308",
+    "everkinetic": "dumbbell-flys",
+    "title": "Dumbbell Flys",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0310": {
+    "exercise": "dumbbell front raise",
+    "catalogueId": "0310",
+    "everkinetic": "front-dumbbell-raise",
+    "title": "Front Dumbbell Raise",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0314": {
+    "exercise": "dumbbell incline bench press",
+    "catalogueId": "0314",
+    "everkinetic": "dumbbell-incline-bench-press",
+    "title": "Dumbbell Incline Bench Press",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0315": {
+    "exercise": "dumbbell incline biceps curl",
+    "catalogueId": "0315",
+    "everkinetic": "incline-inner-biceps-curl-with-dumbbell",
+    "title": "Incline Biceps Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0322": {
+    "exercise": "dumbbell incline inner biceps curl",
+    "catalogueId": "0322",
+    "everkinetic": "incline-inner-biceps-curl-with-dumbbell-2",
+    "title": "Incline Inner Biceps Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0330": {
+    "exercise": "dumbbell incline triceps extension",
+    "catalogueId": "0330",
+    "everkinetic": "incline-triceps-extensions-with-dumbbell",
+    "title": "Incline Triceps Extensions with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0332": {
+    "exercise": "dumbbell iron cross",
+    "catalogueId": "0332",
+    "everkinetic": "iron-cross-with-dumbbells",
+    "title": "Iron Cross with Dumbbells",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0336": {
+    "exercise": "dumbbell lunge",
+    "catalogueId": "0336",
+    "everkinetic": "dumbbell-lunges",
+    "title": "Dumbbell Lunges",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0351": {
+    "exercise": "dumbbell lying triceps extension",
+    "catalogueId": "0351",
+    "everkinetic": "lying-triceps-extension-with-dumbbells",
+    "title": "Lying Triceps Extension with Dumbbells",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0361": {
+    "exercise": "dumbbell one arm shoulder press",
+    "catalogueId": "0361",
+    "everkinetic": "one-arm-dumbbell-shoulder-press",
+    "title": "One Arm Dumbbell Shoulder Press",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0362": {
+    "exercise": "dumbbell one arm triceps extension (on bench)",
+    "catalogueId": "0362",
+    "everkinetic": "one-arm-triceps-extension-with-dumbbell",
+    "title": "One Arm Triceps Extension with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0370": {
+    "exercise": "dumbbell preacher hammer curl",
+    "catalogueId": "0370",
+    "everkinetic": "preacher-hammer-curl-with-dumbbell",
+    "title": "Preacher Hammer Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0376": {
+    "exercise": "dumbbell raise",
+    "catalogueId": "0376",
+    "everkinetic": "dumbbell-raise",
+    "title": "Dumbbell Raise",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0381": {
+    "exercise": "dumbbell rear lunge",
+    "catalogueId": "0381",
+    "everkinetic": "rear-lunges-with-dumbbell",
+    "title": "Rear Lunges with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0390": {
+    "exercise": "dumbbell seated biceps curl (on stability ball)",
+    "catalogueId": "0390",
+    "everkinetic": "seated-biceps-curl-with-dumbbell",
+    "title": "Seated Bicep Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0393": {
+    "exercise": "dumbbell seated inner biceps curl",
+    "catalogueId": "0393",
+    "everkinetic": "seated-inner-biceps-curl-with-dumbbell",
+    "title": "Seated Inner Biceps Curl with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0400": {
+    "exercise": "dumbbell seated one leg calf raise",
+    "catalogueId": "0400",
+    "everkinetic": "seated-one-leg-calf-raise-with-dumbbell",
+    "title": "Seated One Leg Calf Raise with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0407": {
+    "exercise": "dumbbell side bend",
+    "catalogueId": "0407",
+    "everkinetic": "side-bend-with-dumbbell",
+    "title": "Side Bend with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0417": {
+    "exercise": "dumbbell standing calf raise",
+    "catalogueId": "0417",
+    "everkinetic": "standing-calf-raise-with-dumbbell",
+    "title": "Standing Calf Raise with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0431": {
+    "exercise": "dumbbell step-up",
+    "catalogueId": "0431",
+    "everkinetic": "step-ups-with-dumbbells",
+    "title": "Step Ups with Dumbbells",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0433": {
+    "exercise": "dumbbell straight arm pullover",
+    "catalogueId": "0433",
+    "everkinetic": "straight-arm-dumbbell-pullover",
+    "title": "Straight Arm Dumbbell Pullover",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0436": {
+    "exercise": "dumbbell tate press",
+    "catalogueId": "0436",
+    "everkinetic": "tate-press-with-dumbbell",
+    "title": "Tate Press with Dumbbell",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0437": {
+    "exercise": "dumbbell upright row",
+    "catalogueId": "0437",
+    "everkinetic": "dumbbell-upright-rows",
+    "title": "Dumbbell Upright Rows",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0439": {
+    "exercise": "dumbbell zottman curl",
+    "catalogueId": "0439",
+    "everkinetic": "zottman-curl-with-dumbbells",
+    "title": "Zottman Curl with Dumbbells",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0459": {
+    "exercise": "flutter kicks",
+    "catalogueId": "0459",
+    "everkinetic": "flutter-kicks",
+    "title": "Flutter Kicks",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0466": {
+    "exercise": "gironda sternum chin",
+    "catalogueId": "0466",
+    "everkinetic": "gironda-sternum-chins",
+    "title": "Gironda Sternum Chins",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0489": {
+    "exercise": "hyperextension",
+    "catalogueId": "0489",
+    "everkinetic": "hyperextensions",
+    "title": "Hyperextensions",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0488": {
+    "exercise": "hyperextension (on bench)",
+    "catalogueId": "0488",
+    "everkinetic": "hyperextensions",
+    "title": "Hyperextensions",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0651": {
+    "exercise": "pull up (neutral grip)",
+    "catalogueId": "0651",
+    "everkinetic": "pull-ups",
+    "title": "Pull Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0652": {
+    "exercise": "pull-up",
+    "catalogueId": "0652",
+    "everkinetic": "pull-ups",
+    "title": "Pull Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0654": {
+    "exercise": "push up (knee chest)",
+    "catalogueId": "0654",
+    "everkinetic": "push-ups",
+    "title": "Push Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0657": {
+    "exercise": "push up (one arm on stability ball)",
+    "catalogueId": "0657",
+    "everkinetic": "push-ups",
+    "title": "Push Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0662": {
+    "exercise": "push-up",
+    "catalogueId": "0662",
+    "everkinetic": "push-ups",
+    "title": "Push Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0653": {
+    "exercise": "push-up (bosu ball)",
+    "catalogueId": "0653",
+    "everkinetic": "push-ups",
+    "title": "Push Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0655": {
+    "exercise": "push-up (on stability ball)",
+    "catalogueId": "0655",
+    "everkinetic": "push-ups",
+    "title": "Push Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0656": {
+    "exercise": "push-up (on stability ball)",
+    "catalogueId": "0656",
+    "everkinetic": "push-ups",
+    "title": "Push Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0659": {
+    "exercise": "push-up (wall)",
+    "catalogueId": "0659",
+    "everkinetic": "push-ups",
+    "title": "Push Ups",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0715": {
+    "exercise": "side plank",
+    "catalogueId": "0715",
+    "everkinetic": "side-plank",
+    "title": "Side Plank",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  },
+  "0255": {
+    "exercise": "wall ball circles",
+    "catalogueId": "0255",
+    "everkinetic": "ball-wall-circles",
+    "title": "Ball Wall Circles",
+    "licence": "CC BY-SA 4.0",
+    "source": "https://github.com/everkinetic/data"
+  }
+}
