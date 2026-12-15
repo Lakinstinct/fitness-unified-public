@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup up to Android 11 (API 30). Everything comes back except:
+     - fu-media/: photos and short videos of exercises. A whole app backup is dropped past 25 MB,
+       so a few videos would take the rest of the backup down with them. A phone linked to a server
+       gets them back from there; a local-only phone keeps them in the zip export.
+     - fu-session.json: the server session and refresh token. A backup is no place for a credential,
+       so a restored phone signs in again.
+     The SPA's storage module must use these exact names. -->
+<full-backup-content>
+    <exclude domain="file" path="fu-media/" />
+    <exclude domain="file" path="fu-session.json" />
+</full-backup-content>

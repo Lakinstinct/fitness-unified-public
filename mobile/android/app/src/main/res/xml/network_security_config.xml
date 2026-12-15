@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only servers this app talks to are the ones its owner typed in: his own merged server,
+     possibly behind a private CA (Caddy "tls internal", a home PKI) and possibly on a home
+     network over plain http. Since API 24 an app trusts system CAs only, so a private CA has to
+     be trusted here as well, and Android cannot scope cleartext to private addresses, so it is
+     app wide. Same policy as openGym's app (its issue #213 and #428), kept on purpose: without
+     it a home server that the phone's browser opens fine would be refused inside the app.
+     Tokens travel on this connection, so the app warns when the address is plain http. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

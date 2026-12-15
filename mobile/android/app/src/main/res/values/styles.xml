@@ -13,6 +13,9 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+            <!-- Draw into the camera cutout, as openGym's app does: the WebView then reports a real
+             env(safe-area-inset-top) and openGym's sheets stay clear of the notch. -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
 
