@@ -54,6 +54,9 @@ class Activity(TimestampMixin, SoftDeleteMixin, Base):
     session_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("workout_sessions.id", ondelete="SET NULL"), index=True
     )
+    # Photos of the activity, as references into the media store (hash + type), so
+    # the bytes live in one place and a sweep can see what is still used.
+    media: Mapped[list[dict]] = mapped_column(JSON, default=list, nullable=False)
 
     start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     end_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

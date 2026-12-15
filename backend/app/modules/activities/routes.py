@@ -216,6 +216,7 @@ class ActivitySummary(BaseModel):
     # linked: two records, one workout (docs/ARCHITECTURE.md, "One workout, two
     # records").
     session_id: str | None = None
+    media: list[dict] = []
     updated_at: str
     deleted_at: str | None
 
@@ -255,6 +256,7 @@ def _summary(row: Activity) -> ActivitySummary:
         max_hr=row.max_hr,
         visibility=row.visibility,
         session_id=str(row.session_id) if row.session_id else None,
+        media=list(row.media or []),
         updated_at=row.updated_at.isoformat(),
         deleted_at=row.deleted_at.isoformat() if row.deleted_at else None,
     )
@@ -413,6 +415,57 @@ def patch_activity(
     db.commit()
     db.refresh(row)
     return _detail(row)
+
+
+class MediaIn(BaseModel):
+    hash: str = Field(pattern="^[0-9a-f]{64}$")
+    mime: str = Field(max_length=40)
+
+
+@router.post("/{activity_id}/media")
+def add_media(
+    activity_id: uuid.UUID,
+    payload: MediaIn,
+    user: CurrentUser,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict:
+    """Attach a photo already in the media store to this activity."""
+
+    row = db.get(Activity, activity_id)
+    if row is None or row.user_id != user.id or row.deleted_at is not None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+    if not payload.mime.startswith("image/"):
+        raise HTTPException(status_code=415, detail={"type": "urn:fu:error:not-an-image"})
+
+    from app.modules.opengym_compat.media import _find
+
+    if _find(user.id, payload.hash) is None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:media-missing"})
+
+    media = [item for item in (row.media or []) if item.get("hash") != payload.hash]
+    if len(media) >= 20:
+        raise HTTPException(status_code=409, detail={"type": "urn:fu:error:too-many-photos"})
+    media.append({"hash": payload.hash, "mime": payload.mime})
+    row.media = media
+    db.add(row)
+    db.commit()
+    return {"media": media}
+
+
+@router.delete("/{activity_id}/media/{digest}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_media(
+    activity_id: uuid.UUID,
+    digest: str,
+    user: CurrentUser,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> Response:
+    row = db.get(Activity, activity_id)
+    if row is None or row.user_id != user.id or row.deleted_at is not None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+    row.media = [item for item in (row.media or []) if item.get("hash") != digest]
+    db.add(row)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/{activity_id}/session-candidates")

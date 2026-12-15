@@ -156,6 +156,9 @@ export function ActivityDetail() {
   const [track, setTrack] = useState([])
   const [candidates, setCandidates] = useState(null)
   const [linkError, setLinkError] = useState(null)
+  const [photos, setPhotos] = useState([])
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const photoInput = useRef(null)
 
   useEffect(() => {
     apiGet(`/api/v1/activities/${id}`).then(setActivity).catch((problem) => setError(problem.message))
@@ -170,6 +173,72 @@ export function ActivityDetail() {
       .then(answer => setCandidates(answer.items))
       .catch(() => setCandidates([]))
   }, [activity, id])
+
+  // The bytes of a photo, shown from the media store. The store needs the session,
+  // so an <img src> will not do on the phone: the bytes are fetched and handed to
+  // the browser as an object URL.
+  useEffect(() => {
+    let gone = false
+    const made = []
+    ;(async () => {
+      const { apiFetch } = await import('../lib/mobile-session.js')
+      const out = []
+      for (const item of activity?.media || []) {
+        try {
+          const answer = await apiFetch(`/api/media/${item.hash}`)
+          if (!answer.ok) continue
+          const url = URL.createObjectURL(await answer.blob())
+          made.push(url)
+          out.push({ ...item, url })
+        } catch {
+          /* a photo the store no longer has simply does not show */
+        }
+      }
+      if (!gone) setPhotos(out)
+    })()
+    return () => {
+      gone = true
+      made.forEach(url => URL.revokeObjectURL(url))
+    }
+  }, [activity])
+
+  async function addPhoto(event) {
+    const picked = event.target.files?.[0]
+    event.target.value = ''
+    if (!picked) return
+    setPhotoBusy(true)
+    setLinkError(null)
+    try {
+      const bytes = new Uint8Array(await picked.arrayBuffer())
+      const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('')
+      const { apiFetch } = await import('../lib/mobile-session.js')
+      const stored = await apiFetch(`/api/media/${digest}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': picked.type || 'application/octet-stream' },
+        body: bytes,
+      })
+      if (!stored.ok) throw new Error(`HTTP ${stored.status}`)
+      const linked = await apiFetch(`/api/v1/activities/${id}/media`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hash: digest, mime: picked.type }),
+      })
+      if (!linked.ok) throw new Error(`HTTP ${linked.status}`)
+      setActivity(await apiGet(`/api/v1/activities/${id}`))
+    } catch (problem) {
+      setLinkError(problem.message)
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  async function dropPhoto(hash) {
+    const { apiFetch } = await import('../lib/mobile-session.js')
+    await apiFetch(`/api/v1/activities/${id}/media/${hash}`, { method: 'DELETE' })
+    setActivity(await apiGet(`/api/v1/activities/${id}`))
+  }
 
   async function link(sessionId) {
     setLinkError(null)
@@ -246,6 +315,29 @@ export function ActivityDetail() {
     </div>
 
     <TrackMap points={track} />
+
+    <div className="hdr" style={{ paddingInline: 0 }}>
+      <h2 style={{ margin: 0 }}>{t('Photos')}</h2>
+      <button className="iconbtn" onClick={() => photoInput.current?.click()} aria-label={t('Add a photo')} disabled={photoBusy}>
+        <Icon name="plus" />
+      </button>
+      <input ref={photoInput} type="file" accept="image/*" onChange={addPhoto} style={{ display: 'none' }} />
+    </div>
+    {photos.length === 0 ? (
+      <div className="sub" style={{ marginBottom: 16 }}>{t('A picture of the route, the view, the machine.')}</div>
+    ) : (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 16 }}>
+        {photos.map(photo => (
+          <img
+            key={photo.hash}
+            src={photo.url}
+            alt={t('Activity photo')}
+            onClick={() => dropPhoto(photo.hash)}
+            style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 12 }}
+          />
+        ))}
+      </div>
+    )}
 
     {(activity.session_id || (candidates && candidates.length > 0) || linkError) && (
       <div className="list" style={{ marginBottom: 16 }}>

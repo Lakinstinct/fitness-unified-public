@@ -66,7 +66,7 @@ line of new UI: they are openGym's screens, running.
 | Live map while recording | not started | The finished track is drawn on the activity page; the record screen still has no map |
 | Activity metrics beyond distance, speed, HR, power, calories | not started | No pace, normalized power or training load |
 | Static map thumbnails | done | The activity's own page draws its track from the `latlng` stream on OpenStreetMap tiles through Leaflet, dark-mode filtered like openGym's own map, with the start and end marked. Screenshot in docs/screenshots/activity-track-map.png |
-| Activity photos | partial | The media store is in place (`/api/media`); the activity screen has no photo row yet |
+| Activity photos | done | `activities.media` holds references into the media store, `POST/DELETE /activities/{id}/media` attach and detach them (a file that is not in the store cannot be referenced, and only images), and the activity page shows a grid with an add button. Screenshot in docs/screenshots/activity-photos.png |
 | Garmin Connect sync | partial | `garminconnect` (MIT) through the user's own account, MFA included; `python -m app.scripts.garmin_import`. A command today, not a schedule and not a settings screen. Not run against a real account |
 | Strava sync | not started | Substitute decided: import Strava's own bulk export (free, no API app), which the FIT/GPX/TCX importer already reads |
 | Gear | done | `gear` + `activity_gear`, CRUD, assign an activity, distance counted from the activities attributed to it (never stored, so an edit cannot leave a wrong total), wear against what it was bought for. `views/Gear.jsx` in openGym's parts, reached from Settings. 4 tests, verified in a browser |

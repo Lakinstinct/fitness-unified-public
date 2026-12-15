@@ -92,3 +92,59 @@ def test_an_upload_needs_a_session(client):
     assert client.put(f"/api/media/{DIGEST}", content=PNG).status_code == 401
     assert client.get(f"/api/media/{DIGEST}").status_code == 401
     assert client.post("/api/media/missing", json={"hashes": []}).status_code == 401
+
+
+def test_a_photo_can_be_attached_to_an_activity(client):
+    """The media store holds the bytes; the activity holds a reference to them."""
+
+    import io
+
+    from tests.conftest import web_login
+
+    sign_up(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.put(f"/api/media/{DIGEST}", content=PNG).status_code == 200
+
+    gpx = b"""<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>
+<trkpt lat="12.9716" lon="77.5946"><time>2026-12-15T01:00:00Z</time></trkpt>
+<trkpt lat="12.9816" lon="77.6046"><time>2026-12-15T01:10:00Z</time></trkpt>
+</trkseg></trk></gpx>"""
+    upload = client.post(
+        "/api/v1/activities/import",
+        headers={**headers, "Idempotency-Key": '"photo-1"'},
+        files={"file": ("run.gpx", io.BytesIO(gpx), "application/gpx+xml")},
+    )
+    job = upload.json()["job_id"]
+    activity_id = None
+    for _ in range(20):
+        status = client.get(f"/api/v1/activities/import/{job}", headers=headers).json()
+        if status["status"] == "done":
+            activity_id = status["activity_id"]
+            break
+    assert activity_id
+
+    added = client.post(
+        f"/api/v1/activities/{activity_id}/media", headers=headers, json={"hash": DIGEST, "mime": "image/png"}
+    )
+    assert added.status_code == 200, added.text
+    assert added.json()["media"] == [{"hash": DIGEST, "mime": "image/png"}]
+    assert client.get(f"/api/v1/activities/{activity_id}", headers=headers).json()["media"] == [
+        {"hash": DIGEST, "mime": "image/png"}
+    ]
+
+    # A file that is not in the store cannot be referenced, and neither can a video.
+    missing = client.post(
+        f"/api/v1/activities/{activity_id}/media",
+        headers=headers,
+        json={"hash": "1" * 64, "mime": "image/png"},
+    )
+    assert missing.status_code == 404
+    wrong = client.post(
+        f"/api/v1/activities/{activity_id}/media", headers=headers, json={"hash": DIGEST, "mime": "video/mp4"}
+    )
+    assert wrong.status_code == 415
+
+    assert client.delete(f"/api/v1/activities/{activity_id}/media/{DIGEST}", headers=headers).status_code == 204
+    assert client.get(f"/api/v1/activities/{activity_id}", headers=headers).json()["media"] == []
