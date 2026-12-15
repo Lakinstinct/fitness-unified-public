@@ -66,6 +66,24 @@ The honest short list, in the order it hurts:
 - Import of openGym's own exports (FitNotes, Strong, Hevy) and of Endurain's
   backup format is not built.
 
+## What the Android build is, and is not
+
+The APK from CI is openGym's own front end inside this project's shell, running
+openGym's **local-only** mode: no server, no account, everything on the phone. It
+is a real app - plan, workouts, history, body weight, all of it - and it is the
+right first install to check on a phone.
+
+What it does **not** have yet is the merged backend behind it. The activity side
+of this project (import of FIT, GPX and TCX, the sets and laps, the sync
+endpoints) lives under `/api/v1` on the server, and the phone has no sign-in for
+that server yet: the mobile sign-in is specified in
+`docs/mobile/mobile-signin-spec.md` and is the next piece of work. So a missing
+activity, or an empty Activities screen, on the phone is **not built yet**, not
+broken.
+
+The web app is the other way round: open it at `http://localhost:8090` and the
+merged backend is behind it, because the server serves both the app and the API.
+
 ## Run it on Windows with Docker
 
 Docker Desktop is the only requirement; nothing here needs a paid service.

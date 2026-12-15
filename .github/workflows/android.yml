@@ -81,6 +81,9 @@ jobs:
           node scripts/copy-web.mjs
           npx cap sync android
           cd android
+          # A zip or a copy can lose the executable bit, and a missing one fails the build with a
+          # permission error that looks like something else.
+          chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --console=plain
 
       - name: Upload the APK
