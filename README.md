@@ -1,119 +1,100 @@
 # Fitness Unified
 
-One self-hosted app for training and activity tracking: the training side of
-[openGym](https://github.com/DuarteSantos8/openGym) and the activity side of
-[Endurain](https://github.com/endurain-project/endurain) in a single web app,
-with a single Android shell that loads the same front end.
+One self-hosted app for training and activity tracking: the training app of
+[openGym](https://github.com/DuarteSantos8/openGym) and the activity tracker of
+[Endurain](https://github.com/endurain-project/endurain), merged into one web app
+and one Android app.
 
-**Status: early foundation, not parity.** This round built the spine end to
-end and proved it with tests. Read [docs/PARITY.md](docs/PARITY.md) for exactly
-what works, what is partial and what has not been started. Nothing here is a
-mock: every screen reads and writes a real PostgreSQL database through the real
-API, and every activity shown was parsed from a real file.
+**How the merge is built.** `web/` is openGym's own React front end, vendored
+unmodified, so the training side looks and behaves exactly as openGym does rather
+than like a lookalike. It talks to `/api`, which this backend serves as a
+compatibility layer, keeping each profile's plan and history in the shape
+openGym's client already understands. Everything the merge adds lives on
+`/api/v1`, the relational API: activities, imports, gear, goals, sync, health.
+`mobile/` is the Android shell that loads the same front end. The decisions and
+their reasons are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the state of
+every feature is in [docs/PARITY.md](docs/PARITY.md).
 
-- [What works today](#what-works-today)
-- [What does not work yet](#what-does-not-work-yet)
-- [Run it on Windows with Docker](#run-it-on-windows-with-docker)
-- [Licence and notices](#licence-and-notices)
+Nothing here is a mock. Every screen reads and writes a real PostgreSQL database
+through the real API, every activity shown was parsed from a real file, and every
+test runs against a real database rather than a fixture.
 
-## What works today
+## What runs today
 
-Verified by the test suite in `backend/tests` against a real PostgreSQL
-database, and by the screenshots in `docs/screenshots`.
-
-- **Accounts and sign-in.** Register, sign in, and two client kinds with the
-  same contract Endurain documents: a browser gets its access token in the body
-  and its refresh token in an httpOnly `SameSite=Strict` cookie, and the cookie
-  routes check `Origin`; a phone signs in with PKCE (`S256`) and exchanges its
-  session for tokens in the body. Refresh tokens rotate, and a replayed token
-  ends the session. Scoped API keys work as an alternative credential.
-- **Exercise catalogue.** 5,632 exercises seeded from openGym's own catalogue
-  files: name, body part, equipment, target muscle, secondary muscles,
-  category, description and instructions. Searchable and filterable, plus your
-  own custom exercises.
-- **Routines.** A routine holds days; a day holds ordered exercises with target
-  sets, target reps and rest. Weekday schedules and openGym's rotation mode both
-  resolve, so `GET /training/today` answers "Upper, 3 exercises" or "rest day".
-- **Logging a workout.** Start a session, log each set with weight, reps, RIR or
-  RPE and a set type (normal, warm-up, drop set, rest-pause, failure), including
-  bodyweight sets. Finishing computes total volume.
-- **Activity import.** Upload a `.fit`, `.gpx` or `.tcx` file. A strength FIT
-  keeps its sets: exercise, weight and reps survive the round trip, including a
-  0 kg bodyweight set. Laps and streams are stored. A repeat upload of the same
-  file is a no-op, and an `Idempotency-Key` returns the first job.
-- **Activities.** List, open, rename, re-scope visibility and delete. The
-  activity page shows duration, distance, heart rate, calories, the sets table
-  and the laps.
-- **Sync for an offline client.** Every syncable row carries `updated_at` and
-  `deleted_at`, reads carry an `ETag`, writes accept `If-Match` and answer
-  `412` on a stale write, and `GET /sync/changes?since=` returns what moved.
+- **openGym's app**, whole: home, plan and routine editing, the workout screen
+  with its rest timer, stats, history, the exercise library and body maps,
+  measurements, settings, modules, backup and import, its translations.
+- **Accounts.** Password sign-in, and real **passkeys** (WebAuthn) with the
+  registration and sign-in ceremonies, a challenge spent exactly once, and the
+  counter checked on every use. A profile always keeps a way in: the last passkey
+  cannot be removed while there is no password.
+- **Settings and admin.** Password and e-mail address, scoped API tokens,
+  the admin dashboard with users, disable, delete, roles, owner transfer, recovery
+  codes, invites with an invite-only switch, and an activity log.
+- **Activities.** FIT, GPX and TCX import with sets, laps and streams; the activity
+  list and detail with a heart-rate chart; `Idempotency-Key` and content-hash
+  de-duplication.
+- **Recording a run on the phone.** The native recorder keeps GPS coming with the
+  screen off; the app turns its points into GPX 1.1 with heart rate, queues the
+  file on the phone, uploads it with retry, and rebuilds a run from the spool file
+  if Android killed the process.
+- **Gear and goals.** Shoes and bikes with the distance counted against them and
+  wear against what they were bought for; goals for a week, month or year counted
+  from what was recorded.
+- **Media.** openGym's own store for photos, form videos and custom exercise
+  pictures, by hash, with a sweep that never runs on a document it cannot read.
+- **The Coach**, openGym's own module run as a service, pointed at a local Ollama
+  model: free, no account, nothing leaving the machine.
+- **Push notifications** over Web Push with VAPID keys this server generates.
+- **A calendar feed** (`.ics`) of the plan and, if asked, the finished sessions.
+- **The phone's server sign-in**: PKCE, tokens in Android Keystore, no cookie.
+- **Sync for an offline client**: `updated_at`, `deleted_at`, `ETag`, `If-Match`
+  with `412` on a stale write, and `GET /sync/changes?since=`.
 
 ## What does not work yet
 
-The honest short list, in the order it hurts:
+The honest list. `docs/PARITY.md` has the detail, and
+[docs/SUBSTITUTIONS.md](docs/SUBSTITUTIONS.md) records what replaces anything
+that a paid licence, an account or hardware would otherwise block.
 
-- The web app has four screens (Today, Activities, Activity detail, Settings).
-  openGym's other screens (Plan editor, Progress, body maps, plate math, rest
-  timer, PR detection, 1RM curves) are not ported yet.
-- Nothing from Endurain's social and analytics side exists: followers, goals,
-  gear, health and sleep metrics, notifications, Strava and Garmin Connect sync.
-- Passkeys, SSO, MFA and the admin dashboard are not built. Password sign-in and
-  API keys are.
-- No exercise media. openGym's animations are licensed to openGym alone and are
-  deliberately not redistributed here; see [NOTICE.md](NOTICE.md).
-- The Android shell in `android/` is a contract, not an app: the Capacitor
-  project itself is the other agent's work.
-- Import of openGym's own exports (FitNotes, Strong, Hevy) and of Endurain's
-  backup format is not built.
+- **openGym's social side**: sharing, trainer, community and the inbox.
+- **SSO / OIDC**, as a client against a self-hosted provider.
+- **Endurain's followers and notifications screens**, and its health metrics
+  beyond what Health Connect already gives openGym.
+- **The merged timeline**: a logged workout and an imported strength activity are
+  still two records of the same session rather than one.
+- **Nothing phone-side is proven.** The Android app builds in CI, but no run has
+  happened on his device, and no screen claims otherwise.
+- The Coach's proxy and service are tested; it has not been exercised end to end
+  with a live model yet.
 
-## What the Android build is, and is not
+## Run it with Docker
 
-The APK from CI is openGym's own front end inside this project's shell, running
-openGym's **local-only** mode: no server, no account, everything on the phone. It
-is a real app - plan, workouts, history, body weight, all of it - and it is the
-right first install to check on a phone.
-
-What it does **not** have yet is the merged backend behind it. The activity side
-of this project (import of FIT, GPX and TCX, the sets and laps, the sync
-endpoints) lives under `/api/v1` on the server, and the phone has no sign-in for
-that server yet: the mobile sign-in is specified in
-`docs/mobile/mobile-signin-spec.md` and is the next piece of work. So a missing
-activity, or an empty Activities screen, on the phone is **not built yet**, not
-broken.
-
-The web app is the other way round: open it at `http://localhost:8090` and the
-merged backend is behind it, because the server serves both the app and the API.
-
-## Run it on Windows with Docker
-
-Docker Desktop is the only requirement; nothing here needs a paid service.
-
-```powershell
-cd C:\path\to\fitness-unified
-copy .env.example .env
+```bash
+cp .env.example .env          # set POSTGRES_PASSWORD and FU_SECRET_KEY
 docker compose up --build
 ```
 
-Then open <http://localhost:8090>. The first account you create is the
-administrator. Data lives in the `pgdata` volume.
+- The app: <http://localhost:8090>
+- The first account you make is the owner and an admin.
+- Four services: `db` (PostgreSQL), `api` (FastAPI), `coach` (openGym's Coach
+  module, not published) and `web` (the built front end behind nginx).
+- The Coach needs a model to do anything: install [Ollama](https://ollama.com),
+  `ollama pull llama3.1`, and point the Coach at it from the app's admin screen.
+  With no model configured its screens say it is off, which is openGym's own
+  behaviour.
 
-To load the exercise catalogue the first time, run the seed once inside the
-container:
+### Tests
 
-```powershell
-docker compose exec api python -m app.scripts.seed_exercises --catalogue /catalogue
+```bash
+cd backend && pytest          # 71 tests, against a real PostgreSQL
+cd web && npx vitest run      # the merge's own unit tests
+node web/scripts/passkey-check.mjs   # a real WebAuthn ceremony in Chrome
 ```
-
-`/catalogue` is a read-only mount of openGym's `catalogue/exercises` folder; set
-`OPENGYM_CATALOGUE` in `.env` to point at your clone.
 
 ## Licence and notices
 
-This project is **AGPL-3.0-or-later**, because both upstreams are AGPL-3.0.
-That is not decoration: if you ever run this as a service other people use, the
-AGPL requires you to offer those users the source of the version they are
-using. A private repository does not satisfy that; a running service does.
-
-The Endurain name and logo are a trademark of João Vitória Silva and are **not**
-used here. openGym's exercise media is licensed to openGym alone and is not
-included. See [NOTICE.md](NOTICE.md) for the full attribution.
+AGPL-3.0-or-later, because both upstreams are. Neither upstream's name or logo
+ships here. openGym's exercise media is Gym visual's and is never committed; the
+redistributable picture set is Everkinetic, CC BY-SA 4.0. Every attribution, and
+the reason for each, is in [NOTICE.md](NOTICE.md).
