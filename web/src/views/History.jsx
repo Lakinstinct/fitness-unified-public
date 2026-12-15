@@ -55,7 +55,7 @@ export default function History() {
       {/* A sauna, an ice bath (components/RecoverySheet.jsx): logged from here, listed below with the workouts. */}
       {rows.length > 0 && <button className="iconbtn" onClick={() => recoverySheet()} aria-label={t('Log recovery')} title={t('Log recovery')} style={{ marginInlineEnd: 8 }}><Icon name="sparkles" /></button>}
       {/* Merged product: imported activities live beside the logged workouts. */}
-      <button className="iconbtn" onClick={() => nav('/activities')} aria-label={t('Activities')} title={t('Activities')} style={{ marginInlineEnd: 8 }}><Icon name="activity" /></button>
+      <button className="iconbtn" onClick={() => nav('/activities')} aria-label={t('Activities')} title={t('Activities')} style={{ marginInlineEnd: 8 }}><Icon name="figureRun" /></button>
       {S.workouts.length > 0 && <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>}</div>
     {rows.length > 0 && <Button icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet} style={{ marginBottom: 12 }}>{t('Log a past workout')}</Button>}
     {rows.length ? <><div className="list">{(more ? rows.slice(0, shown) : rows).map((r, i) => r.w

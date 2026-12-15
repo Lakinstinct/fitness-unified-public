@@ -100,6 +100,9 @@ export default function Activities() {
         <h1>{t('Activities')}</h1>
         <div className="sub">{items ? items.length : 0} {t('imported')}</div>
       </div>
+      <button className="iconbtn" onClick={() => nav('/record')} aria-label={t('Record a run')}>
+        <Icon name="figureRun" />
+      </button>
       <button className="iconbtn" onClick={() => file.current?.click()} aria-label={t('Import a file')} disabled={busy}>
         <Icon name="plus" />
       </button>
@@ -111,7 +114,7 @@ export default function Activities() {
 
     {items && items.length === 0 && (
       <EmptyState
-        icon="activity"
+        icon="figureRun"
         title={t('No activities yet')}
         text={t('Import a .fit, .gpx or .tcx file from your watch or phone. A strength file keeps its sets, with the exercise, weight and reps.')}
       >
@@ -124,7 +127,7 @@ export default function Activities() {
         {items.map((item) => (
           <Row
             key={item.id}
-            icon="activity"
+            icon="figureRun"
             title={item.name || t(TYPE_LABEL[item.activity_type] || 'Activity')}
             subtitle={[
               new Date(item.start_time).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
@@ -188,7 +191,7 @@ export function ActivityDetail() {
 
     <div className="list" style={{ marginBottom: 16 }}>
       {activity.total_elapsed_time_s ? <Row icon="clock" title={t('Duration')} value={duration(activity.total_elapsed_time_s)} /> : null}
-      {activity.distance_m ? <Row icon="route" title={t('Distance')} value={distance(activity.distance_m)} /> : null}
+      {activity.distance_m ? <Row icon="mapPin" title={t('Distance')} value={distance(activity.distance_m)} /> : null}
       {activity.average_hr ? <Row icon="heart" title={t('Heart rate')} value={`${activity.average_hr} / ${activity.max_hr || activity.average_hr}`} /> : null}
       {activity.calories ? <Row icon="flame" title={t('Calories')} value={String(activity.calories)} /> : null}
     </div>

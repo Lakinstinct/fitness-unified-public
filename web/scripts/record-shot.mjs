@@ -1,0 +1,22 @@
+import { chromium } from "playwright";
+const base = "http://127.0.0.1:8090";
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, colorScheme: "dark" });
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(base, { waitUntil: "networkidle" });
+await page.waitForTimeout(1200);
+await page.getByText(/sign in with password/i).first().click();
+await page.waitForTimeout(600);
+await page.locator('input[type="text"], input:not([type])').first().fill("lakshan");
+await page.locator('input[type="password"]').first().fill("correct-horse-9");
+await page.locator('input[type="password"]').first().press("Enter");
+await page.waitForTimeout(3000);
+const skip = page.getByText(/^skip$/i).first();
+if (await skip.count()) { await skip.click().catch(()=>{}); await page.waitForTimeout(1000); }
+await page.evaluate(() => { window.location.hash = '#/record' });
+await page.waitForTimeout(2500);
+await page.screenshot({ path: "/tmp/record.png", fullPage: true });
+console.log("url:", page.url(), "errors:", errors.slice(0,3).join(" | ") || "none");
+await browser.close();
