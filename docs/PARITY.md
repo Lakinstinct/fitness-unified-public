@@ -38,7 +38,7 @@ line of new UI: they are openGym's screens, running.
 | OIDC / SSO | not started | Substitute decided: a generic OIDC client, tested against a self-hosted Authentik, so no hosted provider account |
 | Sharing, trainer, community, inbox | not started | Endurain-side social features on `/api/sharing*`, `/api/trainer`, `/api/shared/`. openGym's screens exist and 404 today |
 | Calendar feed (.ics) | done | `/api/calendar` switches it on, changes what it shows and renews the address; `/api/calendar.ics?token=` answers without a session. The plan becomes weekly recurring events, finished sessions appear when the profile asks. 7 tests |
-| Custom exercise media upload | not started | `/api/media/*`; openGym's own media store, not Gym visual's |
+| Custom exercise media upload | done | `/api/media/{hash}` PUT/GET, `missing`, `sweep`: the hash is checked against the bytes, the type is read from the file's magic bytes, a file is only ever the owner's, and a sweep never runs on a document it cannot read. 8 tests |
 | Admin: gyms, staff, OIDC providers | not started | Server-side multi-gym administration |
 | Barcode/QR, NFC, watch, widgets | Android agent's half | Native plugins ported; SPA wiring where a screen needs it |
 
