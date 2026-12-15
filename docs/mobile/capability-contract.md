@@ -229,6 +229,10 @@ theirs and it fits us: **the page supplies every localized string once, and the 
 substitutes values.** That is what lets a recording keep announcing while the WebView is frozen, and
 what keeps translations in the SPA where the rest of them live.
 
+The page that supplies them is Settings → Recording (`views/RecorderSettings.jsx`), which decides
+the choices through `lib/recorder-settings.js` and saves each one as it is made; `views/Record.jsx`
+hands the result to `start()`. The same file decides auto-pause and the countdown.
+
 ```
 await R.start({
   type: 'run',

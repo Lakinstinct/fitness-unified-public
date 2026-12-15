@@ -6112,4 +6112,15 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "Optagelse",
+  "Auto-pause": "Auto-pause",
+  "Pause after": "Pause efter",
+  "Announce progress": "Fortæl fremskridt",
+  "How often": "Hvor ofte",
+  "Every": "Hver",
+  "Read out": "Læs op",
+  "Lower other audio": "Dæmp anden lyd",
+  "Hear a sample": "Hør et eksempel",
+  "Start countdown": "Nedtælling ved start",
 }

@@ -44,6 +44,10 @@ export const PAGES = {
   advanced: { title: 'Fine-tuning', icon: 'wrench', tint: 'var(--grey)', parent: 'workout' },
   // The live workout widget (components/LiveWidgetSettings.jsx, lib/live-glance.js, v1.4.5).
   live: { title: 'Live widget', icon: 'layout', tint: 'var(--green)', parent: 'workout', kw: 'live widget activity live activities lock screen dynamic island notification live update buttons customise customize personalise personalize rir weight reps heart rate calories next exercise rest off not showing try' },
+  // How the phone records a run, ride, walk or hike (views/RecorderSettings.jsx,
+  // docs/mobile/capability-contract.md): auto-pause, the spoken announcements, the start countdown.
+  // All three are native, so the page is the phone app's alone.
+  recorder: { title: 'Recording', icon: 'figureRun', tint: 'var(--green)', parent: 'workout', kw: 'recording record run ride walk hike cardio gps auto pause autopause announcements spoken voice countdown timer start' },
   'live-custom': { title: 'Per exercise type', icon: 'slider', tint: 'var(--grey)', parent: 'live', kw: 'live widget per exercise type strength bands holds cardio carries details buttons' },
   // How the spoken cues sound (components/VoiceSettings.jsx, v1.4.5).
   voice: { title: 'Voice', icon: 'chat', tint: 'var(--teal)', parent: 'alerts', kw: 'voice voices speak speech tts spoken cues style hype drill sergeant calm deadpan lines clip record recording microphone pitch speed speaker person accent male female' },
@@ -90,6 +94,8 @@ export function pageVisible(page, ctx) {
   if (page === 'coach') return !!ctx.mobile && !ctx.offline
   // The phone app's network log: there only (a browser has its own developer tools for that).
   if (page === 'network') return !!ctx.mobile
+  // The recorder is the phone app's: a browser has no location service to record with.
+  if (page === 'recorder') return !!ctx.mobile && !ctx.demo
   // openGym Offline (lib/build-caps.js) has no network: nothing that needs a server or a connection.
   if (ctx.offline && (page === 'zepp' || page === 'api-tokens' || page === 'trainer')) return false
   // Only on a server that offers trainers, signed in: there is nobody to share with otherwise.
@@ -392,6 +398,16 @@ export const SEARCH = [
   { page: 'account', title: 'Sign in with password', icon: 'key', tint: 'var(--orange)', kw: 'login sign in log in password', when: c => !c.mobile && !c.demo && !c.user && c.pwOn },
   { page: 'account', title: 'Create passkey profile', icon: 'plusCircle', tint: 'var(--acc)', kw: 'register account sign up create profile', when: c => !c.mobile && !c.demo && !c.user && c.webauthn },
   { page: 'account', title: 'Reset demo data', icon: 'reset', tint: 'var(--blue)', kw: 'demo reset example', when: c => c.demo },
+  // Settings -> Recording (views/RecorderSettings.jsx): the recorder's own choices, on the phone only.
+  { page: 'recorder', title: 'Auto-pause', icon: 'pause', tint: 'var(--orange)', kw: 'auto pause autopause stand still stop clock traffic lights', when: c => c.mobile && !c.demo },
+  { page: 'recorder', title: 'Pause after', icon: 'timer', tint: 'var(--grey)', kw: 'auto pause delay stillness seconds how long', opts: ['3 s', '5 s', '10 s', '15 s', '30 s'], when: c => c.mobile && !c.demo },
+  { page: 'recorder', title: 'Announce progress', icon: 'speaker', tint: 'var(--pink)', kw: 'announcements spoken voice speak out loud say distance pace time audio tts', when: c => c.mobile && !c.demo },
+  { page: 'recorder', title: 'Every', icon: 'clock', tint: 'var(--grey)', kw: 'announcements interval by distance by time every', opts: ['Distance', 'Time'], when: c => c.mobile && !c.demo },
+  { page: 'recorder', title: 'How often', icon: 'mapPin', tint: 'var(--grey)', kw: 'announcements interval distance time km mile minutes each lap', when: c => c.mobile && !c.demo },
+  { page: 'recorder', title: 'Read out', icon: 'gauge', tint: 'var(--purple)', kw: 'announcements pace speed split min per km mile', opts: ['Pace', 'Speed'], when: c => c.mobile && !c.demo },
+  { page: 'recorder', title: 'Lower other audio', icon: 'speaker', tint: 'var(--teal)', kw: 'announcements duck music quiet volume podcast', when: c => c.mobile && !c.demo },
+  { page: 'recorder', title: 'Hear a sample', icon: 'play', tint: 'var(--green)', kw: 'announcements preview try sample play listen voice', when: c => c.mobile && !c.demo },
+  { page: 'recorder', title: 'Start countdown', icon: 'timer', tint: 'var(--blue)', kw: 'countdown start delay get ready three two one go timer', opts: ['Off', '3 s', '5 s', '10 s', '15 s'], when: c => c.mobile && !c.demo },
 ]
 
 // Lower case, accents and other marks dropped, so "théme", "Thème" and "theme" meet.

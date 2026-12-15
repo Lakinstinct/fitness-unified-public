@@ -6175,4 +6175,15 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "Felvétel",
+  "Auto-pause": "Automatikus szünet",
+  "Pause after": "Szünet ennyi után",
+  "Announce progress": "Haladás bemondása",
+  "How often": "Milyen gyakran",
+  "Every": "Minden",
+  "Read out": "Felolvasás",
+  "Lower other audio": "Más hangok halkítása",
+  "Hear a sample": "Minta meghallgatása",
+  "Start countdown": "Indítási visszaszámlálás",
 }

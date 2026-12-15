@@ -6138,4 +6138,15 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "ضبط",
+  "Auto-pause": "توقف خودکار",
+  "Pause after": "توقف پس از",
+  "Announce progress": "اعلام پیشرفت",
+  "How often": "هر چند وقت",
+  "Every": "هر",
+  "Read out": "خواندن با صدای بلند",
+  "Lower other audio": "کم کردن صدای دیگر",
+  "Hear a sample": "شنیدن نمونه",
+  "Start countdown": "شمارش معکوس شروع",
 }

@@ -101,6 +101,7 @@ import { platformNow } from '../lib/platform-now.js'
 import { pathBefore } from '../lib/nav.js'
 import WatchSettingsPage from './WatchSettings.jsx'
 import GarminSettingsPage from './GarminSettings.jsx'
+import RecorderSettingsPage from './RecorderSettings.jsx'
 import WearSettingsPage from './WearSettings.jsx'
 import IntegrationsPage from './Integrations.jsx'
 import ApiTokensPage from './ApiTokens.jsx'
@@ -605,6 +606,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     'health-connect': () => <HealthPage key="health-connect" S={S} toast={toast} android />,
     wear: () => <WearSettingsPage />,
     garmin: () => <GarminSettingsPage />,
+    // How the phone records a run, ride, walk or hike (docs/mobile/capability-contract.md).
+    recorder: () => <RecorderSettingsPage />,
     zepp: () => <ZeppSettingsPage />,
     gym: () => <GymReminderPage />,
     network: () => <NetworkLogPage />,
@@ -782,6 +785,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         <Row icon="layout" iconTint="var(--green)" title={t('Live widget')} subtitle={MOBILE && platformNow() === 'android' ? t('Notification') : t('Lock Screen, Dynamic Island, notification')}
           value={MOBILE && liveOff() ? t('Off') : undefined} accessory="chevron" onClick={() => open('live')} />
         <Row icon="wrench" iconTint="var(--grey)" title={t('Fine-tuning')} subtitle={t('Buttons, timed sets')} accessory="chevron" onClick={() => open('advanced')} />
+        {/* The recorder's own choices: auto-pause, the spoken announcements and the start countdown.
+            The phone app only, since a browser has no location service to record with. */}
+        {MOBILE && !DEMO && <Row icon="figureRun" iconTint="var(--green)" title={t('Recording')} subtitle={t('Auto-pause, spoken announcements, countdown')}
+          accessory="chevron" onClick={() => open('recorder')} />}
       </Section>
     </>,
 

@@ -6251,4 +6251,15 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "রেকর্ডিং",
+  "Auto-pause": "স্বয়ংক্রিয় বিরতি",
+  "Pause after": "এতক্ষণ পরে বিরতি",
+  "Announce progress": "অগ্রগতি বলে জানাও",
+  "How often": "কতবার",
+  "Every": "প্রতি",
+  "Read out": "জোরে পড়ে শোনাও",
+  "Lower other audio": "অন্য শব্দ কমানো",
+  "Hear a sample": "একটি নমুনা শোনো",
+  "Start countdown": "শুরুর আগে কাউন্টডাউন",
 }

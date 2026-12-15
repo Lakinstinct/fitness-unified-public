@@ -6227,4 +6227,15 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "التسجيل",
+  "Auto-pause": "إيقاف تلقائي",
+  "Pause after": "إيقاف بعد",
+  "Announce progress": "إعلان التقدّم",
+  "How often": "كم مرة",
+  "Every": "كل",
+  "Read out": "القراءة بصوت عالٍ",
+  "Lower other audio": "خفض الأصوات الأخرى",
+  "Hear a sample": "استمع إلى نموذج",
+  "Start countdown": "عدّ تنازلي قبل البدء",
 }

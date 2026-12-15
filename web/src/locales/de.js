@@ -6192,4 +6192,15 @@ export default {
   "Hold each rep (s)": "Jede Wdh. halten (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Jede Wiederholung: in Position, {0} s halten, zurück in die Ruhe. Im Training zählt eine Anleitung für dich mit.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Für Reha und kontrollierte Übungen: bei jeder Wiederholung in der Position bleiben. 0 ist aus.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "Aufzeichnung",
+  "Auto-pause": "Automatische Pause",
+  "Pause after": "Pause nach",
+  "Announce progress": "Fortschritt ansagen",
+  "How often": "Wie oft",
+  "Every": "Alle",
+  "Read out": "Vorlesen",
+  "Lower other audio": "Andere Audioquellen leiser",
+  "Hear a sample": "Hörprobe",
+  "Start countdown": "Countdown beim Start",
 }

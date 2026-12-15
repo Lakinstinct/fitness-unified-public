@@ -6137,4 +6137,15 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "Rekaman",
+  "Auto-pause": "Jeda otomatis",
+  "Pause after": "Jeda setelah",
+  "Announce progress": "Bacakan kemajuan",
+  "How often": "Seberapa sering",
+  "Every": "Setiap",
+  "Read out": "Bacakan",
+  "Lower other audio": "Kecilkan suara lain",
+  "Hear a sample": "Dengar contoh",
+  "Start countdown": "Hitung mundur awal",
 };

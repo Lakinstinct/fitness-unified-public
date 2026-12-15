@@ -6079,4 +6079,15 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "Tallennus",
+  "Auto-pause": "Automaattinen tauko",
+  "Pause after": "Tauko kun",
+  "Announce progress": "Kerro edistyminen",
+  "How often": "Kuinka usein",
+  "Every": "Joka",
+  "Read out": "Lue ääneen",
+  "Lower other audio": "Vaimenna muu ääni",
+  "Hear a sample": "Kuuntele esimerkki",
+  "Start countdown": "Lähtölaskenta",
 }

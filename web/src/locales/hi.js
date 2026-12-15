@@ -6172,4 +6172,15 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "रिकॉर्डिंग",
+  "Auto-pause": "अपने-आप रुकें",
+  "Pause after": "इतने बाद रुकें",
+  "Announce progress": "प्रगति बोलकर बताएं",
+  "How often": "कितनी बार",
+  "Every": "हर",
+  "Read out": "बोलकर पढ़ें",
+  "Lower other audio": "बाकी आवाज़ धीमी करें",
+  "Hear a sample": "एक नमूना सुनें",
+  "Start countdown": "शुरू से पहले उलटी गिनती",
 }

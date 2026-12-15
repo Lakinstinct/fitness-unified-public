@@ -6165,4 +6165,15 @@ export default {
   "Hold each rep (s)": "每下維持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一下：到位，維持 {0} 秒，回到放鬆。訓練中會有引導幫你計數。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "適合復健和控制訓練：每一下都在該姿勢停住。0 為關閉。",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "記錄",
+  "Auto-pause": "自動暫停",
+  "Pause after": "暫停延遲",
+  "Announce progress": "播報進度",
+  "How often": "播報頻率",
+  "Every": "每隔",
+  "Read out": "朗讀",
+  "Lower other audio": "降低其他音量",
+  "Hear a sample": "試聽範例",
+  "Start countdown": "開始倒數",
 }

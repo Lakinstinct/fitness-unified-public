@@ -6172,4 +6172,15 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "Kayıt",
+  "Auto-pause": "Otomatik duraklat",
+  "Pause after": "Şu kadar sonra duraklat",
+  "Announce progress": "İlerlemeyi seslendir",
+  "How often": "Ne sıklıkla",
+  "Every": "Her",
+  "Read out": "Sesli oku",
+  "Lower other audio": "Diğer sesleri kıs",
+  "Hear a sample": "Bir örnek dinle",
+  "Start countdown": "Başlangıç geri sayımı",
 }

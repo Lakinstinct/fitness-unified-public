@@ -33,7 +33,8 @@ import {
   readSpool,
   recorder,
 } from '../lib/cardio.js'
-import { announcementConfig, countdownConfig, readAnnouncementSettings } from '../lib/announcements.js'
+import { recorderStartOptions } from '../lib/recorder-settings.js'
+import { useStore } from '../store/useStore.js'
 
 const SPORTS = [
   { value: 'run', label: 'Run' },
@@ -139,20 +140,13 @@ export default function Record() {
       }
       points.current = []
       setLive([])
-      // Auto-pause on by default, five seconds of stillness, the same default as
-      // Endurain's own recorder: the service pauses and resumes itself, and state()
-      // says which of the two paused it.
-      const settings = readAnnouncementSettings()
-      const announcements = announcementConfig(settings)
-      const countdown = countdownConfig(settings)
+      // Every choice Settings -> Recording holds, in the one shape start() takes: auto-pause
+      // (on, five seconds of stillness, until someone says otherwise), the announcements with
+      // every localized string in them, and the countdown. All three run in the service, not
+      // here: see lib/recorder-settings.js and docs/mobile/capability-contract.md.
       const now = await plugin.start({
         type: sport,
-        autoPause: { enabled: true, delaySeconds: 5 },
-        // Every localized string goes over once; the service only substitutes values,
-        // which is what lets it keep announcing with the WebView frozen.
-        ...(announcements ? { announcements } : {}),
-        // The service counts down, not this page: see lib/announcements.js.
-        ...(countdown ? { countdown } : {}),
+        ...recorderStartOptions(undefined, { unit }),
       })
       startedAt.current = now?.startedAt || Date.now()
       setState(now)
@@ -287,6 +281,9 @@ export default function Record() {
     }
   }
 
+  // Announcements speak in the units the rest of the app is in (kg means kilometres).
+  const unit = useStore(s => s.S?.unit) || 'kg'
+
   const unsupported = support === false || (support && !support.gps)
 
   return (
@@ -299,6 +296,9 @@ export default function Record() {
           <h1>{t('Record')}</h1>
           <div className="sub">{t('Recorded by this phone')}</div>
         </div>
+        <button className="iconbtn" onClick={() => nav('/settings/recorder')} aria-label={t('Recording settings')}>
+          <Icon name="gear" />
+        </button>
       </div>
 
       {error && (

@@ -4574,6 +4574,17 @@ export const PT_BR_OVERRIDES = {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "Gravação",
+  "Auto-pause": "Pausa automática",
+  "Pause after": "Pausar após",
+  "Announce progress": "Anunciar progresso",
+  "How often": "Com que frequência",
+  "Every": "A cada",
+  "Read out": "Ler em voz alta",
+  "Lower other audio": "Baixar o áudio dos outros",
+  "Hear a sample": "Ouvir um exemplo",
+  "Start countdown": "Contagem regressiva",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

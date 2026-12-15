@@ -6079,4 +6079,15 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "הקלטה",
+  "Auto-pause": "השהיה אוטומטית",
+  "Pause after": "השהיה אחרי",
+  "Announce progress": "הכרזת ההתקדמות",
+  "How often": "כל כמה זמן",
+  "Every": "כל",
+  "Read out": "הקראה בקול",
+  "Lower other audio": "הנמכת שמע אחר",
+  "Hear a sample": "השמעת דוגמה",
+  "Start countdown": "ספירה לאחור לפני ההתחלה",
 }

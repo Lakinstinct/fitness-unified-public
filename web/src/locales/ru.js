@@ -6176,4 +6176,15 @@ export default {
   "Hold each rep (s)": "Удержание в каждом повторе (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "Запись",
+  "Auto-pause": "Автопауза",
+  "Pause after": "Пауза после",
+  "Announce progress": "Озвучивать прогресс",
+  "How often": "Как часто",
+  "Every": "Каждые",
+  "Read out": "Читать вслух",
+  "Lower other audio": "Приглушать другие звуки",
+  "Hear a sample": "Прослушать пример",
+  "Start countdown": "Отсчёт перед стартом",
 }

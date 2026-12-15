@@ -6172,4 +6172,15 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+  // --- Settings → Recording: how the phone records a run, ride, walk or hike ---
+  "Recording": "기록",
+  "Auto-pause": "자동 일시정지",
+  "Pause after": "정지 기준 시간",
+  "Announce progress": "진행 상황 읽어주기",
+  "How often": "알림 주기",
+  "Every": "마다",
+  "Read out": "소리 내어 읽기",
+  "Lower other audio": "다른 소리 줄이기",
+  "Hear a sample": "예시 듣기",
+  "Start countdown": "시작 카운트다운",
 }
