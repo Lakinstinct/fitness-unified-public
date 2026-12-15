@@ -1,8 +1,12 @@
 name: android-debug
 
 on:
+  # The default branch is web/v0.1-foundation, so a push there is the normal way this
+  # repository changes. Without it in this list, every web push produced no APK at all
+  # and the only builds came from android/** branches, which is backwards: the app the
+  # phone installs is built from the web tree.
   push:
-    branches: ['android/**']
+    branches: ['android/**', 'web/v0.1-foundation']
   pull_request:
   workflow_dispatch:
 
