@@ -1,15 +1,11 @@
-# Handoff v0.3, applies on top of android/v0.1-shell after v0.2
+# Handoff v0.4, applies on top of android/v0.1-shell after v0.3
 
 Commit message:
 
-    android: port openGym's sideload plugins and record real parity status
+    android: fetch the 180 px exercise media at a pinned upstream commit
 
-    - InstallPlugin and UpdateFile: the in-app updater. It installs only a file the app itself
-      downloaded into its cache, named opengym-update*.apk, and only when its SHA-256 matches, and
-      REQUEST_INSTALL_PACKAGES is declared for it. This is how a sideloaded build updates itself.
-    - AnimationPacksPlugin (the sideload answer: no Play asset packs) and FlavorPlugins, with the
-      registrations in MainActivity restored.
-    - docs/mobile/parity-mobile.md rewritten with honest statuses: what is done, what is partial
-      and what is not started, with the class or file that proves each one.
-
-Still not ported: the Wear OS bridge and its module, and the Garmin Connect IQ link.
+    The repository carries no catalogue/ and no scripts/catalogue/, so the media staging step
+    silently did nothing and the APK would have shipped without a single exercise image. CI now
+    fetches openGym at a pinned commit (1160bc0, v1.4.7) and stages its 180 px media, unless the
+    repository already has it. Pinned so an upstream change cannot alter what we ship, and kept
+    out of git so a clone does not drag 216 MB.

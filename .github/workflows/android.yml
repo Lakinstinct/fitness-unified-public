@@ -26,6 +26,29 @@ jobs:
       # drops the service worker and the passkey login and switches to on-device storage. A plain
       # `npm run build` would ship the web shell inside the APK, which is the exact mistake
       # openGym's own check-mobile-bundle.mjs was written to catch.
+      # The exercise media is 180 px and lives in openGym's repository, not in ours. A
+      # non-commercial fork may keep it unmodified with its notice, so it is fetched at a pinned
+      # commit rather than committed here: 216 MB in git would slow every clone for no gain, and
+      # pinning means a change upstream cannot silently alter what we ship.
+      - name: Fetch the 180 px exercise media
+        env:
+          UPSTREAM: https://github.com/DuarteSantos8/openGym.git
+          UPSTREAM_SHA: 1160bc003c7f568482331a089dcba18e6a472036
+        run: |
+          if [ -d catalogue/media/still ]; then
+            echo "the repository carries the media already"
+            exit 0
+          fi
+          git init -q /tmp/opengym-upstream
+          cd /tmp/opengym-upstream
+          git remote add origin "$UPSTREAM"
+          git fetch -q --depth 1 origin "$UPSTREAM_SHA"
+          git checkout -q FETCH_HEAD
+          mkdir -p "$GITHUB_WORKSPACE/catalogue" "$GITHUB_WORKSPACE/scripts/catalogue"
+          cp -r catalogue/media "$GITHUB_WORKSPACE/catalogue/"
+          cp scripts/catalogue/stage-media.mjs "$GITHUB_WORKSPACE/scripts/catalogue/"
+          echo "media fetched at $UPSTREAM_SHA"
+
       - name: Build the merged web app (phone flavour)
         run: |
           if [ ! -f web/package.json ]; then
