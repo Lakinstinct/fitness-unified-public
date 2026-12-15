@@ -6090,4 +6090,7 @@ export default {
   "Lower other audio": "הנמכת שמע אחר",
   "Hear a sample": "השמעת דוגמה",
   "Start countdown": "ספירה לאחור לפני ההתחלה",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "ציוד",
+  "Sign in to your server": "התחברות לשרת שלך",
 }

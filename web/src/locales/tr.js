@@ -6183,4 +6183,7 @@ export default {
   "Lower other audio": "Diğer sesleri kıs",
   "Hear a sample": "Bir örnek dinle",
   "Start countdown": "Başlangıç geri sayımı",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Ekipman",
+  "Sign in to your server": "Sunucunuza giriş yapın",
 }

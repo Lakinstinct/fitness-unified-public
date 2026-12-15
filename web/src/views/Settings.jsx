@@ -1443,6 +1443,16 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         </>}
       </ServerSyncSection>}
 
+      {/* Merged product: Endurain's gear and goals (views/Gear.jsx, views/Goals.jsx). They have a
+          section of their own rather than a place in the block below, which a phone that has signed
+          in loses: without this, signing in took the way to Gear and Goals out of Settings. */}
+      {MOBILE && !DEMO && !offline && <Section>
+        <Row icon="gear" iconTint="var(--orange)" title={t('Gear')} subtitle={t('Shoes and bikes, and how far they have gone')} accessory="chevron"
+          onClick={() => nav('/gear')} />
+        <Row icon="target" iconTint="var(--green)" title={t('Goals')} subtitle={t('A distance, time or session count for the week, month or year')} accessory="chevron"
+          onClick={() => nav('/goals')} />
+      </Section>}
+
       {/* account (demo and mobile builds have nothing to sign in to) */}
       {/* A local-only phone has no account to hand another device a code for (#551). */}
       {!(MOBILE && user) && <Section title={MOBILE ? t('Your data') : DEMO ? t('Demo') : t('Account')}
@@ -1456,12 +1466,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
               health (views/Connect.jsx). openGym's own row above stays as it was. */}
           {!offline && <Row icon="key" iconTint="var(--teal)" title={t('Sign in to your server')} subtitle={t('For activities, imports and health on the same server')} accessory="chevron"
             onClick={() => nav('/server')} />}
-          {/* Merged product: Endurain's gear tracking (views/Gear.jsx). */}
-          <Row icon="gear" iconTint="var(--orange)" title={t('Gear')} subtitle={t('Shoes and bikes, and how far they have gone')} accessory="chevron"
-            onClick={() => nav('/gear')} />
-          {/* Merged product: Endurain's goals (views/Goals.jsx). */}
-          <Row icon="target" iconTint="var(--green)" title={t('Goals')} subtitle={t('A distance, time or session count for the week, month or year')} accessory="chevron"
-            onClick={() => nav('/goals')} />
           <KeptChangesRows />
         </> : DEMO ? <>
           <Row icon="info" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser. Go wild and change anything you like.')} />

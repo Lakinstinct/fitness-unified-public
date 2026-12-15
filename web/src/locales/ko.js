@@ -6183,4 +6183,7 @@ export default {
   "Lower other audio": "다른 소리 줄이기",
   "Hear a sample": "예시 듣기",
   "Start countdown": "시작 카운트다운",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "장비",
+  "Sign in to your server": "내 서버에 로그인",
 }

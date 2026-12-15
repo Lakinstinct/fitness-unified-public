@@ -6149,4 +6149,7 @@ export default {
   "Lower other audio": "Ztišit ostatní zvuk",
   "Hear a sample": "Poslechnout ukázku",
   "Start countdown": "Odpočet na start",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Vybavení",
+  "Sign in to your server": "Přihlásit se ke svému serveru",
 }

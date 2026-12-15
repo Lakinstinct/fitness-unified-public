@@ -6183,4 +6183,7 @@ export default {
   "Lower other audio": "Bajar el volumen del audio",
   "Hear a sample": "Escuchar una muestra",
   "Start countdown": "Cuenta atrás inicial",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Equipamiento",
+  "Sign in to your server": "Inicia sesión en tu servidor",
 }

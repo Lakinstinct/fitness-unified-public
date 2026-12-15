@@ -6238,4 +6238,7 @@ export default {
   "Lower other audio": "خفض الأصوات الأخرى",
   "Hear a sample": "استمع إلى نموذج",
   "Start countdown": "عدّ تنازلي قبل البدء",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "العتاد",
+  "Sign in to your server": "تسجيل الدخول إلى خادمك",
 }

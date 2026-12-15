@@ -6149,4 +6149,7 @@ export default {
   "Lower other audio": "کم کردن صدای دیگر",
   "Hear a sample": "شنیدن نمونه",
   "Start countdown": "شمارش معکوس شروع",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "تجهیزات",
+  "Sign in to your server": "ورود به سرور خودتان",
 }

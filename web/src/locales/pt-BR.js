@@ -4585,6 +4585,9 @@ export const PT_BR_OVERRIDES = {
   "Lower other audio": "Baixar o áudio dos outros",
   "Hear a sample": "Ouvir um exemplo",
   "Start countdown": "Contagem regressiva",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Equipamento",
+  "Sign in to your server": "Entrar no seu servidor",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

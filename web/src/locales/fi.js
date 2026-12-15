@@ -6090,4 +6090,7 @@ export default {
   "Lower other audio": "Vaimenna muu ääni",
   "Hear a sample": "Kuuntele esimerkki",
   "Start countdown": "Lähtölaskenta",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Varusteet",
+  "Sign in to your server": "Kirjaudu palvelimellesi",
 }

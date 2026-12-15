@@ -6203,4 +6203,7 @@ export default {
   "Lower other audio": "Andere Audioquellen leiser",
   "Hear a sample": "Hörprobe",
   "Start countdown": "Countdown beim Start",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Ausrüstung",
+  "Sign in to your server": "Beim eigenen Server anmelden",
 }

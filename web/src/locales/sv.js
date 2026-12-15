@@ -6230,4 +6230,7 @@ export default {
   "Lower other audio": "Dämpa annat ljud",
   "Hear a sample": "Lyssna på ett exempel",
   "Start countdown": "Nedräkning vid start",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Utrustning",
+  "Sign in to your server": "Logga in på din server",
 }

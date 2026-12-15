@@ -6212,4 +6212,7 @@ export default {
   "Lower other audio": "Baixar l’àudio dels altres",
   "Hear a sample": "Escoltar una mostra",
   "Start countdown": "Compte enrere inicial",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Equipament",
+  "Sign in to your server": "Inicia sessió al teu servidor",
 }

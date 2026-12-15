@@ -6115,4 +6115,7 @@ export default {
   "Lower other audio": "他の音を下げる",
   "Hear a sample": "サンプルを聞く",
   "Start countdown": "開始前のカウントダウン",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "ギア",
+  "Sign in to your server": "自分のサーバーにサインイン",
 }

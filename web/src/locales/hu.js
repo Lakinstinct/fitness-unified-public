@@ -6186,4 +6186,7 @@ export default {
   "Lower other audio": "Más hangok halkítása",
   "Hear a sample": "Minta meghallgatása",
   "Start countdown": "Indítási visszaszámlálás",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Felszerelés",
+  "Sign in to your server": "Bejelentkezés a saját szerverre",
 }

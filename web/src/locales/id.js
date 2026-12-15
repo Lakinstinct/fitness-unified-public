@@ -6148,4 +6148,7 @@ export default {
   "Lower other audio": "Kecilkan suara lain",
   "Hear a sample": "Dengar contoh",
   "Start countdown": "Hitung mundur awal",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Perlengkapan",
+  "Sign in to your server": "Masuk ke servermu",
 };

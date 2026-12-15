@@ -6262,4 +6262,7 @@ export default {
   "Lower other audio": "অন্য শব্দ কমানো",
   "Hear a sample": "একটি নমুনা শোনো",
   "Start countdown": "শুরুর আগে কাউন্টডাউন",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "গিয়ার",
+  "Sign in to your server": "তোমার সার্ভারে সাইন ইন করো",
 }

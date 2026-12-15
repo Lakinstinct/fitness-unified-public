@@ -397,6 +397,12 @@ export const SEARCH = [
   { page: 'account', title: 'Sign in with passkey', icon: 'fingerprint', tint: 'var(--blue)', kw: 'login sign in log in passkey', when: c => !c.mobile && !c.demo && !c.user && c.webauthn },
   { page: 'account', title: 'Sign in with password', icon: 'key', tint: 'var(--orange)', kw: 'login sign in log in password', when: c => !c.mobile && !c.demo && !c.user && c.pwOn },
   { page: 'account', title: 'Create passkey profile', icon: 'plusCircle', tint: 'var(--acc)', kw: 'register account sign up create profile', when: c => !c.mobile && !c.demo && !c.user && c.webauthn },
+  // The merged product's own rows on the phone's Account page: the server sign-in that carries
+  // activities, imports and health (views/Connect.jsx), gear (views/Gear.jsx) and goals
+  // (views/Goals.jsx). They are there on the phone and not in openGym Offline, which has no server.
+  { page: 'account', net: true, title: 'Sign in to your server', icon: 'key', tint: 'var(--teal)', kw: 'server sign in login account activities imports health connect endurain', when: c => c.mobile && !c.offline && !c.user },
+  { page: 'account', title: 'Gear', icon: 'gear', tint: 'var(--orange)', kw: 'gear shoes trainers bike bicycle equipment mileage distance worn', when: c => c.mobile && !c.offline && !c.demo },
+  { page: 'account', title: 'Goals', icon: 'target', tint: 'var(--green)', kw: 'goals goal target distance time sessions week month year', when: c => c.mobile && !c.offline && !c.demo },
   { page: 'account', title: 'Reset demo data', icon: 'reset', tint: 'var(--blue)', kw: 'demo reset example', when: c => c.demo },
   // Settings -> Recording (views/RecorderSettings.jsx): the recorder's own choices, on the phone only.
   { page: 'recorder', title: 'Auto-pause', icon: 'pause', tint: 'var(--orange)', kw: 'auto pause autopause stand still stop clock traffic lights', when: c => c.mobile && !c.demo },

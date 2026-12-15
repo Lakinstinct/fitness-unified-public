@@ -6179,4 +6179,7 @@ export default {
   "Lower other audio": "Pritylinti kitą garsą",
   "Hear a sample": "Klausytis pavyzdžio",
   "Start countdown": "Starto atgalinė atskaita",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Įranga",
+  "Sign in to your server": "Prisijungti prie savo serverio",
 }

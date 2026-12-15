@@ -6149,4 +6149,7 @@ export default {
   "Lower other audio": "Giảm âm thanh khác",
   "Hear a sample": "Nghe thử",
   "Start countdown": "Đếm ngược trước khi bắt đầu",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Trang bị",
+  "Sign in to your server": "Đăng nhập vào máy chủ của bạn",
 };

@@ -6123,4 +6123,7 @@ export default {
   "Lower other audio": "Dæmp anden lyd",
   "Hear a sample": "Hør et eksempel",
   "Start countdown": "Nedtælling ved start",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "Udstyr",
+  "Sign in to your server": "Log ind på din server",
 }

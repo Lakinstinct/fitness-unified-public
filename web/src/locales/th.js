@@ -6194,4 +6194,7 @@ export default {
   "Lower other audio": "ลดเสียงอื่น",
   "Hear a sample": "ฟังตัวอย่าง",
   "Start countdown": "นับถอยหลังก่อนเริ่ม",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "อุปกรณ์",
+  "Sign in to your server": "ลงชื่อเข้าใช้เซิร์ฟเวอร์ของคุณ",
 }

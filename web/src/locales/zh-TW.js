@@ -6176,4 +6176,7 @@ export default {
   "Lower other audio": "降低其他音量",
   "Hear a sample": "試聽範例",
   "Start countdown": "開始倒數",
+  // --- Settings → Account: the merged product's server sign-in and gear (views/Connect.jsx, views/Gear.jsx) ---
+  "Gear": "裝備",
+  "Sign in to your server": "登入你的伺服器",
 }
