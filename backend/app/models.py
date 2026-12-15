@@ -8,7 +8,8 @@ environment do.
 
 from app.modules.activities import models as activities  # noqa: F401
 from app.modules.auth import models as auth  # noqa: F401
-from app.modules.exercises import models as exercises  # noqa: F401
+from app.modules.exercises import models as exercises
+from app.modules.gear import models as gear  # noqa: F401
 from app.modules.opengym_compat import account as opengym_account  # noqa: F401  (invites, audit)
 from app.modules.opengym_compat import calendar as opengym_calendar  # noqa: F401  (the feed)
 from app.modules.opengym_compat import passkeys as opengym_passkeys
@@ -17,4 +18,4 @@ from app.modules.opengym_compat import routes as opengym_compat  # noqa: F401  (
 from app.modules.training import models as training  # noqa: F401
 from app.modules.users import models as users  # noqa: F401
 
-__all__ = ["activities", "auth", "exercises", "opengym_compat", "opengym_account", "opengym_passkeys", "opengym_calendar", "opengym_push", "training", "users"]
+__all__ = ["activities", "auth", "exercises", "gear", "opengym_compat", "opengym_account", "opengym_passkeys", "opengym_calendar", "opengym_push", "training", "users"]

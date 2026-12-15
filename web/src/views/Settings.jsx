@@ -1449,6 +1449,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
               health (views/Connect.jsx). openGym's own row above stays as it was. */}
           {!offline && <Row icon="key" iconTint="var(--teal)" title={t('Sign in to your server')} subtitle={t('For activities, imports and health on the same server')} accessory="chevron"
             onClick={() => nav('/server')} />}
+          {/* Merged product: Endurain's gear tracking (views/Gear.jsx). */}
+          <Row icon="gear" iconTint="var(--orange)" title={t('Gear')} subtitle={t('Shoes and bikes, and how far they have gone')} accessory="chevron"
+            onClick={() => nav('/gear')} />
           <KeptChangesRows />
         </> : DEMO ? <>
           <Row icon="info" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser. Go wild and change anything you like.')} />

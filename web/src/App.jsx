@@ -61,6 +61,7 @@ import Activities, { ActivityDetail } from './views/Activities.jsx'
 import Health from './views/Health.jsx'
 import Record from './views/Record.jsx'
 import ServerConnect from './views/Connect.jsx'
+import Gear from './views/Gear.jsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.jsx'
 import ScrollTopButton from './components/ScrollTopButton.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -422,6 +423,7 @@ function Shell() {
       <Route path="/record" element={<Record />} />
       {/* Merged product: the phone's server sign-in. openGym's own /connect (device pairing) stays. */}
       <Route path="/server" element={<ServerConnect />} />
+      <Route path="/gear" element={<Gear />} />
       <Route path="/activities/:id" element={<ActivityDetail />} />
       <Route path="/library" element={<Library />} />
       <Route path="/muscles" element={<Muscles />} />

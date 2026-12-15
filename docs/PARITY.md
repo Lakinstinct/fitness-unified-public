@@ -68,7 +68,8 @@ line of new UI: they are openGym's screens, running.
 | Static map thumbnails, activity photos | not started | |
 | Garmin Connect sync | partial | `garminconnect` (MIT) through the user's own account, MFA included; `python -m app.scripts.garmin_import`. A command today, not a schedule and not a settings screen. Not run against a real account |
 | Strava sync | not started | Substitute decided: import Strava's own bulk export (free, no API app), which the FIT/GPX/TCX importer already reads |
-| Gear, goals, followers, notifications, health metrics | not started | Endurain-side models and screens |
+| Gear | done | `gear` + `activity_gear`, CRUD, assign an activity, distance counted from the activities attributed to it (never stored, so an edit cannot leave a wrong total), wear against what it was bought for. `views/Gear.jsx` in openGym's parts, reached from Settings. 4 tests, verified in a browser |
+| Goals, followers, notifications, health metrics | not started | Endurain-side models and screens |
 
 ## Endurain — accounts
 
