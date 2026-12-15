@@ -237,7 +237,10 @@ Rejected alternatives, and why:
 - **Count only one side** (activities always win, or sessions always win). That
   hides the other's data: a run has no sets, and a session has no GPS.
 
-What still has to follow from this: the stats, streaks and goals must count a
-linked pair once, and the History screen should show the pair as one row with the
-activity's numbers attached. Both are the next milestone's work; the link and its
-rules are in place and tested now.
+Where the double count actually is today, stated precisely: openGym's own stats and
+streaks read its document, which holds sessions and no activities, and the merged
+`/api/v1` totals read activities and no sessions. So nothing double counts yet —
+the two sides simply do not see each other. The double count arrives with the first
+merged stats screen, and the link is what lets that screen count a pair once. Until
+that screen exists, `docs/PARITY.md` marks the timeline `partial` for exactly that
+reason, and no total in the app claims to be the merged one.
