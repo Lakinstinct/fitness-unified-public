@@ -295,6 +295,15 @@ export async function flushQueue({ onProgress, fetchImpl = fetch } = {}) {
 }
 
 /** Format a duration the way the recorder reports it: milliseconds, not seconds. */
+// What the recording row says about itself. An automatic pause is the phone's
+// decision, not the user's, and saying so is the difference between "the app is
+// working" and "the app has stopped": moving again resumes it, and nothing is lost.
+export function pauseLabel(state) {
+  if (!state?.recording) return 'Idle'
+  if (!state.paused) return 'Recording'
+  return state.pausedBy === 'auto' ? 'Auto-paused' : 'Paused'
+}
+
 export function clockText(ms) {
   const total = Math.max(0, Math.round(Number(ms || 0) / 1000))
   const h = Math.floor(total / 3600)

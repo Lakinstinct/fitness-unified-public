@@ -147,14 +147,24 @@ uploading it is the SPA's half.
 
 ```
 available()                    -> { gps: boolean, backgroundLocation: boolean }
-check()                        -> { recording, paused, type, points, distanceM, durationMs,
+check()                        -> { recording, paused, pausedBy, autoPauseEnabled,
+                                   autoPauseDelaySeconds, type, points, distanceM, durationMs,
                                    startedAt, pending, permission }
 requestPermission()            -> resolves, or rejects with code 'permission'
-start({ type })                -> same object as check()
+start({ type, autoPause })     -> same object as check()
 pause() / resume() / stop()    -> same object as check()
+setAutoPause({ enabled, delaySeconds })  -> same object as check()
 takePoints()                   -> { points: [ { t, lat, lon, alt?, speed?, acc?, provider?, hr? } ] }
 state()                        -> same object as check(), without draining
 ```
+
+- `autoPause` is `{ enabled, delaySeconds }`, both optional; the delay is clamped to 1 s to 600 s and
+  defaults to 5 s. `setAutoPause` changes it mid-recording, and turning it off while it is holding
+  the recording paused resumes the recording.
+- `pausedBy` is `"auto"` when the recorder paused itself, `"user"` when the page did, and null while
+  running. The page should show "Auto-paused" for the first and its own pause state for the second.
+- An automatic pause is back-dated to when movement stopped, so the stillness delay is not counted as
+  recorded time, and the fix that resumes the recording is kept as the start of a new track segment.
 
 - `type` is whatever Endurain names the sport (`run`, `ride`, `walk`, `hike`); it is carried through
   untouched.
@@ -169,6 +179,19 @@ state()                        -> same object as check(), without draining
 - `state()` also carries `spoolFile`, the path of the JSON-lines file every point is appended to as
   it arrives. If Android kills the process mid-run, the page can read that file and rebuild the
   track instead of losing it.
+
+### Auto-pause, and where it comes from
+
+The detector is a port of Endurain's phone app (`MovementAutoPauseDetector`, endurain-flutter
+v0.13.0, commit f229835, AGPL-3.0), kept line for line in behaviour: a fix counts as movement when
+its own reported speed is at least 0.6 m/s, or, with no reported speed, when the displacement since
+the last reliable fix clears both fixes' combined accuracy radius and moves at least that fast. A fix
+worse than 30 m accuracy is never movement and is never remembered. Resuming needs three consecutive
+moving fixes. `AutoPauseDetectorTest` runs the nine shared vector cases from that repository
+(`test/fixtures/movement_auto_pause_vectors.json`), so our implementation cannot drift from theirs.
+
+The detector runs on every fix, coarse ones included, while points are still only recorded when the
+fix is good enough and the recording is running.
 
 ## Bluetooth heart rate, exact (`HeartRateSensor`, written for this fork)
 
