@@ -7,9 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Three tiers, built side by side. lite is the only one that may be handed to anyone until the
-# media licence question is answered in writing: the higher tiers carry openGym's larger animations,
-# and the APK's own notice says third parties may not redistribute them.
+# Three tiers, built side by side, all of them distributable: openGym's author granted use of the
+# animations and stills in writing on 16 Dec 2026, including the Gym visual media, and confirmed that
+# no further permission is needed (docs/mobile/media-tiers.md records the grant and its source).
 #
 # Sizes measured on this machine: lite 237 MB, plus 429 MB, pro 749 MB. They are too big for the
 # Actions artifact quota on a free private repo (500 MB), so they go onto a draft release instead,
@@ -126,7 +126,7 @@ jobs:
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --draft --title "Android build $TAG" \
-              --notes "Debug APKs built from ${{ github.sha }}. lite is the only tier that may be handed out until the media licence question is answered."
+              --notes "Debug APKs built from ${{ github.sha }}. Three media tiers: lite 180 px, plus 240 px, pro 360 px."
           for i in 1 2 3; do
             gh release upload "$TAG" "fitness-unified-$TIER.apk" --clobber && break
             sleep 5

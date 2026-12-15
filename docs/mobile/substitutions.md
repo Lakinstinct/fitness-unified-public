@@ -51,7 +51,9 @@ or open replacement, its licence and attribution, and what the replacement does 
   non-commercial fork to keep only the unmodified 180 px set.
 - **Now:** openGym's author wrote to us on 16 Dec 2026 granting use of his animations, stills, figure
   illustrations and app imagery, on the condition that the app is not sold (or only for nominal
-  fees), and explicitly not requiring the credit to be kept. We keep the credit and the notice
+  fees), and explicitly not requiring the credit to be kept. Asked again about the Gym visual media
+  specifically, he confirmed the grant covers it: those visuals were bought with the rights to
+  reproduce them and Gym visual places no restriction on them. We keep the credit and the notice
   anyway, because it is the honest thing to do and costs nothing.
 - **How a higher tier ships:** the workflow stages whatever folder `MEDIA_DIR` names, with
   `MEDIA_CLIP_EXT=webp` for animated-WebP sets, instead of the 180 px default.

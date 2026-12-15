@@ -19,9 +19,10 @@ merged web app in `../web`, with native capability added as Capacitor plugins.
 
 CI builds the app three times, once per media tier: `lite` (180 px, the repository's set),
 `plus` (240 px animations lifted from openGym's Plus APK) and `pro` (360 px from their HD APK).
-Each lands on a draft release named `android-<run>` as `fitness-unified-<tier>.apk`. Measured sizes:
-237 MB, 429 MB and 749 MB. Only `lite` may be handed out until the media licence question is settled
-in writing; see `docs/mobile/media-tiers.md`.
+Each lands on a draft release named `android-<run>` as `fitness-unified-<tier>.apk`, because a
+429 MB or 749 MB APK does not fit the Actions artifact quota on a free private repo. Measured sizes:
+237 MB, 429 MB and 749 MB. All three may be handed out: openGym's author granted use of the media in
+writing, Gym visual's animations included. See `docs/mobile/media-tiers.md`.
 
 ## Building on a small machine
 
@@ -49,9 +50,10 @@ the repository variable `MEDIA_DIR` to a folder of that media (with `still/` and
 
 CI builds the app three times, once per media tier: `lite` (180 px, the repository's set),
 `plus` (240 px animations lifted from openGym's Plus APK) and `pro` (360 px from their HD APK).
-Each lands on a draft release named `android-<run>` as `fitness-unified-<tier>.apk`. Measured sizes:
-237 MB, 429 MB and 749 MB. Only `lite` may be handed out until the media licence question is settled
-in writing; see `docs/mobile/media-tiers.md`.
+Each lands on a draft release named `android-<run>` as `fitness-unified-<tier>.apk`, because a
+429 MB or 749 MB APK does not fit the Actions artifact quota on a free private repo. Measured sizes:
+237 MB, 429 MB and 749 MB. All three may be handed out: openGym's author granted use of the media in
+writing, Gym visual's animations included. See `docs/mobile/media-tiers.md`.
 
 ## Building on a small machine
 

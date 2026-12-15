@@ -24,9 +24,11 @@ cheaply, the reversal is named.
 5. **The updater refuses an APK that is not this package.** openGym's updater installs whatever it is
    handed; ours reads the package name inside the download and refuses anything that is not
    `app.fitnessunified`, so a wrong update URL cannot put a second, unrelated app on his phone.
-6. **Exercise media: 180 px by default, any higher tier allowed.** openGym's author gave written
-   permission (16 Dec 2026) to use his animations, stills, illustrations and app imagery, with no
-   requirement to keep the credit, asking only that the app is not sold. We keep the credit and the
+6. **Exercise media: three tiers, all distributable.** openGym's author gave written permission
+   (16 Dec 2026) to use his animations, stills, illustrations and app imagery, with no requirement to
+   keep the credit, asking only that the app is not sold. Asked again specifically about the Gym
+   visual media, he confirmed the grant covers it and that no further permission is needed. So lite
+   (180 px), plus (240 px) and pro (360 px) may all be built and handed out. We keep the credit and the
    notice anyway. The build stages whichever tier `MEDIA_DIR` names, and the 180 px set from the
    repository at pinned commit 1160bc0 is the default. Files are never extracted from an App Store
    build, whose higher sets are in-app purchases: they come from the author.

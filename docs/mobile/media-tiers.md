@@ -1,7 +1,7 @@
 # What is actually inside openGym's released APKs
 
-Measured on 16 Dec 2026 from the v1.4.7 GitHub release assets, not from their docs. Nothing here is
-built into the app yet: which tier ships is his decision.
+Measured on 16 Dec 2026 from the v1.4.7 GitHub release assets, not from their docs. All three tiers
+may be built and handed out: see the grant below.
 
 ## The three tiers that exist
 
@@ -44,10 +44,12 @@ repository's MP4 animations compress better than the animated WebP set.
   Only the animations scale. If he is looking at a still image and finding it soft, no tier fixes it.
 - **HD is 757 MB.** It installs, but it needs about 1.6 GB free during install and the first launch
   takes longer. Plus is the sensible phone choice: sharp on a 1080p screen at about half HD's size.
-- **Distribution is still open.** The APK's own notice says the animations are Gym visual's, licensed
-  to openGym, and third parties may not redistribute them. The author has since granted use in
-  writing, so the two statements have to be reconciled before a higher tier is handed to anyone.
-  Until they are, only lite is offered; plus and pro are built so the pipeline is proven.
+- **Distribution: settled in writing.** The APK's own notice says the animations are Gym visual's and
+  that third parties may not redistribute them, which is why the question was asked rather than
+  assumed. openGym's author answered on 16 Dec 2026: "Yes, my go-ahead covers the Gym Visuals
+  animations and stills as well. Those visuals were purchased with all rights and credits to
+  reproduce and use them for a good cause with no restrictions from Gym Visuals... You do not need
+  any further permission from me for anything." That is the source for every tier shipping.
 - **Getting the files means downloading their APK.** For Plus that is a 433 MB download, then the
   media is lifted out of it. Two ways to do it, and the second is better:
   1. In CI, per build: download the release asset and extract. Adds a 433 MB download and a minute
