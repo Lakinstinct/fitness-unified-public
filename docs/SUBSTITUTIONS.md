@@ -10,8 +10,20 @@ best available, and the gap that remains.
 
 ## Exercise pictures
 
-- **Blocked:** openGym's stills and animations are © Gym visual, licensed for use
-  inside openGym only. Reusing them needs a licence from gymvisual.com.
+> **Update, 16 Dec 2026: the restriction below is lifted.** openGym's author gave
+> permission in writing, by e-mail from contact@duarte-santos.ch, relayed here by
+> the main agent: this project may use the whole codebase, the animations, the
+> exercise stills, the figure illustrations and the app imagery, with the one
+> condition that it is not charged for, or charged only nominal fees. Keeping the
+> credit and licence terms is not required. Credit is kept anyway (NOTICE.md and
+> the About page), because attribution costs nothing and the author did the work.
+> The condition is the part to honour: this build stays free or nominal. Nothing is
+> extracted from an App Store build; if the higher-resolution sets are wanted, the
+> author is asked for them rather than a package being opened.
+
+- **Blocked (before the grant above):** openGym's stills and animations are
+  © Gym visual, licensed for use inside openGym only. Reusing them needed a
+  licence from gymvisual.com.
 - **Used instead:** Everkinetic drawings, <https://github.com/everkinetic/data>,
   **CC BY-SA 4.0**. 140 catalogue exercises staged at 480 px by
   `scripts/catalogue/stage-open-media.mjs`.
@@ -21,8 +33,11 @@ best available, and the gap that remains.
   Everkinetic drawings one step removed; Everkinetic's image host is gone but its
   repository still carries the files.
 - **Gap:** 140 of 5,632 exercises, line art rather than photographs, no
-  animations. His own phone keeps the full 180 px set through the build-time fetch
-  openGym's notice allows a non-commercial fork.
+  animations. His own phone keeps the full 180 px set through the build-time fetch.
+  With the grant above, the fetched set is now used under the author's permission
+  (free or nominal fees) rather than only under the notice's non-commercial fork
+  allowance, and the licence-terms requirement no longer applies. The fetch is
+  still pinned to one upstream commit, so what ships cannot change under us.
 - Full reasoning: `docs/media/README.md`.
 
 ## Garmin

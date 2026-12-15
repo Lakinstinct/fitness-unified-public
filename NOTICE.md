@@ -36,11 +36,14 @@ service does.
 - Commit read for the merge: `1160bc003c7f568482331a089dcba18e6a472036`.
 - **The exercise media is not AGPL.** The stills and animations in
   `catalogue/media/` are © Aliaksandr Makatserchyk, Gym visual
-  (<https://gymvisual.com>), provided strictly for use inside openGym. They are
-  **not** copied into this repository, and they must not be: reusing them needs a
-  licence from Gym visual. What is used here is the text of the catalogue (name,
-  body part, equipment, target, description, instructions), which this project
-  reads from openGym's own files at seed time.
+  (<https://gymvisual.com>). **Permission:** on 16 Dec 2026 openGym's author gave
+  permission in writing (e-mail from contact@duarte-santos.ch, relayed by the main
+  agent) for this project to use the codebase, the animations, the stills, the
+  figure illustrations and the app imagery, on the one condition that it is not
+  charged for, or charged only nominal fees. Attribution is not required by that
+  grant; it is kept here because it costs nothing. Nothing is extracted from an
+  App Store build. The catalogue's text (name, body part, equipment, target,
+  description, instructions) is also read from openGym's own files at seed time.
 - openGym's design system (`frontend/src/index.css`) informed the visual
   language of the web app, as the product owner asked.
 

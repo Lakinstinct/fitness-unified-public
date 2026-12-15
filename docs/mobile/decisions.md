@@ -24,10 +24,17 @@ cheaply, the reversal is named.
 5. **The updater refuses an APK that is not this package.** openGym's updater installs whatever it is
    handed; ours reads the package name inside the download and refuses anything that is not
    `app.fitnessunified`, so a wrong update URL cannot put a second, unrelated app on his phone.
-6. **Exercise media: openGym's 180 px set, with its notice, fetched at a pinned commit.** The larger
-   240/360 px sets exist only inside openGym's packages, may not be extracted, and need a Gym visual
-   licence. 180 px is what a non-commercial fork may keep. Pinned to commit 1160bc0 so an upstream
-   change cannot alter what he installs.
+6. **Exercise media: openGym's 180 px set, fetched at a pinned commit.** The larger 240/360 px
+   sets exist only inside openGym's packages and are not extracted from them. Pinned to commit
+   1160bc0 so an upstream change cannot alter what he installs.
+   **Permission (16 Dec 2026):** openGym's author gave permission in writing, by e-mail from
+   contact@duarte-santos.ch, relayed by the main agent, for this project to use the codebase,
+   the animations, the exercise stills, the figure illustrations and the app imagery, on the
+   one condition that it is not charged for, or charged only nominal fees. Keeping the credit
+   and licence terms is not required; credit is kept anyway. So the 180 px set is used under
+   that grant, not only under the notice's non-commercial fork allowance, and the licence
+   question on the media is closed. The condition is the one to keep: this build stays free or
+   nominal. Higher-resolution sets are still not taken out of a package; they are asked for.
 7. **The launcher icon is our own mark**, a barbell drawn as plain rectangles and generated at every
    density for every icon variant. openGym's logo is theirs. See `substitutions.md` 5.
 8. **AGPL stays.** The merged source is AGPL-3.0 and the notice ships with the app. A source link
