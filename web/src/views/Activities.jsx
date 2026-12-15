@@ -11,6 +11,7 @@ import { t } from '../lib/i18n.js'
 import { Button, Row } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
+import LineChart from '../components/LineChart.jsx'
 
 async function apiGet(path) {
   const res = await fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } })
@@ -145,10 +146,30 @@ export function ActivityDetail() {
   const { id } = useParams()
   const [activity, setActivity] = useState(null)
   const [error, setError] = useState(null)
+  const [series, setSeries] = useState([])
 
   useEffect(() => {
     apiGet(`/api/v1/activities/${id}`).then(setActivity).catch((problem) => setError(problem.message))
   }, [id])
+
+  // A heart-rate curve, drawn with openGym's own chart: the streams are stored per
+  // sample, so the points are just (timestamp, value) pairs.
+  useEffect(() => {
+    if (!activity?.streams?.heart_rate) return
+    Promise.all([
+      apiGet(`/api/v1/activities/${id}/streams/time`).catch(() => null),
+      apiGet(`/api/v1/activities/${id}/streams/heart_rate`).catch(() => null),
+    ]).then(([time, hr]) => {
+      if (!time || !hr) return
+      const points = []
+      for (let i = 0; i < time.values.length; i += 1) {
+        const value = hr.values[i]
+        if (!value) continue
+        points.push({ t: time.values[i] * 1000, y: value })
+      }
+      setSeries(points)
+    })
+  }, [activity, id])
 
   if (error) return <div className="hdr"><button className="iconbtn" onClick={() => nav('/activities')} aria-label={t('Back')}><Icon name="chevronLeft" /></button><div className="sub">{error}</div></div>
   if (!activity) return null
@@ -171,6 +192,13 @@ export function ActivityDetail() {
       {activity.average_hr ? <Row icon="heart" title={t('Heart rate')} value={`${activity.average_hr} / ${activity.max_hr || activity.average_hr}`} /> : null}
       {activity.calories ? <Row icon="flame" title={t('Calories')} value={String(activity.calories)} /> : null}
     </div>
+
+    {series.length > 1 && <>
+      <div className="hdr" style={{ paddingInline: 0 }}><h2 style={{ margin: 0 }}>{t('Heart rate')}</h2></div>
+      <div style={{ marginBottom: 16 }}>
+        <LineChart points={series} unit="bpm" ariaLabel={t('Heart rate over the activity')} />
+      </div>
+    </>}
 
     {active.length > 0 && <>
       <div className="hdr" style={{ paddingInline: 0 }}>

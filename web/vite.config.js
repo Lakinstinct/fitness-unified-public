@@ -7,6 +7,14 @@ import react from '@vitejs/plugin-react'
 import { lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
 import { mobileViewport } from './src/lib/viewport-zoom.js'
 
+// The update path: openGym's in-app updater downloads an APK and hands it to the
+// system installer, and its releases install openGym. This build must never point
+// there, so the repository is pinned to this project's own. It has no published
+// releases, so the check answers "no update" and nothing can be installed until
+// this project publishes APKs of its own. Override with VITE_UPDATE_REPO only when
+// those releases exist.
+const UPDATE_REPO = process.env.VITE_UPDATE_REPO || 'lakshanmodules/fitness-unified'
+
 const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
 // The API refuses a state-changing request that a browser sent from anywhere other than its own
 // ORIGIN (the CSRF guard in api/server.js). The dev server is on a different port, so the page's
@@ -110,7 +118,12 @@ const appVersion = process.env.APP_BUILD ? `${pkgVersion}+${process.env.APP_BUIL
 export default defineConfig({
   // __SEASON_CLOCK__: the seasonal QA date hook (src/lib/season-clock.js), only in a build made
   // with VITE_SEASON_CLOCK=1 for screenshots. false everywhere else, so the hook is compiled out.
-  define: { __APP_VERSION__: JSON.stringify(appVersion), __SEASON_CLOCK__: JSON.stringify(process.env.VITE_SEASON_CLOCK === '1') },
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+    __SEASON_CLOCK__: JSON.stringify(process.env.VITE_SEASON_CLOCK === '1'),
+    // openGym's update module reads this to choose whose releases update the app.
+    'import.meta.env.VITE_UPDATE_REPO': JSON.stringify(UPDATE_REPO),
+  },
   plugins: [react(), umami, flavor, swStamp, catalogueMedia],
   base: './',
   server: {

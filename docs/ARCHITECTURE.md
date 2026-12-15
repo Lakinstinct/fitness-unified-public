@@ -127,6 +127,17 @@ openGym's, running on Postgres, and its activity side is `/api/v1`.
   Where openGym has no equivalent, the layout is a straightforward list of
   labelled rows, which is how openGym presents summary data.
 
+## The in-app updater is repointed, not inherited
+
+openGym's phone app can download an APK and hand it to the system installer. Left
+alone, that path would install **openGym** over this product, because openGym's
+update check asks its own repository for releases. `web/vite.config.js` therefore
+pins the update repository to this project's own (`VITE_UPDATE_REPO`, default
+`lakshanmodules/fitness-unified`), which has no published releases, so the check
+answers "no update" and nothing can be installed. Turning updates on means
+publishing this project's own APKs and leaving that pin in place; it must never
+be pointed back at openGym.
+
 ## The API namespace and the pairing question
 
 - The namespace is `/api/v1`, Endurain's. openGym's paths are mapped onto it
