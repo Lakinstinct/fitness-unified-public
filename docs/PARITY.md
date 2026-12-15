@@ -121,3 +121,17 @@ openGym does not have, built from openGym's components, tokens and layout rules.
 5. A device run: nothing in the phone half is proven until it has run on his
    phone.
 | Sharing with a trainer | partial | The lifecycle is built and tested for a trainer without a gym: codes (hash only, single use, expiry), a pending request the trainer answers, per-category scopes, a versioned consent record, the member's log and export, and pausing when the trainer role goes. 15 tests. The trainer's read side is in: `GET /api/trainer/members` and `/member` project the member's document through their grant, category by category, checked against upstream's own `projections.js` (4 tests), with every look written to the member's log. Not done: the photo endpoint, the write side, suggestions and comments, the SPA screens and the `trainers` flag (phase 3), and gyms (phase 4) |
+
+## Open product questions, waiting on the user
+
+These are not gaps in the work. They are places where doing more would trade against
+a rule he set, so the decision is his and nothing here is acted on until he makes it.
+
+1. **A decluttered home page.** openGym's author suggested it while talking to him:
+   the home screen carries a lot of entries, and fewer, clearer main actions would
+   feel calmer. It is recorded here rather than done because it trades directly
+   against the 100% parity rule - openGym's home screen is openGym's design, and
+   simplifying it means deliberately diverging from it. If he wants it, the work is
+   a reordering and hiding of entries in `views/Home.jsx` behind a setting, so the
+   parity build stays available and the quieter one is a choice rather than a
+   replacement.
