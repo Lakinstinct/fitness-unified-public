@@ -1,16 +1,15 @@
-# Handoff v0.1.2, applies on top of android/v0.1-shell
+# Handoff v0.3, applies on top of android/v0.1-shell after v0.2
 
 Commit message:
 
-    android: build the phone flavour in CI and keep server tokens out of backups
+    android: port openGym's sideload plugins and record real parity status
 
-    - CI now builds the SPA with VITE_MOBILE=1 instead of `npm run build`. The plain build ships the
-      web shell: web/src/main.jsx registers the service worker only when !MOBILE, and openGym's
-      check-mobile-bundle.mjs exists to catch a web build inside an APK. Exercise media is staged
-      into dist/ the same way openGym's build:mobile does.
-    - Backup rules exclude opengym-remote.json (openGym's server token) and the Health Connect
-      cache from cloud backup and device transfer. Without this a token could ride along in a
-      Google backup of the app.
-    - docs/mobile/capability-contract.md names the storage files the Android side depends on.
+    - InstallPlugin and UpdateFile: the in-app updater. It installs only a file the app itself
+      downloaded into its cache, named opengym-update*.apk, and only when its SHA-256 matches, and
+      REQUEST_INSTALL_PACKAGES is declared for it. This is how a sideloaded build updates itself.
+    - AnimationPacksPlugin (the sideload answer: no Play asset packs) and FlavorPlugins, with the
+      registrations in MainActivity restored.
+    - docs/mobile/parity-mobile.md rewritten with honest statuses: what is done, what is partial
+      and what is not started, with the class or file that proves each one.
 
-Unzip at the repo root. Contains only the files that changed since v0.1.1.
+Still not ported: the Wear OS bridge and its module, and the Garmin Connect IQ link.
