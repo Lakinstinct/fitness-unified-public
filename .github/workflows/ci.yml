@@ -73,3 +73,53 @@ jobs:
           npx vite build
           test -f dist/index.html
           grep -q 'opengym-flavor" content="mobile"' dist/index.html
+
+  android:
+    name: android unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Gradle cannot evaluate the project without the files `cap sync` generates:
+      # the Cordova plugins module and its cordova.variables.gradle are produced, not
+      # committed. This is the same preparation the APK job does, without the media
+      # fetch or the signing.
+      - name: Prepare the Capacitor project
+        working-directory: mobile
+        run: |
+          npm ci || npm install
+          node scripts/copy-web.mjs
+          npx cap sync android
+      # A Kotlin source anywhere but the app module is a source no build reads. The
+      # Android handoffs arrive rooted at the app module, and unpacking one at the
+      # repository root put 24 files in a stray app/ tree that compiled nowhere and
+      # failed nothing. One find catches that in a second.
+      - name: No Kotlin outside the app module
+        run: |
+          # node_modules is installed a step earlier and carries Kotlin from Capacitor's
+          # own plugins; those are not our sources and are not ours to police.
+          stray=$(find . -name '*.kt' \
+            -not -path './mobile/android/app/src/*' \
+            -not -path './mobile/android/capacitor-cordova-android-plugins/*' \
+            -not -path '*/node_modules/*' \
+            -not -path '*/build/*')
+          if [ -n "$stray" ]; then
+            echo "Kotlin found outside mobile/android/app/src:"
+            echo "$stray"
+            exit 1
+          fi
+      # The unit tests are the only thing in this repository that compiles the Kotlin,
+      # so they run on every pull request. No signing and no media fetch: this is not
+      # the APK, it is whether the code builds and its tests pass.
+      - name: Gradle unit tests
+        working-directory: mobile/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
