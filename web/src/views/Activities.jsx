@@ -12,6 +12,7 @@ import { Button, Row } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import LineChart from '../components/LineChart.jsx'
+import TrackMap, { trackOf } from '../components/TrackMap.jsx'
 
 async function apiGet(path) {
   // lib/mobile-session.js: a cookie in the browser, a bearer token on the phone.
@@ -152,6 +153,7 @@ export function ActivityDetail() {
   const [activity, setActivity] = useState(null)
   const [error, setError] = useState(null)
   const [series, setSeries] = useState([])
+  const [track, setTrack] = useState([])
   const [candidates, setCandidates] = useState(null)
   const [linkError, setLinkError] = useState(null)
 
@@ -185,6 +187,22 @@ export function ActivityDetail() {
       setLinkError(problem.message)
     }
   }
+
+  // Where it went. The parsers keep positions as one `latlng` stream of pairs
+  // (gpx.py and fit.py both), so that is what is read; a file with no positions —
+  // a strength session, a treadmill run — has no track and the map does not appear.
+  useEffect(() => {
+    let gone = false
+    apiGet(`/api/v1/activities/${id}/streams/latlng`)
+      .then(answer => {
+        if (gone || !answer) return
+        setTrack(trackOf(answer.values))
+      })
+      .catch(() => {})
+    return () => {
+      gone = true
+    }
+  }, [id])
 
   // A heart-rate curve, drawn with openGym's own chart: the streams are stored per
   // sample, so the points are just (timestamp, value) pairs.
@@ -226,6 +244,8 @@ export function ActivityDetail() {
       {activity.average_hr ? <Row icon="heart" title={t('Heart rate')} value={`${activity.average_hr} / ${activity.max_hr || activity.average_hr}`} /> : null}
       {activity.calories ? <Row icon="flame" title={t('Calories')} value={String(activity.calories)} /> : null}
     </div>
+
+    <TrackMap points={track} />
 
     {(activity.session_id || (candidates && candidates.length > 0) || linkError) && (
       <div className="list" style={{ marginBottom: 16 }}>

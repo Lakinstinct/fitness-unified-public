@@ -63,9 +63,10 @@ line of new UI: they are openGym's screens, running.
 | Activity list and detail with sets, laps, streams and a heart-rate chart | done | `views/Activities.jsx`, openGym's Row/Button/Chart, reached from History |
 | Recording a run on the phone | partial | Native recorder in place; the SPA half is done (`lib/cardio.js`, `views/Record.jsx`): start/pause/resume/finish, GPX 1.1 with heart rate, the upload queue with retry, and recovery from the spool file. Not run on a phone yet |
 | Heart-rate strap | partial | Standard profile through the native plugin; the screen scans, connects and shows bpm. Not run on a phone yet |
-| Live map while recording | not started | openGym bundles Leaflet; the recorder screen has no map yet |
+| Live map while recording | not started | The finished track is drawn on the activity page; the record screen still has no map |
 | Activity metrics beyond distance, speed, HR, power, calories | not started | No pace, normalized power or training load |
-| Static map thumbnails, activity photos | not started | |
+| Static map thumbnails | done | The activity's own page draws its track from the `latlng` stream on OpenStreetMap tiles through Leaflet, dark-mode filtered like openGym's own map, with the start and end marked. Screenshot in docs/screenshots/activity-track-map.png |
+| Activity photos | partial | The media store is in place (`/api/media`); the activity screen has no photo row yet |
 | Garmin Connect sync | partial | `garminconnect` (MIT) through the user's own account, MFA included; `python -m app.scripts.garmin_import`. A command today, not a schedule and not a settings screen. Not run against a real account |
 | Strava sync | not started | Substitute decided: import Strava's own bulk export (free, no API app), which the FIT/GPX/TCX importer already reads |
 | Gear | done | `gear` + `activity_gear`, CRUD, assign an activity, distance counted from the activities attributed to it (never stored, so an edit cannot leave a wrong total), wear against what it was bought for. `views/Gear.jsx` in openGym's parts, reached from Settings. 4 tests, verified in a browser |
