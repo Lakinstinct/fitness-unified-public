@@ -15,4 +15,6 @@
     <string name="recording_notification_title">Recording your activity</string>
     <string name="recording_notification_text">Your track is being saved on this phone.</string>
     <string name="recording_notification_paused">Recording paused</string>
+    <string name="recording_notification_auto_paused">Recording auto-paused</string>
+    <string name="recording_notification_counting_down">Starting your activity</string>
 </resources>
