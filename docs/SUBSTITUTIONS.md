@@ -72,3 +72,18 @@ best available, and the gap that remains.
   a subscription dies silently when a browser clears its storage — the server
   removes a subscription that answers 404/410, but nothing tells the user to
   re-subscribe except the Settings row showing no devices.
+
+## Single sign-on
+
+- **Blocked:** SSO usually means an identity provider account somewhere, and
+  openGym's own setup assumes one.
+- **Used instead:** a **self-hosted** provider — Authentik, Keycloak or Zitadel,
+  all open source and free — through a standard OIDC client: discovery,
+  authorization code with PKCE and a nonce, and the id_token verified against the
+  provider's own JWKS. Nothing needs an account with anyone.
+- **Why:** it is the same protocol, so any provider he already runs or prefers
+  works, and his identity data stays on his own machine like everything else.
+- **Gap:** group-to-role mapping is not implemented: `oidc_allowed_groups` is
+  reported to the admin panel but not enforced, and every profile a provider signs
+  in gets an ordinary account. Configuring the client in the provider is a step he
+  does once, by hand.

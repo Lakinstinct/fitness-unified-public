@@ -20,6 +20,7 @@ from app.modules.opengym_compat.account import router as opengym_account_router
 from app.modules.opengym_compat.calendar import router as calendar_router
 from app.modules.opengym_compat.coach import router as coach_router
 from app.modules.opengym_compat.media import router as media_router
+from app.modules.opengym_compat.oidc import router as oidc_router
 from app.modules.opengym_compat.passkeys import router as passkeys_router
 from app.modules.opengym_compat.push import router as push_router
 from app.modules.opengym_compat.routes import router as opengym_router
@@ -58,6 +59,7 @@ for router in (auth_router, exercises_router, gear_router, goals_router, trainin
 app.include_router(opengym_router)
 app.include_router(opengym_account_router)
 app.include_router(passkeys_router)
+app.include_router(oidc_router)
 app.include_router(calendar_router)
 app.include_router(media_router)
 app.include_router(coach_router)

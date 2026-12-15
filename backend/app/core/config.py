@@ -49,6 +49,17 @@ class Settings(BaseSettings):
     coach_url: str = ""
     coach_secret: str = ""
 
+    # Sign in with an identity provider (OIDC). Empty issuer or client id means
+    # this instance has none, and its sign-in screen shows no SSO button.
+    oidc_issuer: str = ""
+    oidc_client_id: str = ""
+    oidc_client_secret: str = ""
+    oidc_scopes: str = "openid profile email"
+    oidc_groups_claim: str = "groups"
+    oidc_allowed_groups: str = ""
+    oidc_label: str = "SSO"
+    oidc_only: bool = False
+
     data_dir: str = "/data"
     exercise_catalogue: str = ""
 

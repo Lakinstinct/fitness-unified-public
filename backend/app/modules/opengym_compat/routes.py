@@ -222,6 +222,14 @@ def me(request: Request, response: Response, db: Annotated[DbSession, Depends(ge
     return {"user": _public_user(user)}
 
 
+def _oidc_public() -> dict[str, Any] | None:
+    """What the sign-in screen needs to show the SSO button, if anything."""
+
+    from app.modules.opengym_compat.oidc import public_config
+
+    return public_config()
+
+
 def _coach_http_get(url: str, headers: dict[str, str], timeout: float) -> Any:
     """One short GET to the Coach service. Its own function so tests can stand in."""
 
@@ -268,6 +276,9 @@ def config(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[
         "gzip_body": False,
         # Present only when a Coach service is configured and connected.
         **({"coach": coach} if coach else {}),
+        # Present only when an identity provider is configured: openGym's client
+        # shows its SSO button on this key alone.
+        **({"oidc": _oidc_config} if (_oidc_config := _oidc_public()) else {}),
     }
 
 

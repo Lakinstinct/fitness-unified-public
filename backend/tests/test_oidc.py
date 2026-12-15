@@ -1,0 +1,162 @@
+"""Sign in with an identity provider, against a provider that really signs tokens.
+
+The stub here is an IdP in miniature: it publishes a discovery document and a JWKS,
+answers the token endpoint, and signs the id_token with a key made for the test. So
+the server verifies a real signature rather than a mocked "yes".
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from urllib.parse import parse_qs, urlparse
+
+import jwt
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+
+ISSUER = "https://idp.test"
+CLIENT_ID = "fitness-unified"
+
+
+@pytest.fixture()
+def idp(monkeypatch):
+    """A miniature identity provider, wired into the module's HTTP calls."""
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    public_pem = key.public_key().public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(key.public_key()))
+    jwk.update({"kid": "test-key", "use": "sig", "alg": "RS256"})
+
+    document = {
+        "issuer": ISSUER,
+        "authorization_endpoint": f"{ISSUER}/authorize",
+        "token_endpoint": f"{ISSUER}/token",
+        "jwks_uri": f"{ISSUER}/jwks",
+        "id_token_signing_alg_values_supported": ["RS256"],
+    }
+    seen: dict[str, object] = {"claims": {}, "form": {}}
+
+    class Answer:
+        def __init__(self, payload, status=200):
+            self._payload = payload
+            self.status_code = status
+
+        def json(self):
+            return self._payload
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise RuntimeError(f"HTTP {self.status_code}")
+
+    class Client:
+        def get(self, url, **kwargs):
+            if url.endswith("/.well-known/openid-configuration"):
+                return Answer(document)
+            if url.endswith("/jwks"):
+                return Answer({"keys": [jwk]})
+            raise RuntimeError(f"unexpected GET {url}")
+
+        def post(self, url, data=None, headers=None, timeout=None):
+            seen["form"] = dict(data or {})
+            claims = {
+                "iss": ISSUER,
+                "aud": CLIENT_ID,
+                "sub": "provider-subject-1",
+                "email": "lakshan@example.com",
+                "email_verified": True,
+                "preferred_username": "lakshan",
+                "nonce": seen.get("nonce"),
+                "iat": int(time.time()),
+                "exp": int(time.time()) + 300,
+            }
+            seen["claims"] = claims
+            token = jwt.encode(claims, key, algorithm="RS256", headers={"kid": "test-key"})
+            return Answer({"id_token": token, "access_token": "at"})
+
+    import app.modules.opengym_compat.oidc as oidc_module
+
+    monkeypatch.setattr(oidc_module, "_http", Client(), raising=False)
+    oidc_module._DISCOVERY.clear()
+
+    # The module uses httpx directly; point it at the stub.
+    class FakeHttpx:
+        @staticmethod
+        def get(url, **kwargs):
+            return Client().get(url, **kwargs)
+
+        @staticmethod
+        def post(url, **kwargs):
+            return Client().post(url, **kwargs)
+
+    monkeypatch.setattr(oidc_module, "_client_module", lambda: FakeHttpx, raising=False)
+    return {"seen": seen, "document": document}
+
+
+@pytest.fixture()
+def configured(monkeypatch, idp):
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "oidc_issuer", ISSUER)
+    monkeypatch.setattr(settings, "oidc_client_id", CLIENT_ID)
+    monkeypatch.setattr(settings, "oidc_client_secret", "shhh")
+    return settings
+
+
+def test_the_sign_in_screen_is_told_about_the_provider(client, configured):
+    body = client.get("/api/config").json()
+    assert body["oidc"] == {"label": "SSO"}
+
+
+def test_start_sends_the_browser_to_the_provider_with_pkce(client, configured):
+    answer = client.get("/api/oidc/start", follow_redirects=False)
+    assert answer.status_code == 303
+    location = answer.headers["location"]
+    assert location.startswith(f"{ISSUER}/authorize?")
+    query = parse_qs(urlparse(location).query)
+    assert query["client_id"] == [CLIENT_ID]
+    assert query["code_challenge_method"] == ["S256"]
+    assert query["state"][0]
+    assert query["nonce"][0]
+
+
+def test_a_callback_signs_the_profile_in_and_links_it(client, configured, idp):
+    start = client.get("/api/oidc/start", follow_redirects=False)
+    state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+    nonce = parse_qs(urlparse(start.headers["location"]).query)["nonce"][0]
+    idp["seen"]["nonce"] = nonce
+
+    answer = client.get(f"/api/oidc/callback?code=abc&state={state}", follow_redirects=False)
+    assert answer.status_code == 303
+    assert answer.headers["location"].endswith("oidc=ok")
+
+    me = client.get("/api/me")
+    assert me.status_code == 200
+    assert me.json()["user"]["name"] == "lakshan"
+    assert idp["seen"]["form"]["code"] == "abc"
+    assert idp["seen"]["form"]["client_secret"] == "shhh"
+
+
+def test_a_state_that_was_never_issued_is_refused(client, configured):
+    answer = client.get("/api/oidc/callback?code=abc&state=forged", follow_redirects=False)
+    assert answer.headers["location"].endswith("oidc-error=state")
+    assert client.get("/api/me").status_code == 401
+
+
+def test_the_admin_panel_reports_the_provider(client, configured, idp):
+    from tests.test_account import sign_up
+
+    sign_up(client)
+    state = client.get("/api/admin/oidc").json()
+    assert state["issuer"] == ISSUER
+    assert state["clientId"] == CLIENT_ID
+    assert state["confidential"] is True
+    assert state["reachable"] is True
+    assert state["keys"] == 1
+    assert state["algs"] == ["RS256"]
+    assert state["redirectUri"].endswith("/api/oidc/callback")

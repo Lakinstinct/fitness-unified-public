@@ -1,0 +1,394 @@
+"""Sign in with an identity provider (OIDC), as openGym's client expects.
+
+openGym's sign-in screen shows an SSO button when the server advertises one, and
+leaves for `/api/oidc/start`; the callback comes back to the app with `?oidc=ok`
+or `?oidc-error=<code>`. Its admin panel (`/api/admin/oidc`) shows what the server
+was told and what it found at the provider.
+
+The substitute for a hosted identity provider is a self-hosted one: Authentik,
+Keycloak or Zitadel, all open source and free, run beside this app. Nothing here
+needs an account with anyone.
+
+Configuration is the environment (`FU_OIDC_*`), the same way openGym takes its
+`OIDC_*`: an issuer URL, a client id, and a client secret for a confidential
+client. The client is created in the provider's own admin screen, which is the one
+step a person does once.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import logging
+import secrets
+import uuid
+from datetime import timedelta
+from typing import Annotated, Any
+from urllib.parse import urlencode
+
+import jwt
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import RedirectResponse
+from sqlalchemy import DateTime, ForeignKey, String, select
+from sqlalchemy.orm import Mapped, Session as DbSession, mapped_column
+
+from app.core.config import get_settings
+from app.core.db import Base, TimestampMixin, get_db, utcnow
+from app.core.security import hash_password
+from app.modules.opengym_compat.routes import _current, _public_user, _sign_in
+from app.modules.users.models import User
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api", tags=["opengym-oidc"])
+
+STATE_MINUTES = 10
+
+
+class OpenGymOidcLink(TimestampMixin, Base):
+    """One provider identity, bound to one profile."""
+
+    __tablename__ = "opengym_oidc_links"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    issuer: Mapped[str] = mapped_column(String(255), nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str | None] = mapped_column(String(255))
+    __table_args__ = (__import__("sqlalchemy").UniqueConstraint("issuer", "subject"),)
+
+
+class OpenGymOidcState(Base, TimestampMixin):
+    """A sign-in in flight: the state, the nonce and the PKCE verifier."""
+
+    __tablename__ = "opengym_oidc_states"
+
+    state: Mapped[str] = mapped_column(String(64), primary_key=True)
+    nonce: Mapped[str] = mapped_column(String(64), nullable=False)
+    verifier: Mapped[str] = mapped_column(String(128), nullable=False)
+    expires_at: Mapped[Any] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+def _b64(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def configured() -> bool:
+    settings = get_settings()
+    return bool(settings.oidc_issuer and settings.oidc_client_id)
+
+
+def public_config() -> dict[str, Any] | None:
+    """What openGym's client needs to show the button, or None when there is none."""
+
+    if not configured():
+        return None
+    settings = get_settings()
+    return {
+        "label": settings.oidc_label or "SSO",
+        **({"only": True} if settings.oidc_only else {}),
+    }
+
+
+def _client_module() -> Any:
+    """The HTTP client used to reach the provider. Tests replace this."""
+
+    import httpx
+
+    return httpx
+
+
+def _discovery() -> dict[str, Any]:
+    """The provider's own description of itself, cached for ten minutes."""
+
+    httpx = _client_module()
+
+    settings = get_settings()
+    issuer = settings.oidc_issuer.rstrip("/")
+    cached = _DISCOVERY.get(issuer)
+    if cached is not None and cached[0] > utcnow():
+        return cached[1]
+    answer = httpx.get(f"{issuer}/.well-known/openid-configuration", timeout=5.0)
+    answer.raise_for_status()
+    document = answer.json()
+    _DISCOVERY[issuer] = (utcnow() + timedelta(minutes=10), document)
+    return document
+
+
+_DISCOVERY: dict[str, tuple[Any, dict[str, Any]]] = {}
+
+
+_JWKS: dict[str, tuple[Any, list[dict[str, Any]]]] = {}
+
+
+def _jwks(document: dict[str, Any]) -> list[dict[str, Any]]:
+    """The provider's signing keys, cached for ten minutes."""
+
+    uri = document["jwks_uri"]
+    cached = _JWKS.get(uri)
+    if cached is not None and cached[0] > utcnow():
+        return cached[1]
+    answer = _client_module().get(uri, timeout=5.0)
+    answer.raise_for_status()
+    keys = answer.json().get("keys") or []
+    _JWKS[uri] = (utcnow() + timedelta(minutes=10), keys)
+    return keys
+
+
+def _signing_key(document: dict[str, Any], token: str) -> Any:
+    """The key that signed this token, by its kid."""
+
+    header = jwt.get_unverified_header(token)
+    keys = _jwks(document)
+    kid = header.get("kid")
+    for jwk in keys:
+        if kid and jwk.get("kid") != kid:
+            continue
+        return jwt.PyJWK(jwk, algorithm=header.get("alg") or "RS256").key
+    raise ValueError("no signing key matches")
+
+
+def _redirect_uri(request: Request) -> str:
+    host = request.headers.get("host") or request.url.netloc
+    scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
+    return f"{scheme}://{host}/api/oidc/callback"
+
+
+def _back(base: str, code: str) -> RedirectResponse:
+    return RedirectResponse(f"{base}/?oidc-error={code}", status_code=303)
+
+
+@router.get("/oidc/start")
+def start(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> RedirectResponse:
+    """Send the browser to the provider."""
+
+    settings = get_settings()
+    if not configured():
+        return RedirectResponse("/?oidc-error=off", status_code=303)
+    try:
+        document = _discovery()
+    except Exception:  # noqa: BLE001 - a provider that does not answer is not a crash
+        return RedirectResponse("/?oidc-error=provider", status_code=303)
+
+    state = secrets.token_urlsafe(32)
+    nonce = secrets.token_urlsafe(32)
+    verifier = secrets.token_urlsafe(64)[:64]
+    challenge = _b64(hashlib.sha256(verifier.encode("ascii")).digest())
+    db.add(
+        OpenGymOidcState(
+            state=state,
+            nonce=nonce,
+            verifier=verifier,
+            expires_at=utcnow() + timedelta(minutes=STATE_MINUTES),
+        )
+    )
+    db.commit()
+
+    params = {
+        "response_type": "code",
+        "client_id": settings.oidc_client_id,
+        "redirect_uri": _redirect_uri(request),
+        "scope": settings.oidc_scopes,
+        "state": state,
+        "nonce": nonce,
+        "code_challenge": challenge,
+        "code_challenge_method": "S256",
+    }
+    return RedirectResponse(f"{document['authorization_endpoint']}?{urlencode(params)}", status_code=303)
+
+
+def _take_state(db: DbSession, state: str | None) -> OpenGymOidcState | None:
+    if not state:
+        return None
+    row = db.get(OpenGymOidcState, state)
+    if row is None:
+        return None
+    db.delete(row)
+    db.commit()
+    if row.expires_at < utcnow():
+        return None
+    return row
+
+
+def _unique_name(db: DbSession, wanted: str) -> str:
+    base = (wanted or "member").strip()[:40] or "member"
+    candidate = base
+    suffix = 1
+    while db.scalar(select(User).where(User.username == candidate)) is not None:
+        suffix += 1
+        candidate = f"{base}{suffix}"
+    return candidate
+
+
+@router.get("/oidc/callback")
+def callback(
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+) -> RedirectResponse:
+    """Take the provider's answer and sign the profile in."""
+
+    settings = get_settings()
+    if not configured():
+        return RedirectResponse("/?oidc-error=off", status_code=303)
+    if error or not code:
+        return RedirectResponse(f"/?oidc-error={error or 'provider'}", status_code=303)
+
+    row = _take_state(db, state)
+    if row is None:
+        return RedirectResponse("/?oidc-error=state", status_code=303)
+
+    httpx = _client_module()
+
+    try:
+        document = _discovery()
+        form = {
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": _redirect_uri(request),
+            "client_id": settings.oidc_client_id,
+            "code_verifier": row.verifier,
+        }
+        headers = {"Accept": "application/json"}
+        if settings.oidc_client_secret:
+            form["client_secret"] = settings.oidc_client_secret
+        token_answer = httpx.post(document["token_endpoint"], data=form, headers=headers, timeout=10.0)
+        token_answer.raise_for_status()
+        tokens = token_answer.json()
+    except Exception:  # noqa: BLE001
+        return RedirectResponse("/?oidc-error=token", status_code=303)
+
+    id_token = tokens.get("id_token")
+    if not id_token:
+        return RedirectResponse("/?oidc-error=token", status_code=303)
+    try:
+        claims = jwt.decode(
+            id_token,
+            _signing_key(document, id_token),
+            algorithms=document.get("id_token_signing_alg_values_supported", ["RS256"]),
+            audience=settings.oidc_client_id,
+            issuer=document.get("issuer", settings.oidc_issuer),
+            options={"require": ["exp", "iat", "sub"]},
+        )
+    except Exception:  # noqa: BLE001 - a bad token is a refused sign-in, not a 500
+        return RedirectResponse("/?oidc-error=verify", status_code=303)
+    if claims.get("nonce") and claims["nonce"] != row.nonce:
+        return RedirectResponse("/?oidc-error=nonce", status_code=303)
+
+    issuer = str(claims.get("iss") or settings.oidc_issuer)
+    subject = str(claims["sub"])
+    email = str(claims.get("email") or "") or None
+    email_verified = bool(claims.get("email_verified"))
+
+    link = db.scalar(
+        select(OpenGymOidcLink).where(
+            OpenGymOidcLink.issuer == issuer, OpenGymOidcLink.subject == subject
+        )
+    )
+    user: User | None = db.get(User, link.user_id) if link else None
+    if user is None and email and email_verified:
+        user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        first = db.scalar(select(User).limit(1)) is None
+        user = User(
+            username=_unique_name(db, claims.get("preferred_username") or (email or "").split("@")[0]),
+            hashed_password="",  # the provider is the way in; a password can be set later
+            email=email if email_verified else None,
+            is_admin=first,
+            is_owner=first,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    if not user.is_active or user.deleted_at is not None:
+        return RedirectResponse("/?oidc-error=disabled", status_code=303)
+
+    if link is None:
+        db.add(
+            OpenGymOidcLink(
+                user_id=user.id, issuer=issuer, subject=subject, email=email
+            )
+        )
+        db.commit()
+    user.last_login_at = utcnow()
+    db.add(user)
+    db.commit()
+
+    from app.modules.opengym_compat.account import audit
+
+    audit(db, "auth.oidc.signin", actor=user, msg=issuer)
+    db.commit()
+
+    redirect = RedirectResponse("/?oidc=ok", status_code=303)
+    _sign_in(db, user, redirect)
+    return redirect
+
+
+@router.get("/admin/oidc")
+def admin_state(
+    request: Request, response: Response, db: Annotated[DbSession, Depends(get_db)]
+) -> dict[str, Any]:
+    """What openGym's admin panel shows: what the server was told, and what it found."""
+
+    user = _current(request, db)
+    if user is None:
+        response.status_code = 401
+        return {"error": "not signed in"}
+    if not user.is_admin:
+        response.status_code = 403
+        return {"error": "admin only"}
+    settings = get_settings()
+    state: dict[str, Any] = {
+        "issuer": settings.oidc_issuer or None,
+        "clientId": settings.oidc_client_id or None,
+        "confidential": bool(settings.oidc_client_secret),
+        "redirectUri": _redirect_uri(request),
+        "scopes": settings.oidc_scopes.split(),
+        "groupsClaim": settings.oidc_groups_claim,
+        "allowedGroups": [g for g in (settings.oidc_allowed_groups or "").split(",") if g],
+        "roleRules": 0,
+        "only": settings.oidc_only,
+        "linkByEmail": True,
+        "logout": False,
+        "logoutAsked": False,
+        "label": settings.oidc_label or "SSO",
+        "keys": 0,
+        "algs": [],
+        "linked": db.scalar(
+            select(__import__("sqlalchemy").func.count()).select_from(OpenGymOidcLink)
+        )
+        or 0,
+        "reachable": False,
+        "lastOk": None,
+        "lastError": None,
+        "lastErrorAt": None,
+        "plainHttp": bool(settings.oidc_issuer and settings.oidc_issuer.startswith("http://")),
+    }
+    if not configured():
+        return state
+    try:
+        document = _discovery()
+        keys = _jwks(document)
+        state["reachable"] = True
+        state["keys"] = len(keys)
+        state["algs"] = document.get("id_token_signing_alg_values_supported", [])
+    except Exception as problem:  # noqa: BLE001
+        state["lastError"] = str(problem)[:200]
+        state["lastErrorAt"] = utcnow().isoformat()
+    return state
+
+
+@router.post("/admin/oidc/check")
+def admin_check(
+    request: Request, response: Response, db: Annotated[DbSession, Depends(get_db)]
+) -> dict[str, Any]:
+    """Ask the provider again, now."""
+
+    _DISCOVERY.clear()
+    _JWKS.clear()
+    return admin_state(request, response, db)
