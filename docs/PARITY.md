@@ -118,3 +118,4 @@ openGym does not have, built from openGym's components, tokens and layout rules.
    timeline, which is the first genuinely new design decision in the merge.
 5. A device run: nothing in the phone half is proven until it has run on his
    phone.
+| Sharing with a trainer | openGym member + trainer flow | not started, planned in phases in `docs/SHARING.md`; the `trainers` flag stays off until phase 3 |

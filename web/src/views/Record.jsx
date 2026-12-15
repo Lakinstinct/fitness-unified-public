@@ -19,6 +19,7 @@ import { t } from '../lib/i18n.js'
 import { Button, Row, Segmented } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
+import TrackMap from '../components/TrackMap.jsx'
 import { apiFetch } from '../lib/mobile-session.js'
 import {
   buildGpx,
@@ -50,6 +51,9 @@ export default function Record() {
   const [sent, setSent] = useState(null)
   const [hr, setHr] = useState(null)
   const [strap, setStrap] = useState(null)
+  // What has been recorded so far, drawn as it arrives: the same points the spool
+  // file holds, drained every few seconds while the service records.
+  const [live, setLive] = useState([])
   const points = useRef([])
   const startedAt = useRef(null)
   const poll = useRef(null)
@@ -101,6 +105,7 @@ export default function Record() {
       } catch {
         /* the service will answer again on the next tick */
       }
+      await drain()
     }, 1000)
     return () => clearInterval(poll.current)
   }, [state?.recording])
@@ -110,7 +115,10 @@ export default function Record() {
     if (!plugin) return
     try {
       const { points: fresh } = await plugin.takePoints()
-      if (fresh?.length) points.current = points.current.concat(fresh)
+      if (fresh?.length) {
+        points.current = points.current.concat(fresh)
+        setLive(points.current.slice())
+      }
     } catch {
       /* nothing to drain */
     }
@@ -128,6 +136,7 @@ export default function Record() {
         await plugin.requestPermission()
       }
       points.current = []
+      setLive([])
       const now = await plugin.start({ type: sport })
       startedAt.current = now?.startedAt || Date.now()
       setState(now)
@@ -316,6 +325,7 @@ export default function Record() {
 
           {state?.recording && (
             <>
+              <TrackMap points={live} height={200} follow />
               <div className="list" style={{ marginBottom: 16 }}>
                 <Row icon="clock" title={t('Time')} value={clockText(state.durationMs)} />
                 <Row icon="mapPin" title={t('Distance')} value={distanceText(state.distanceM)} />

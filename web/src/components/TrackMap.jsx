@@ -47,34 +47,59 @@ const usable = ([lat, lon]) =>
   Math.abs(lon) <= 180 &&
   !(lat === 0 && lon === 0)
 
-export default function TrackMap({ points, height = 220 }) {
+export default function TrackMap({ points, height = 220, follow = false }) {
   const host = useRef(null)
+  const drawn = useRef(null)
 
+  // The map is made once. A track that grows (a recording in progress) updates the
+  // line in place, so the view does not jump back to the start every few seconds.
   useEffect(() => {
-    if (!points || points.length < 2 || !host.current) return undefined
     let gone = false
-    let map = null
     Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]).then(([mod]) => {
       const L = mod.default || mod
-      if (gone || !host.current) return
-      map = L.map(host.current, { zoomControl: false, attributionControl: true, dragging: true, scrollWheelZoom: false })
+      if (gone || !host.current || drawn.current) return
+      const map = L.map(host.current, { zoomControl: false, attributionControl: true, dragging: true, scrollWheelZoom: false })
       map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>')
       if (!offlineBuild()) {
         L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, attribution: TILES.attribution, className: 'gym-tiles' }).addTo(map)
       }
-      const line = L.polyline(points, { weight: 4, color: '#39d353', opacity: 0.95 }).addTo(map)
-      L.circleMarker(points[0], { radius: 5, color: '#39d353', fillOpacity: 1 }).addTo(map)
-      L.circleMarker(points[points.length - 1], { radius: 5, color: '#ffffff', fillOpacity: 1 }).addTo(map)
-      map.fitBounds(line.getBounds(), { padding: [16, 16] })
+      const line = L.polyline([], { weight: 4, color: '#39d353', opacity: 0.95 }).addTo(map)
+      const start = L.circleMarker([0, 0], { radius: 5, color: '#39d353', fillOpacity: 1 })
+      const end = L.circleMarker([0, 0], { radius: 5, color: '#ffffff', fillOpacity: 1 })
+      drawn.current = { L, map, line, start, end, placed: false }
       // Leaflet measures its container when it is created; a card that was laid out
       // a frame later would otherwise draw half a map.
       setTimeout(() => map && map.invalidateSize(), 60)
+      draw()
     })
     return () => {
       gone = true
-      if (map) map.remove()
+      if (drawn.current) {
+        drawn.current.map.remove()
+        drawn.current = null
+      }
     }
-  }, [points])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const draw = () => {
+    const state = drawn.current
+    if (!state || !points || points.length < 2) return
+    const { L, map, line, start, end } = state
+    line.setLatLngs(points)
+    start.setLatLng(points[0]).addTo(map)
+    end.setLatLng(points[points.length - 1]).addTo(map)
+    if (!state.placed || !follow) {
+      map.fitBounds(line.getBounds(), { padding: [16, 16] })
+      state.placed = true
+    } else {
+      // Following a recording: keep the newest point in view without re-fitting,
+      // which would zoom in on every fix.
+      map.panTo(points[points.length - 1], { animate: true })
+    }
+  }
+
+  useEffect(draw, [points])
 
   if (!points || points.length < 2) return null
 
