@@ -93,3 +93,16 @@ cheaply, the reversal is named.
 21. **Camera comes after parity, and it is small.** Not in the parity build (#21). When it comes, the
     preview is `getUserMedia`, which openGym's own progress-photo camera already proves inside this
     WebView, and capture is one `drawImage` of the video element into the card canvas.
+
+## Recording pipeline (FitoTrack as the reference, 16 Dec 2026)
+
+22. **The recorder becomes a pipeline of components, and auto-pause and announcements live in it, not
+    in the SPA.** He sent FitoTrack to check; it is a native Compose app so its screens and Kotlin do
+    not drop into a WebView shell, but its recorder is the right shape: one stream with nineteen
+    small components subscribed to it, each owning one concern. Our `ActivityRecorder` does three
+    things in one class, which stops working at the fourth. The correction that matters: the parity
+    checklist called auto-pause and the spoken countdown "the SPA's", and they cannot be, because
+    Android freezes the WebView with the screen off, so its timers and position callbacks stop. That
+    is the same reason decision 17 makes recording native. openGym already carries the speech half
+    (`SpeechCue`), so announcements are a trigger plus that existing voice. Barometric elevation is an
+    improvement rather than parity and is parked if the phone has no barometer. See #24.

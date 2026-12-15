@@ -1,26 +1,29 @@
-# Android patch v2.2 - share-card scope corrected, video story recorded as parity
+# Android patch v2.3 - recorder pipeline, and auto-pause/announcements corrected to native
 
-Docs only. No code, no build change, no new APK.
+Docs only. No code, no build change, no new APK. This includes the v2.2 doc state, so publishing v2.3
+alone is enough if v2.2 was missed.
 
 ## What changed
 
-- `docs/mobile/decisions.md`: three new decisions (19-21). The video story is part of FitShare parity
-  and is sequenced second only because it needs a native plugin; no OCR because our app holds the
-  workout's own numbers; the camera comes after parity.
-- `docs/mobile/parity-mobile.md`: new section J, the share card. J1 image card, J2 video story (parity,
-  second), J3 camera (after parity, not part of it).
+- `docs/mobile/decisions.md`: decision 22, the recorder becomes a pipeline of components, with
+  auto-pause and voice announcements in the native recorder rather than the SPA. Also carries
+  decisions 19-21 from v2.2 (video story is parity; no OCR; camera after parity).
+- `docs/mobile/parity-mobile.md`: E1 corrected, and the new section J for the share card.
 
 ## Why
 
-His order was FitShare parity first, exactly what FitShare has. An earlier version of the Android
-issues treated the video story as something optional to consider later. It is not: FitShare exports a
-1080x1920 MP4 story and so must we. The issues are corrected (#18 comment, #19 comment) and the video
-story now has its own issue, #22, which carries the plugin design.
+He asked us to check FitoTrack (codeberg.org/jannis/FitoTrack, GPL-3.0). It is a native Compose app,
+so its screens and Kotlin do not port into our WebView shell, but its recording service is worth
+learning from: one position stream with nineteen small components subscribed to it, one concern each.
+Our `ActivityRecorder` does three things in one class, which stops working at the fourth.
 
-Reading FitShare's exporter also made the work smaller than we had estimated. The video story is not
-an animated card: the background is a picked clip and the card is a static transparent overlay
-composited over it, which FitShare does with AndroidX Media3 Transformer in a single call. So the
-native half is one Capacitor plugin and a Gradle dependency (Apache-2.0), not a hand-written encoder.
+The correction it forced is the useful part. The checklist said auto-pause and the spoken countdown
+were the SPA's job. They cannot be: with the screen off Android freezes the WebView, so its timers and
+position callbacks stop, which is the same reason recording itself is native. Both move into the
+recorder; openGym already carries the speech half in `SpeechCue`.
+
+Issue #24 carries the detail and the order: auto-pause, then announcements, then barometric elevation
+(an improvement, parked if there is no barometer), then steps only if Health Connect proves patchy.
 
 ## Files
 
