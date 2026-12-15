@@ -13,3 +13,8 @@ pyjwt>=2.8
 python-multipart>=0.0.9
 fitdecode>=0.11.0
 gpxpy>=1.6
+
+# Garmin Connect, read with the community client (MIT). Garmin's official API needs
+# partner approval, which is an account this project cannot hold; this signs in to
+# the user's own account instead, MFA included, exactly as Endurain does.
+garminconnect>=0.2.19

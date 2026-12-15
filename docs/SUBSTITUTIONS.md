@@ -1,0 +1,42 @@
+# Substitutions: what was blocked, what replaced it, what it does not cover
+
+His instruction (16 Dec 2026): where a paid account, a licence or hardware blocks
+an item, do not park it as out of scope. Find an open or free replacement, use
+it, record its licence and attribution, and write down what the replacement does
+not cover, so nobody later assumes full parity where there is a substitute.
+
+Each entry: what was blocked, what is used instead, its licence, why it is the
+best available, and the gap that remains.
+
+## Exercise pictures
+
+- **Blocked:** openGym's stills and animations are © Gym visual, licensed for use
+  inside openGym only. Reusing them needs a licence from gymvisual.com.
+- **Used instead:** Everkinetic drawings, <https://github.com/everkinetic/data>,
+  **CC BY-SA 4.0**. 140 catalogue exercises staged at 480 px by
+  `scripts/catalogue/stage-open-media.mjs`.
+- **Why:** the only openly licensed illustration set with a real exercise
+  vocabulary and a live source. Gym visual's own sets need a paid licence;
+  free-exercise-db's images are not clearly licensed; wger's are the same
+  Everkinetic drawings one step removed; Everkinetic's image host is gone but its
+  repository still carries the files.
+- **Gap:** 140 of 5,632 exercises, line art rather than photographs, no
+  animations. His own phone keeps the full 180 px set through the build-time fetch
+  openGym's notice allows a non-commercial fork.
+- Full reasoning: `docs/media/README.md`.
+
+## Garmin
+
+- **Blocked:** Garmin's official Health API needs partner approval, which is an
+  account this project cannot create.
+- **Used instead:** the user's own Garmin Connect account through
+  `garminconnect` (**MIT**), the same client Endurain uses, MFA included. No
+  developer programme, no fee.
+- **Why:** it reads the real account, so a watch and a bike computer both arrive
+  with the data they actually recorded, and the FIT files go through the same
+  importer as a manual upload.
+- **Gap:** it is an unofficial client against Garmin's private endpoints, so a
+  change on Garmin's side can break it; a sign-in needs the password for the run
+  (never stored, session tokens cached instead); and it runs as a command today
+  (`python -m app.scripts.garmin_import`), not on a schedule and not from a
+  settings screen.
