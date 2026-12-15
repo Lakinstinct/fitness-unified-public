@@ -5,154 +5,111 @@ Every feature area of both upstreams, with the status in this repository.
 `partial` means something real works and something a user would notice does not.
 `not started` means nothing works yet, whatever the schema suggests.
 
-Last updated: 2026-12-15, after milestone `web/v0.1-foundation`.
+Last updated: 2026-12-16, after the account/admin routes, the cardio recorder, the
+phone's server sign-in, the open picture set and Garmin.
 
-## openGym — planning
+## How the merge is built, in one paragraph
 
-| Feature | Status | Note |
+`web/` is openGym's own React front end, vendored unmodified. It talks to `/api`,
+which this backend serves as a compatibility layer: openGym keeps a profile's whole
+plan and history in one document, so `/api/data` stores that document in
+PostgreSQL and its screens run exactly as they do against openGym's own server.
+Everything the merge adds lives on `/api/v1`, the relational API (activities,
+imports, sync, health). That is why most openGym features are "done" without a
+line of new UI: they are openGym's screens, running.
+
+## openGym — the app itself
+
+| Area | Status | Note |
 | --- | --- | --- |
-| Exercise library (5,600+ exercises, search) | done | 5,632 seeded from openGym's catalogue files; search, body-part and equipment filters |
-| Browse by muscle / body map | not started | Data is there (`body_part`, `target`, `secondary_muscles`); the body map is UI |
-| Animated exercise demos | not started, by licence | openGym's media is licensed to openGym alone; not redistributable here |
-| Starter plans (PPL, Upper/Lower, Full Body, 5×5) | not started | The routine model supports them; no seed presets yet |
-| Routine per weekday | done | `routine_days.weekday` |
-| Rotation schedule (A, B, C, A…) | done | `routines.schedule = "rotation"`, resolved in `/training/today` |
-| Move a session to another day | not started | |
-| Week starts Monday or Sunday | partial | Stored on the user (`week_start`); the UI reads it, the resolver uses ISO weekdays |
-| Supersets | partial | `superset_group` is stored; the workout screen does not pair them yet |
-| Warm-up, drop and rest-pause sets | done | `workout_sets.set_type` |
-| Timed exercises (planks, carries) | partial | `duration_seconds` is stored and logged; no timer UI |
-| Rest time per exercise | partial | Stored on the routine slot; no rest timer in the app |
-| Planned deloads | not started | |
-| Your own exercises | done | `POST /exercises`, `is_custom` |
-| Your own exercise media | not started | |
+| Every openGym screen (home, plan, workout, rest timer, stats, history, exercises, library, measurements, settings, modules, backup, import, i18n, widgets hooks) | done | openGym's own files, unmodified, running against `/api`. Proven in a browser; not yet on a device |
+| The profile document, revisions, `PUT /api/data`, `/api/data/rev` | done | `opengym_states`, one row per profile, revision bumped on write |
+| Sign in with a password, sign up, sign out, `/api/me`, `/api/config` | done | `fu_session` cookie, Argon2id |
+| Settings → password (set, change, sign out everywhere else) | done | Current password proves the change; removal refused because no passkey exists to replace it |
+| Settings → e-mail address | done | Set, proven, cleared; signs in by address |
+| Settings → API tokens | done | openGym's scoped tokens on `api_keys`, secret shown once, expiry honoured |
+| Admin dashboard: users, counts, last sync | done | One row per profile, read from the stored document |
+| Admin: disable, delete, role, owner transfer, recovery and reset codes | done | openGym's guards: an admin cannot be disabled, the owner cannot be deleted, only the owner appoints admins |
+| Admin: invite-only signup | done | `FU_INVITE_ONLY`; the first account bootstraps the instance |
+| Admin: activity log, clear | done | `opengym_audit`, paged by id |
+| Passkeys (WebAuthn) | not started | Needs the `webauthn` package; the sign-in screen's passkey button is dead until then. Substitute decided: implement it natively, not a replacement service |
+| Coach (LLM chat, plans, reviews) | not started | Substitute decided: a local model through Ollama (MIT), so no paid API. The screens exist and call `/api/coach/*`, which 404s today |
+| Push notifications | not started | Substitute decided: Web Push with locally generated VAPID keys, no Firebase project |
+| OIDC / SSO | not started | Substitute decided: a generic OIDC client, tested against a self-hosted Authentik, so no hosted provider account |
+| Sharing, trainer, community, inbox | not started | Endurain-side social features on `/api/sharing*`, `/api/trainer`, `/api/shared/`. openGym's screens exist and 404 today |
+| Calendar feed (.ics) | not started | openGym's `CalendarFeed` component and `/api/calendar` |
+| Custom exercise media upload | not started | `/api/media/*`; openGym's own media store, not Gym visual's |
+| Admin: gyms, staff, OIDC providers | not started | Server-side multi-gym administration |
+| Barcode/QR, NFC, watch, widgets | Android agent's half | Native plugins ported; SPA wiring where a screen needs it |
 
-## openGym — training
+## openGym — exercise media
 
-| Feature | Status | Note |
+| Item | Status | Note |
 | --- | --- | --- |
-| Start today's session from the plan | done | `POST /training/sessions` with `routine_day_id` |
-| Log sets with weight and reps | done | The core write path, tested |
-| Weight pre-filled from last time | not started | |
-| Rest timer | not started | |
-| PR detection | not started | |
-| RIR / RPE effort column | partial | Stored and accepted on every set; the UI does not colour it |
-| Plate math per gym | not started | |
-| Bodyweight exercises (0 kg, dip belt) | done | `is_bodyweight`, `added_weight_kg`; tested with a 0 kg set |
-| Per-side reps | not started | |
-| Swipe to delete or copy a set | not started | Deletion exists through the API; the gesture does not |
-| Backup exercise swap | not started | |
-| Live session volume | done | Shown while logging; computed on finish |
-| Session notes, feeling, RPE | partial | Stored; feeling and RPE are on the API, not the screen |
-| Edit a saved workout afterwards | partial | Sets can be patched and deleted; the screen has no editor |
-
-## openGym — progress
-
-| Feature | Status | Note |
-| --- | --- | --- |
-| Progression rules (linear, Greyskull, double progression) | not started | |
-| Estimated 1RM and its curve | not started | |
-| Structural balance ratios | not started | |
-| Muscle map (volume, recovery, neglect) | not started | |
-| Body-weight chart against a goal | not started | `users.body_weight_kg` exists |
-| Lifts as a percentage of body weight | not started | |
-| Running total of everything lifted | partial | Per session only |
-
-## openGym — accounts, data, phone
-
-| Feature | Status | Note |
-| --- | --- | --- |
-| Passkeys | not started | |
-| Password sign-in | done | Argon2id |
-| Two devices merging field by field | partial | `ETag`/`If-Match` gives detection and a 412, not an automatic merge |
-| Import from FitNotes, Strong, Hevy, Anneal | not started | |
-| Export (CSV, JSON, PDF) | not started | |
-| Share a plan as a file | not started | |
-| Admin dashboard, invite-only signup | not started | First account is admin; nothing else |
-| 27 languages, RTL | not started | |
-| iOS / Android apps | in progress, other agent | Capacitor shell in `android/` |
-| Apple Watch app, widgets, Live Activity | not started | |
-| Gym reminder by location | not started | |
-| AI coach | not started | |
-| MCP server | not started | |
-| Integrations (Apple Health, Health Connect) | not started | |
-| Modules on/off | not started | |
-| Webhooks | not started | |
+| Catalogue text (names, body part, equipment, target, muscles, instructions) | done | 5,632 exercises seeded; openGym's text is AGPL, so it travels |
+| An openly licensed picture set | done | Everkinetic, CC BY-SA 4.0: 140 catalogue exercises staged at 480 px, `scripts/catalogue/stage-open-media.mjs`, attribution in `NOTICE.md` |
+| openGym's own 180 px stills and animations | done, not committed | Fetched at build time under openGym's non-commercial-fork allowance; never in the repository |
+| Full illustration of the catalogue | partial, by licence | 140 of 5,632 from the open set; the rest shows an empty frame unless the fetched set is present. Written down in `docs/media/README.md` |
 
 ## Endurain — activities
 
 | Feature | Status | Note |
 | --- | --- | --- |
-| FIT import with sets | done | Field mapping matches Endurain's parser; 9 active sets round-tripped with weights, reps and a 0 kg set |
-| GPX import | done | Distance, elevation, lat/lng and heart-rate streams |
-| TCX import | done | Laps, trackpoints, heart rate |
+| FIT import with sets | done | Weights, reps, a 0 kg set, all round-tripped |
+| GPX and TCX import | done | Distance, elevation, lat/lng, heart-rate streams, laps |
 | Multipart upload, `202`, `content-location`, `retry-after` | done | |
-| `Idempotency-Key` as an RFC 9651 quoted string | done | A bare value is refused with `400`, as Endurain does |
+| `Idempotency-Key` as an RFC 9651 quoted string | done | A bare value is refused with `400` |
 | Duplicate file is a no-op | done | Content hash per user |
-| Laps | done | Stored and shown |
-| Streams | partial | Stored, listed, readable per series; no chart and no map |
-| Workout steps | partial | Stored; not shown |
-| Activity edit (name, description, visibility, notes) | done | |
-| Activity delete | done | Soft delete, so a client can sync it |
-| Computed metrics (pace, normalized power, training load) | partial | Distance, speeds, HR, power and calories only |
-| Static map thumbnails | not started | |
-| Activity media (photos) | not started | |
-| Activity import queue with retries | partial | Durable job rows and background execution; no worker, no retry backoff |
-| Strava sync | not started | |
-| Garmin Connect sync | not started | |
+| Activity list and detail with sets, laps, streams and a heart-rate chart | done | `views/Activities.jsx`, openGym's Row/Button/Chart, reached from History |
+| Recording a run on the phone | partial | Native recorder in place; the SPA half is done (`lib/cardio.js`, `views/Record.jsx`): start/pause/resume/finish, GPX 1.1 with heart rate, the upload queue with retry, and recovery from the spool file. Not run on a phone yet |
+| Heart-rate strap | partial | Standard profile through the native plugin; the screen scans, connects and shows bpm. Not run on a phone yet |
+| Live map while recording | not started | openGym bundles Leaflet; the recorder screen has no map yet |
+| Activity metrics beyond distance, speed, HR, power, calories | not started | No pace, normalized power or training load |
+| Static map thumbnails, activity photos | not started | |
+| Garmin Connect sync | partial | `garminconnect` (MIT) through the user's own account, MFA included; `python -m app.scripts.garmin_import`. A command today, not a schedule and not a settings screen. Not run against a real account |
+| Strava sync | not started | Substitute decided: import Strava's own bulk export (free, no API app), which the FIT/GPX/TCX importer already reads |
+| Gear, goals, followers, notifications, health metrics | not started | Endurain-side models and screens |
 
-## Endurain — accounts, social, health
+## Endurain — accounts
 
 | Feature | Status | Note |
 | --- | --- | --- |
 | Password sign-in with `next_step` | done | `tokens` and `exchange`; `mfa` and `password_change` are not implemented |
 | PKCE mobile sign-in and exchange | done | Tested, including a wrong verifier |
 | Refresh rotation and reuse detection | done | A replayed token ends the session |
-| `X-Device-Id` | done | Accepted, minted when absent, stored per account |
-| Origin check on the cookie routes | done | Foreign origin is `403` |
+| `X-Device-Id`, origin check on cookie routes | done | |
+| The phone's sign-in screen | done | `views/Connect.jsx` at `/server`: address, connect check, PKCE, tokens in secure storage. Proven in a browser only as its honest fallback; not run on a phone |
+| `GET /public/server-settings` | done | Public, database-free, so a phone can tell a server of ours from anything else |
 | MFA (TOTP, backup codes) | not started | |
-| SSO / OIDC | not started | |
-| API keys with scopes | partial | Keys are minted and work; scopes are recorded but not enforced per route |
-| Server settings | not started | |
-| User management, sign-up tokens | not started | |
-| Followers, visibility, sharing | partial | `visibility` is stored per activity; nothing reads it |
-| Gear and gear components | not started | |
-| Health metrics, sleep scoring | not started | |
-| Goals | not started | |
-| Notifications | not started | |
-| WebSocket updates | not started | |
+| SSO / OIDC | not started | Same substitute as openGym's |
+| API key scopes enforced per route | partial | Keys work; scopes are recorded, not enforced |
+| Health data screens | partial | `views/Health.jsx` presents what openGym's own reader keeps, with the contract's three states. Health Connect itself is the Android agent's plugin; not run on a phone |
 | Backup / restore of the whole instance | not started | |
-| Import of Endurain's own export | not started | |
 
 ## Screens: openGym's own, or assembled from openGym's parts
 
-The rule is that a screen openGym has is openGym's screen. This table says, per
-screen, which it is. "openGym" means the file is openGym's own and unmodified.
-"Assembled" means a screen for a feature openGym does not have, built from
-openGym's components, tokens and layout rules.
+The rule is that a screen openGym has is openGym's screen. "openGym" means the
+file is openGym's own and unmodified. "Assembled" means a screen for a feature
+openGym does not have, built from openGym's components, tokens and layout rules.
 
 | Screen | Source | Status |
 | --- | --- | --- |
-| Sign in (passkey, password, code from another device) | openGym, `views/Login.jsx` | running |
-| Home (today, week strip, streak, check-in, body weight) | openGym, `views/Home.jsx` | running |
-| Plan and routine editing | openGym, `views/Plan.jsx`, `RoutineEdit.jsx` | running |
-| Workout logging and rest timer | openGym, `FocusView.jsx` and its components | running |
-| Stats, history, exercises, library, measurements | openGym, its views | running |
-| Settings, modules, integrations, API tokens | openGym, its views | running |
-| Activity list, activity detail (sets, laps, streams) | assembled | running, `web/src/views/Activities.jsx`, reached from History |
-| Activity import (FIT, GPX, TCX) | assembled | running, from the Activities header |
-| Gear, goals, health and sleep, followers | assembled | not started |
+| Sign in, home, plan, routine editing, workout, rest timer, stats, history, exercises, library, measurements, settings, modules, admin, API tokens | openGym, its own views | running |
+| Activity list and detail | assembled, `views/Activities.jsx` | running |
+| Activity import | assembled, in the Activities header | running |
+| Record a run | assembled, `views/Record.jsx` | running, honest fallback in a browser |
+| Health | assembled, `views/Health.jsx` | running, honest fallback in a browser |
+| Server sign-in | assembled, `views/Connect.jsx` | running, honest fallback in a browser |
+| Gear, goals, followers, community, coach | assembled or openGym's, not built | not started |
 
-The assembled screens currently exist only as API endpoints under `/api/v1`;
-their UI is the next milestone. When they are built, they go into openGym's
-navigation and use its components, so the app keeps one look.
+## What the next milestone should take, in this order
 
-## What the next milestone should take
-
-1. Port openGym's Plan screen and workout screen from its React source into
-   `web/`, so the training side looks and behaves like openGym rather than like
-   a smaller version of it.
-2. Reconcile a logged workout and an imported strength activity into one
+1. Passkeys, so openGym's sign-in screen has no dead button.
+2. The remaining openGym `/api` routes with their substitutes: coach on Ollama,
+   push on VAPID, OIDC against a self-hosted provider, the calendar feed, media
+   uploads, and the sharing/trainer routes as ordinary endpoints.
+3. Endurain's own models and screens: gear, goals, health metrics, followers.
+4. Reconcile a logged workout and an imported strength activity into one
    timeline, which is the first genuinely new design decision in the merge.
-3. Charts and a map for activity streams.
-4. Passkeys and MFA, which are the two auth gaps a real user hits.
+5. A device run: nothing in the phone half is proven until it has run on his
+   phone.
