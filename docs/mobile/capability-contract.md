@@ -138,6 +138,59 @@ granted" as easily as "no data". Read `status().read` to tell them apart.
 | `available`, some granted | what is on, what is off, and a way to change it (`requestPermissions` again) |
 | `permission` error mid-use | the allow prompt, with the reason it is needed |
 
+
+## Cardio recording, exact (`ActivityRecorder`, written for this fork)
+
+Endurain's phone app records runs and rides natively. A WebView cannot: Android freezes it when the
+screen goes off, and positions stop arriving. This plugin is the native half; building the GPX and
+uploading it is the SPA's half.
+
+```
+available()                    -> { gps: boolean, backgroundLocation: boolean }
+check()                        -> { recording, paused, type, points, distanceM, durationMs,
+                                   startedAt, pending, permission }
+requestPermission()            -> resolves, or rejects with code 'permission'
+start({ type })                -> same object as check()
+pause() / resume() / stop()    -> same object as check()
+takePoints()                   -> { points: [ { t, lat, lon, alt?, speed?, acc?, provider?, hr? } ] }
+state()                        -> same object as check(), without draining
+```
+
+- `type` is whatever Endurain names the sport (`run`, `ride`, `walk`, `hike`); it is carried through
+  untouched.
+- `takePoints()` hands over the points not yet drained, oldest first, and forgets them. Points also
+  go to a file in the app's own storage as they arrive, so a killed process does not lose the run.
+- Fixes worse than 50 m accuracy are dropped, and steps under 1.5 m do not add distance, so a
+  stationary phone does not creep. `distanceM` is the track the service measured, not a guess.
+- `durationMs` excludes paused time.
+- A foreground service with a notification runs throughout, typed `location`. It needs the location
+  permission, and on Android 13+ the notification permission for that notification to be visible.
+- Nothing leaves the phone from here. The page turns the points into GPX 1.1 and uploads it.
+- `state()` also carries `spoolFile`, the path of the JSON-lines file every point is appended to as
+  it arrives. If Android kills the process mid-run, the page can read that file and rebuild the
+  track instead of losing it.
+
+## Bluetooth heart rate, exact (`HeartRateSensor`, written for this fork)
+
+The standard Heart Rate profile, so a chest strap or armband that speaks it works with no vendor
+SDK. The reading is also attached to the recording's points as `hr`, so a track carries its heart
+rate without the page joining two streams.
+
+```
+available()                    -> { ble: boolean, enabled: boolean, permission, connected }
+requestPermission()            -> resolves, or rejects with code 'permission'
+scan({ timeoutMs })            -> { devices: [ { id, name } ] }   // only straps that advertise HR
+connect({ id })                -> { id, name, connected }
+status()                       -> { connected, name, bpm }
+disconnect()                   -> resolves
+addListener('heartRate', ...)  -> { bpm, t }
+addListener('connected', ...)  -> { connected, name }
+addListener('disconnected', ...)-> { reason }
+```
+
+Errors: `permission`, `unavailable` (no Bluetooth, or it is off). A strap that advertises no services
+will not appear in `scan`; that is deliberate, so the list is straps and not every device in range.
+
 ## What the SPA must not do
 
 - Do not use passkeys or WebAuthn: the app runs at the WebView's own origin and WebAuthn cannot work there. Mobile sign-in is the server's PKCE flow.

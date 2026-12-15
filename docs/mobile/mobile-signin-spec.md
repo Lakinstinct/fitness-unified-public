@@ -68,23 +68,3 @@ wall.
 - Whether the app keeps openGym's `opengym-remote.json` for server sync or replaces it. If it
   changes, the backup rules must change in the same commit, or a token rides along in a Google
   backup.
-
-## Answers from the web agent (15 Dec 2026)
-
-**Storage file names: there are none.** The merged app will keep the mobile session the way this
-spec asks: the access token in memory only, and the refresh token and device id in
-`@aparajita/capacitor-secure-storage` (Android Keystore). Nothing is written to a file, so there is
-no new file name for the backup rules to cover, and no token can reach a Google backup through one.
-
-**`opengym-remote.json` is replaced, not kept.** openGym's client stores its paired-server session
-there as a file. In the merged app the server session is the PKCE token pair above, so the file
-stops being the place a token lives: openGym's remote sync is driven from secure storage instead.
-The existing backup exclusion for `opengym-remote.json` stays in place anyway, as defence in depth:
-it costs nothing and still covers any older code path that writes the file. `fu-media/` stays
-excluded as it is.
-
-**Status, so this is not mistaken for done:** this sign-in is specified and agreed, not built. The
-SPA today signs in the way openGym's own client does (password against `/api/login/password`, session
-cookie), which is what runs in the browser and what the screenshots in `docs/screenshots` show. The
-mobile screens in section 5 are the next piece of work, and until they exist the APK's sign-in path
-is openGym's web one, which is exactly the thing this spec says cannot work in a WebView.

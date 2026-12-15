@@ -2,7 +2,7 @@
 
 Status of the Android app against both upstream phone apps. Statuses mean what they say:
 `done` is implemented and builds, `partial` is implemented but unverified on a device or missing a
-piece, `not started` is absent. Nothing here has been checked on a real phone yet; the first
+piece, `not started` is absent, `out of scope` is decided against and owed by nobody. Nothing here has been checked on a real phone yet; the first
 device run is the next milestone, and until it happens no item is claimed as working for him.
 
 **Design rule (his instruction, 15 Dec 2026, emphatic):** 100% parity with openGym's design. The
@@ -23,7 +23,7 @@ shell and the native plugins ported from openGym's app module (Android agent). A
 | A3 | Splash, launcher icon, accent theming | openGym | partial | `AccentTheme`, `AppIconPlugin`, `BarIconsPlugin`, icon aliases ported; icon artwork is still openGym's |
 | A4 | Share sheet | openGym | partial | `@capacitor/share` in the shell; SPA wiring not confirmed |
 | A5 | PDF print and export | openGym | partial | `PrintPlugin` ported |
-| A6 | Deep links (routine links, QR/NFC entry) | openGym | not started | openGym's filters claim opengym.ch and the `opengym://` scheme, which are upstream's; needs our own domain and scheme |
+| A6 | Deep links (routine links, QR/NFC entry) | openGym | partial | The app answers its own free `fitnessunified://` scheme through the LinkEntry alias; openGym's opengym.ch and `opengym://` filters were removed because they are upstream's. The SPA has to emit the new scheme for a link to be useful |
 | A7 | Update path for the installed APK | openGym | partial | `InstallPlugin`, `UpdateFile`, `REQUEST_INSTALL_PACKAGES` ported; the SPA's update source still points at openGym's releases |
 | A8 | Notification permission asked at the right moment | Endurain | partial | `@capacitor/local-notifications` in the shell; timing is the SPA's call |
 
@@ -63,22 +63,22 @@ shell and the native plugins ported from openGym's app module (Android agent). A
 | D5 | Barcode/QR scanning | openGym | partial | `GymScanService` ported and `@capacitor-mlkit/barcode-scanning` added to the shell |
 | D6 | Photos and short videos of exercises | openGym | partial | `SaveImagePlugin` ported; media folder rules in the backup config |
 | D7 | Health Connect read and write | openGym | partial | `HealthConnectPlugin`, `HealthRead`, `HealthWrite`, dependency and permission aliases ported; needs a device with Health Connect |
-| D8 | Wear OS: session state to the watch and back | openGym | not started | `wear/` module and `WatchListenerService` not ported |
-| D9 | Garmin watch link | openGym | not started | openGym builds it for Play only (Connect IQ SDK); skipped |
+| D8 | Wear OS: session state to the watch and back | openGym | not started | Reopened on his instruction (16 Dec). Route 2 in wearables-plan.md: port `wear/`, needs a watch to test and a distribution route |
+| D9 | Garmin watch link | openGym | not started | Reopened on his instruction (16 Dec). Route 3 in wearables-plan.md: Garmin Connect through the backend is the honest route, the watch app is openGym's store listing |
 
 ## E. Cardio and recording (Endurain surface)
 
 | # | Item | Source | Status | Evidence / gap |
 |---|---|---|---|---|
-| E1 | Start/pause/resume/stop/discard, countdown, auto-pause, spoken countdown | Endurain | not started | Needs new SPA screens in openGym's design |
-| E2 | Background GPS recording with a foreground service | Endurain | not started | openGym's `RestTimerService` is the pattern |
-| E3 | BLE heart-rate, power and cadence sensors | Endurain | not started | New Capacitor BLE plugin |
+| E1 | Start/pause/resume/stop/discard, countdown, auto-pause, spoken countdown | Endurain | partial | Native start, pause, resume and stop exist in `ActivityRecorder`; the countdown, auto-pause and the screens are the SPA's |
+| E2 | Background GPS recording with a foreground service | Endurain | partial | `ActivityRecorderPlugin` and `RecordingService`: location foreground service, points spooled to disk, distance, paused time. GPX and upload are the SPA's |
+| E3 | BLE heart-rate, power and cadence sensors | Endurain | partial | `HeartRateSensorPlugin` reads the standard Heart Rate profile and stamps each recorded point with `hr`. Power and cadence are not done; they need the Cycling Power and CSC profiles |
 | E4 | Live map with lock/heading and configurable tile server | Endurain | not started | openGym already bundles leaflet |
-| E5 | GPX generation, local history, upload with retry | Endurain | not started | - |
+| E5 | GPX generation, local history, upload with retry | Endurain | not started | The recorder hands over every field a GPX 1.1 track needs; the builder, the local history and the upload queue are the SPA's |
 | E6 | Server metrics read back after upload | Endurain | not started | - |
 | E7 | Health Connect save of workouts with route | Endurain | not started | Write path exists in `HealthWrite`; route write not added |
 | E8 | Metric/imperial units, diagnostics report | Endurain | not started | - |
-| E9 | Wear OS workouts reaching the phone | Endurain | not started | - |
+| E9 | Wear OS workouts reaching the phone | Endurain | not started | Follows D8 |
 
 ## F. Endurain features that arrive through the merged web UI
 
@@ -92,6 +92,18 @@ shell and the native plugins ported from openGym's app module (Android agent). A
 | F6 | API keys with scopes | Endurain web | not started | Web agent |
 | F7 | GPX/TCX/FIT import | Endurain web | not started | Web agent |
 | F8 | openGym's web-only features (catalogue, coach, webhooks, exports) | openGym web | partial | openGym's SPA is in `web/`; unverified against the merged backend |
+
+## H. Wearables (reopened on his instruction, 16 Dec 2026)
+
+He named Wear OS, Garmin, Fitbit and Xiaomi. The routes and their real costs are in
+`wearables-plan.md`; the short version:
+
+| # | Route | Covers | Status | Cost and what it needs from him |
+|---|---|---|---|---|
+| H1 | Health Connect (already ported) | Fitbit, Xiaomi, Samsung, most Android watches | partial | SPA screens plus one verification pass. Needs the vendor app's Health Connect sync on, nothing paid |
+| H2 | Wear OS watch app | Wear OS watches | not started | 2-3 days of porting, and a watch to test on. Distribution is Play (fee, review, licence wall) or adb sideload (free, manual) |
+| H3 | Garmin Connect through the backend | Garmin watches and bike computers | not started | Backend module already exists in Endurain. Needs Garmin developer programme approval, which is his to obtain |
+| H4 | Garmin Connect IQ watch app | Garmin watches, on the wrist | not started | openGym's store listing is theirs; ours would need our own developer account, review, or a sideloaded build with our own key |
 
 ## G. Distribution and compliance
 

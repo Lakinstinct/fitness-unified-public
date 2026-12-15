@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon background colours, one per icon variant the app offers in Settings. -->
+<resources>
+    <color name="ic_launcher_background">#0C0E12</color>
+    <color name="ic_launcher_background_light">#F0F4F8</color>
+    <color name="ic_launcher_background_mono">#E8EAF0</color>
+    <color name="ic_launcher_background_neon">#39FF14</color>
+    <color name="ic_launcher_background_sky">#0A84FF</color>
+    <color name="ic_launcher_background_orange">#FF9F0A</color>
+    <color name="ic_launcher_background_pink">#FF377A</color>
+    <color name="ic_launcher_background_violet">#BF5AF2</color>
+    <color name="ic_launcher_background_halloween">#FF8C00</color>
+    <color name="ic_launcher_background_christmas">#FF5252</color>
+</resources>

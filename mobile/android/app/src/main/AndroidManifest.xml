@@ -29,6 +29,22 @@
                  open the app. The launcher entry is an activity-alias below, not a filter here. -->
         </activity>
 
+        <!-- Links into the app: our own scheme, which costs nothing and needs no domain.
+             openGym's own filters claim opengym.ch and the opengym:// scheme, which belong to
+             upstream, so this fork answers fitnessunified:// instead. The SPA builds these links;
+             an https App Link would additionally need a domain of his own. -->
+        <activity-alias
+            android:name=".LinkEntry"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fitnessunified" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- The home-screen icon (Settings → Look & Home → App icon, AppIconPlugin): the launcher
              entry is one of these aliases of MainActivity, each with its own icon, and exactly one
              is enabled. IconDefault, the original, is the one a new install starts with. Each one
@@ -196,6 +212,14 @@
             </intent-filter>
         </activity-alias>
 
+
+        <!-- A cardio recording: the GPS track is taken by this service while the screen is off, so
+             the WebView being frozen does not end the run. Location type, because that is what it
+             uses; nothing leaves the phone from here. -->
+        <service
+            android:name=".RecordingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -304,6 +328,13 @@
          fork ships as a sideloaded APK, so that is how it updates itself. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- A Bluetooth heart-rate strap during a recording. Scan is never used to derive location. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
     <!-- Workout-day reminder: lets the local-notifications plugin fire at the exact minute
          on Android 12+. Where it isn't granted, scheduling silently falls back to inexact
          alarms — the reminder still arrives, just not to the minute. -->

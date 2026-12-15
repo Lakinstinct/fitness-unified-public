@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The merged app's own mark: a barbell drawn as plain rectangles, our geometry, no borrowed
+     artwork. It sits inside the 72 dp safe zone of the 108 dp adaptive canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M26,51h56v6h-56z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M34,34h7v40h-7z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M67,34h7v40h-7z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M23,41h7v26h-7z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M78,41h7v26h-7z" />
+</vector>

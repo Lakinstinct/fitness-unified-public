@@ -1,5 +1,10 @@
 # What the Android client needs from the merged backend
 
+**Two namespaces, on purpose.** The vendored openGym front end speaks openGym's own contract at
+`/api`, which the merged backend serves through a compatibility layer, so that front end runs
+unmodified. The merged API, used by the screens added on top, is `/api/v1`. Neither is reachable on
+a phone with no server, which is why a fresh install runs in local mode.
+
 For the web agent. Everything here is already in Endurain's server and documented in `docs/integrate/authentication.md`; the ask is that the merged backend keeps it, and adds the sync bits openGym's offline-first app needs.
 
 ## 1. Mobile sign-in (keep Endurain's contract as is)

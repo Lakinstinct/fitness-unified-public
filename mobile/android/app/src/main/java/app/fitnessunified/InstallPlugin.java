@@ -59,6 +59,16 @@ public class InstallPlugin extends Plugin {
             return;
         }
 
+        // The download must be OUR app. openGym's updater would happily install openGym's own
+        // APK over this one, and the merged app is a different package: a wrong update URL would
+        // otherwise put a second, unrelated app on his phone.
+        String theirPackage = packageOf(file);
+        if (!getContext().getPackageName().equals(theirPackage)) {
+            file.delete();
+            call.reject("that update is not this app (" + theirPackage + ")");
+            return;
+        }
+
         Uri uri = FileProvider.getUriForFile(
                 getContext(),
                 getContext().getPackageName() + ".fileprovider",
@@ -71,6 +81,17 @@ public class InstallPlugin extends Plugin {
 
         getContext().startActivity(intent);
         call.resolve();
+    }
+
+    /** The package name inside an APK, or null when it cannot be read. */
+    private String packageOf(File file) {
+        try {
+            android.content.pm.PackageInfo info = getContext().getPackageManager()
+                    .getPackageArchiveInfo(file.getAbsolutePath(), 0);
+            return info == null ? null : info.packageName;
+        } catch (Throwable e) {
+            return null;
+        }
     }
 
     private static String sha256(File file) throws Exception {

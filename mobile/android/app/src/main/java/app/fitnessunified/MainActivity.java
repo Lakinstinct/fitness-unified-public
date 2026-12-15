@@ -27,6 +27,10 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(HealthConnectPlugin.class);
         registerPlugin(ChannelPlugin.class);
+        // Cardio recording: a foreground service keeps the GPS track coming with the screen off.
+        registerPlugin(ActivityRecorderPlugin.class);
+        // Bluetooth heart-rate straps (the standard Heart Rate profile), for a recording.
+        registerPlugin(HeartRateSensorPlugin.class);
         // openGym's sideload flavour: the app updates itself from a downloaded APK, and the
         // animation asset packs answer "unavailable" because a sideloaded build has no Play
         // Asset Delivery behind it.
