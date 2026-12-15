@@ -29,6 +29,7 @@ import {
   flushQueue,
   heartRate,
   listQueue,
+  pauseLabel,
   readSpool,
   recorder,
 } from '../lib/cardio.js'
@@ -137,7 +138,10 @@ export default function Record() {
       }
       points.current = []
       setLive([])
-      const now = await plugin.start({ type: sport })
+      // Auto-pause on by default, five seconds of stillness, the same default as
+      // Endurain's own recorder: the service pauses and resumes itself, and state()
+      // says which of the two paused it.
+      const now = await plugin.start({ type: sport, autoPause: { enabled: true, delaySeconds: 5 } })
       startedAt.current = now?.startedAt || Date.now()
       setState(now)
     } catch (problem) {
@@ -335,13 +339,13 @@ export default function Record() {
                   icon="location"
                   title={t('Positions')}
                   value={String(state.points ?? 0)}
-                  subtitle={state.paused ? t('Paused') : t('Recording')}
+                  subtitle={t(pauseLabel(state))}
                 />
               </div>
               <div style={{ display: 'flex', gap: 12 }}>
                 {state.paused ? (
                   <Button variant="primary" onClick={resume} disabled={busy}>
-                    {t('Resume')}
+                    {state.pausedBy === 'auto' ? t('Resume now') : t('Resume')}
                   </Button>
                 ) : (
                   <Button onClick={pause} disabled={busy}>

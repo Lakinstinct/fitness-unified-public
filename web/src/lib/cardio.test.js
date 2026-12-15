@@ -2,7 +2,7 @@
 // a track that reaches the server must carry the positions, the times and the
 // heart rate the service recorded, and must never invent a point it did not get.
 import { describe, expect, it } from 'vitest'
-import { buildGpx, clockText, distanceText, isoTime } from './cardio.js'
+import { buildGpx, clockText, distanceText, isoTime, pauseLabel } from './cardio.js'
 
 const point = (over = {}) => ({ t: Date.UTC(2026, 11, 15, 6, 30, 0), lat: 12.9716, lon: 77.5946, ...over })
 
@@ -70,5 +70,20 @@ describe('the numbers the screen shows', () => {
 
   it('writes an ISO time in UTC, which is what GPX wants', () => {
     expect(isoTime(Date.UTC(2026, 0, 2, 3, 4, 5))).toBe('2026-01-02T03:04:05Z')
+  })
+})
+
+describe('pauseLabel', () => {
+  it('says the phone paused it, not the user', () => {
+    expect(pauseLabel({ recording: true, paused: true, pausedBy: 'auto' })).toBe('Auto-paused')
+    expect(pauseLabel({ recording: true, paused: true, pausedBy: 'user' })).toBe('Paused')
+    // A pause with no reason recorded is still the user's as far as the screen knows.
+    expect(pauseLabel({ recording: true, paused: true })).toBe('Paused')
+  })
+
+  it('is quiet when nothing is recording', () => {
+    expect(pauseLabel({ recording: false })).toBe('Idle')
+    expect(pauseLabel(null)).toBe('Idle')
+    expect(pauseLabel({ recording: true, paused: false })).toBe('Recording')
   })
 })

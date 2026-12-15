@@ -1,0 +1,370 @@
+package app.fitnessunified;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.IBinder;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import java.io.File;
+import java.io.FileWriter;
+import java.util.ArrayDeque;
+import java.util.Locale;
+
+/**
+ * Keeps the GPS track of a cardio recording while the app is in the background, and holds it until
+ * the page drains it. The phone is the recorder; nothing here talks to a server.
+ *
+ * Android freezes a WebView as soon as the screen goes off, so positions taken by the page would
+ * stop exactly when a run starts. This service is the fix, the same shape openGym's rest timer
+ * uses: a foreground service with a notification, an explicit type, and no Google Play Services
+ * dependency, so it works on a phone without them.
+ */
+public class RecordingService extends Service implements LocationListener {
+
+    static final String ACTION_START = "app.fitnessunified.recorder.START";
+    static final String ACTION_PAUSE = "app.fitnessunified.recorder.PAUSE";
+    static final String ACTION_RESUME = "app.fitnessunified.recorder.RESUME";
+    static final String ACTION_STOP = "app.fitnessunified.recorder.STOP";
+    static final String ACTION_SET_AUTO_PAUSE = "app.fitnessunified.recorder.SET_AUTO_PAUSE";
+    static final String EXTRA_TYPE = "type";
+    static final String EXTRA_AUTO_PAUSE = "autoPause";
+    static final String EXTRA_AUTO_PAUSE_DELAY = "autoPauseDelaySeconds";
+
+    private static final String CHANNEL = "recording";
+    private static final int NOTIFICATION_ID = 4711;
+    // A fix this poor is not worth the metres it adds to the distance.
+    private static final float MAX_ACCURACY_M = 50f;
+    // The shortest movement counted as distance, so a stationary phone does not creep.
+    private static final float MIN_STEP_M = 1.5f;
+
+    // One recording at a time, and the page reads it from another thread: everything below is
+    // guarded by LOCK.
+    private static final Object LOCK = new Object();
+    private static final ArrayDeque<JSObject> pending = new ArrayDeque<>();
+    private static int pointCount = 0;
+    private static double distanceM = 0;
+    private static long startedAt = 0;
+    private static long pausedAt = 0;
+    private static long pausedTotalMs = 0;
+    private static boolean recording = false;
+    private static boolean paused = false;
+    // True when the pause above was the detector's doing rather than the user's, so the page can
+    // say "Auto-paused" and the detector, not the user, is the one that starts the recording again.
+    private static boolean autoPaused = false;
+    private static boolean autoPauseEnabled = false;
+    private static long autoPauseDelayMs = AutoPauseDetector.DEFAULT_PAUSE_DELAY_MILLIS;
+    private static AutoPauseDetector detector = null;
+    private static String type = "run";
+    private static Location last = null;
+    // The last reading from a paired strap, carried on the points taken after it.
+    private static volatile int currentBpm = 0;
+    private static File spool = null;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        spool = new File(getFilesDir(), "recording-points.jsonl");
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent == null ? null : intent.getAction();
+        if (ACTION_START.equals(action)) {
+            synchronized (LOCK) {
+                if (recording) return START_NOT_STICKY;
+                type = intent.getStringExtra(EXTRA_TYPE) == null ? "run" : intent.getStringExtra(EXTRA_TYPE);
+                autoPauseEnabled = intent.getBooleanExtra(EXTRA_AUTO_PAUSE, autoPauseEnabled);
+                autoPauseDelayMs = delayFrom(intent, autoPauseDelayMs);
+                pending.clear();
+                pointCount = 0;
+                distanceM = 0;
+                pausedTotalMs = 0;
+                paused = false;
+                autoPaused = false;
+                last = null;
+                startedAt = System.currentTimeMillis();
+                detector = new AutoPauseDetector(autoPauseEnabled, autoPauseDelayMs);
+                detector.reset(startedAt);
+                recording = true;
+                try { new FileWriter(spool, false).close(); } catch (Exception ignored) { }
+            }
+            startInForeground();
+            listen();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_PAUSE.equals(action)) {
+            synchronized (LOCK) {
+                if (recording && !paused) {
+                    paused = true;
+                    autoPaused = false;
+                    pausedAt = System.currentTimeMillis();
+                    last = null;
+                    if (detector != null) detector.reset(null);
+                }
+            }
+            notifyState();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_RESUME.equals(action)) {
+            synchronized (LOCK) {
+                if (recording && paused) {
+                    paused = false;
+                    autoPaused = false;
+                    if (pausedAt > 0) pausedTotalMs += System.currentTimeMillis() - pausedAt;
+                    pausedAt = 0;
+                    last = null;
+                    if (detector != null) detector.reset(System.currentTimeMillis());
+                }
+            }
+            notifyState();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_SET_AUTO_PAUSE.equals(action)) {
+            synchronized (LOCK) {
+                autoPauseEnabled = intent.getBooleanExtra(EXTRA_AUTO_PAUSE, autoPauseEnabled);
+                autoPauseDelayMs = delayFrom(intent, autoPauseDelayMs);
+                if (detector == null || detector.isEnabled() != autoPauseEnabled) {
+                    detector = new AutoPauseDetector(autoPauseEnabled, autoPauseDelayMs);
+                    detector.reset(paused ? null : System.currentTimeMillis());
+                }
+                // Turning auto-pause off while it is holding the recording paused gives it back.
+                if (!autoPauseEnabled && paused && autoPaused) {
+                    paused = false;
+                    autoPaused = false;
+                    if (pausedAt > 0) pausedTotalMs += System.currentTimeMillis() - pausedAt;
+                    pausedAt = 0;
+                    last = null;
+                }
+            }
+            notifyState();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_STOP.equals(action)) {
+            stopListening();
+            synchronized (LOCK) {
+                if (recording && paused && pausedAt > 0) pausedTotalMs += System.currentTimeMillis() - pausedAt;
+                paused = false;
+                autoPaused = false;
+                recording = false;
+                pausedAt = 0;
+                last = null;
+                detector = null;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE);
+            else stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        return START_NOT_STICKY;
+    }
+
+    private void startInForeground() {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, getString(R.string.recording_channel_name),
+                    NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription(getString(R.string.recording_channel_desc));
+            nm.createNotificationChannel(ch);
+        }
+        Intent open = new Intent(this, MainActivity.class);
+        PendingIntent pi = PendingIntent.getActivity(this, 0, open,
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+        Notification n = new NotificationCompat.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_dumbbell)
+                .setContentTitle(getString(R.string.recording_notification_title))
+                .setContentText(getString(R.string.recording_notification_text))
+                .setOngoing(true)
+                .setContentIntent(pi)
+                .setOnlyAlertOnce(true)
+                .build();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+        } else {
+            startForeground(NOTIFICATION_ID, n);
+        }
+    }
+
+    private void notifyState() {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        boolean p;
+        boolean auto;
+        synchronized (LOCK) { p = paused; auto = autoPaused; }
+        int title = !p ? R.string.recording_notification_title
+                : (auto ? R.string.recording_notification_auto_paused : R.string.recording_notification_paused);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_dumbbell)
+                .setContentTitle(getString(title))
+                .setContentText(getString(R.string.recording_notification_text))
+                .setOngoing(true)
+                .setOnlyAlertOnce(true);
+        nm.notify(NOTIFICATION_ID, b.build());
+    }
+
+    private void listen() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) return;
+        LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) return;
+        try {
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this);
+            // Network fixes fill the gaps indoors and at the start of a run, at lower accuracy.
+            lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 0f, this);
+        } catch (Exception ignored) {
+            // No provider: the recording still runs, with no points, and the page sees that.
+        }
+    }
+
+    private void stopListening() {
+        LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) return;
+        try { lm.removeUpdates(this); } catch (Exception ignored) { }
+    }
+
+    @Override
+    public void onLocationChanged(Location location) {
+        if (location == null) return;
+        boolean notify = false;
+        synchronized (LOCK) {
+            if (!recording) return;
+            // The detector judges every fix, coarse ones included: it has its own accuracy limit,
+            // and a run of coarse fixes must not be able to fake a stop or a start.
+            if (detector != null && autoPauseEnabled) {
+                AutoPauseDetector.Sample sample = new AutoPauseDetector.Sample(
+                        location.getTime(),
+                        location.getLatitude(),
+                        location.getLongitude(),
+                        location.hasSpeed() ? Double.valueOf(location.getSpeed()) : null,
+                        location.hasAccuracy() ? Double.valueOf(location.getAccuracy()) : null);
+                AutoPauseDetector.Transition transition = paused
+                        ? (autoPaused ? detector.onAutoPausedPoint(sample) : AutoPauseDetector.Transition.NONE)
+                        : detector.onActivePoint(sample);
+                if (transition == AutoPauseDetector.Transition.AUTO_PAUSE) {
+                    paused = true;
+                    autoPaused = true;
+                    // Back-dated to when movement stopped, so the stillness delay is not counted as
+                    // recorded time. Endurain's recorder does the same.
+                    Long stoppedAt = detector.getLastMovementAtMillis();
+                    long now = System.currentTimeMillis();
+                    pausedAt = stoppedAt == null ? now : Math.min(stoppedAt, now);
+                    last = null;
+                    notify = true;
+                } else if (transition == AutoPauseDetector.Transition.AUTO_RESUME) {
+                    paused = false;
+                    autoPaused = false;
+                    long now = System.currentTimeMillis();
+                    if (pausedAt > 0) pausedTotalMs += now - pausedAt;
+                    pausedAt = 0;
+                    // A new track segment: the fix that resumes the recording is kept, without a
+                    // jump in distance.
+                    last = null;
+                    notify = true;
+                }
+            }
+            boolean recordPoint = !paused
+                    && !(location.hasAccuracy() && location.getAccuracy() > MAX_ACCURACY_M);
+            if (recordPoint) {
+                JSObject p = new JSObject();
+                p.put("t", location.getTime());
+                p.put("lat", location.getLatitude());
+                p.put("lon", location.getLongitude());
+                if (location.hasAltitude()) p.put("alt", location.getAltitude());
+                if (location.hasSpeed()) p.put("speed", location.getSpeed());
+                if (location.hasAccuracy()) p.put("acc", location.getAccuracy());
+                if (currentBpm > 0) p.put("hr", currentBpm);
+                p.put("provider", location.getProvider());
+                if (last != null) {
+                    float d = last.distanceTo(location);
+                    if (d >= MIN_STEP_M) distanceM += d;
+                }
+                last = location;
+                pointCount++;
+                pending.add(p);
+                appendSpool(p);
+            }
+        }
+        if (notify) notifyState();
+    }
+
+    /** Called by the heart-rate plugin for every measurement it receives. */
+    static void noteHeartRate(int bpm) {
+        currentBpm = bpm;
+    }
+
+    /** A copy of every point on disk, so a killed process does not lose the run. */
+    private void appendSpool(JSObject p) {
+        if (spool == null) return;
+        try (FileWriter w = new FileWriter(spool, true)) {
+            w.write(p.toString());
+            w.write('\n');
+        } catch (Exception ignored) { }
+    }
+
+    @Override public void onProviderEnabled(String provider) { }
+    @Override public void onProviderDisabled(String provider) { }
+    @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
+
+    @Override
+    public IBinder onBind(Intent intent) { return null; }
+
+    /** The auto-pause delay from an intent, in milliseconds, clamped to something a person meant. */
+    private static long delayFrom(Intent intent, long fallback) {
+        int seconds = intent.getIntExtra(EXTRA_AUTO_PAUSE_DELAY, -1);
+        if (seconds < 0) return fallback;
+        long ms = seconds * 1000L;
+        return Math.max(1000L, Math.min(600_000L, ms));
+    }
+
+    /** What the recording is, for the page and for the notification. */
+    static JSObject snapshot(Context ctx) {
+        JSObject out = new JSObject();
+        synchronized (LOCK) {
+            long now = System.currentTimeMillis();
+            long elapsed = startedAt == 0 ? 0 : now - startedAt - pausedTotalMs - (paused && pausedAt > 0 ? now - pausedAt : 0);
+            out.put("recording", recording);
+            out.put("paused", paused);
+            // Which pause this is: "auto" when the detector paused it, "user" when the page did.
+            out.put("pausedBy", paused ? (autoPaused ? "auto" : "user") : null);
+            out.put("autoPauseEnabled", autoPauseEnabled);
+            out.put("autoPauseDelaySeconds", autoPauseDelayMs / 1000L);
+            out.put("type", type);
+            out.put("points", pointCount);
+            out.put("distanceM", Math.round(distanceM * 10d) / 10d);
+            out.put("durationMs", Math.max(0, elapsed));
+            out.put("startedAt", startedAt);
+            out.put("pending", pending.size());
+            // Where the points are on disk. If the process is killed mid-recording, the page can
+            // read this file and rebuild the track instead of losing the run.
+            out.put("spoolFile", spool == null ? null : spool.getAbsolutePath());
+        }
+        return out;
+    }
+
+    /** Hands over the points not yet drained, oldest first, and forgets them. */
+    static JSArray drain() {
+        JSArray out = new JSArray();
+        synchronized (LOCK) {
+            while (!pending.isEmpty()) out.put(pending.poll());
+        }
+        return out;
+    }
+
+    static String describe(double metres) {
+        return metres >= 1000 ? String.format(Locale.US, "%.2f km", metres / 1000d)
+                : String.format(Locale.US, "%d m", Math.round(metres));
+    }
+}
