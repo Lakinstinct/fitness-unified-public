@@ -58,6 +58,7 @@ import { exitWorkoutEdit, beginWorkout, bwSheet, finishWorkoutNow, confirmSheet 
 import { BrandMark } from './components/BrandLogo.jsx'
 import TabBar from './components/TabBar.jsx'
 import Activities, { ActivityDetail } from './views/Activities.jsx'
+import Health from './views/Health.jsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.jsx'
 import ScrollTopButton from './components/ScrollTopButton.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -414,6 +415,7 @@ function Shell() {
       <Route path="/stats" element={<Stats />} />
       <Route path="/history" element={<History />} />
       {/* Merged product: the activity side of Endurain, assembled from openGym's own parts. */}
+      <Route path="/health" element={<Health />} />
       <Route path="/activities" element={<Activities />} />
       <Route path="/activities/:id" element={<ActivityDetail />} />
       <Route path="/library" element={<Library />} />

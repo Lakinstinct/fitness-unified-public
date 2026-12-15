@@ -47,6 +47,97 @@ Ported from openGym's `frontend/android`, one at a time, each only when a screen
 | BLE sensors (heart rate, power, cadence) | none in openGym; Endurain's Flutter app is the reference | cardio recording |
 | Background GPS recording with a foreground service | openGym's `RestTimerService` is the service pattern | cardio recording |
 
+## Two API namespaces
+
+openGym's own screens call `/api`, which the merged backend keeps as a compatibility layer so the
+vendored front end runs unmodified. New screens call the merged `/api/v1`. Both are deliberate. A
+phone with no server configured calls neither: openGym's local mode is the whole app in that case.
+
+
+## Health Connect, exact (`HealthConnect`, ported from openGym)
+
+This is the route that covers Fitbit, Xiaomi, Samsung and most Android watches: their apps write
+into Health Connect and the app reads the same store. The contract below is read from
+`HealthConnectPlugin.java`, not from memory. Do not build a screen against anything not listed here.
+
+### Errors, on every method
+
+- `unavailable`: Health Connect itself is not usable on this phone. Show nothing Health-related.
+- `permission`: a permission the call needed is not granted. Show the allow prompt, not an error.
+- `failed`: anything else. Show a short "Health Connect did not answer" and offer a retry.
+
+### `status()` -> what the screen needs first
+
+```
+{ status: 'available' | 'update' | 'missing' | 'unsupported',
+  granted: boolean,            // both write permissions held
+  calories: boolean,           // the optional calorie-write permission held
+  read: { heartRate, weight, history, body, vitals, exercise: boolean },
+  history: boolean,            // whether this Health Connect offers the history permission at all
+  available: ['heartRate', 'weight', 'bodyFat', 'leanMass', 'boneMass', 'bodyWater', 'bmr',
+              'sleep', 'restingHeartRate', 'hrv', 'steps', 'exercise', 'history'] }
+```
+
+- `available`: the normal case; everything below works.
+- `update`: Health Connect is installed but needs an update. Offer a button that opens its store
+  page (`openSettings()` does that for this case).
+- `missing`: Android 13 or lower with no Health Connect app. Offer to install it; `openSettings()`
+  opens its store page.
+- `unsupported`: the phone has no Health Connect at all (some Android Go builds). Hide the feature.
+- `available` lists only the read names this build declares in its manifest, so a screen must render
+  only those. Never ask for a name that is not in it.
+- When `status` is anything other than `available`, the body carries only `status`, `granted: false`
+  and `available`. `calories`, `read` and `history` are absent, so a screen must not read them
+  before it has checked `status`, or it reads `undefined` on exactly the phones that need the
+  fallback screen.
+
+### `requestPermissions({ read: ['heartRate', ...] })`
+
+Shows Health Connect's own permission sheet and resolves with the same three fields as `status` but
+no `status`, `history` or `available`:
+
+```
+{ granted: boolean, calories: boolean, read: {...} }
+```
+
+A partial grant is normal: the user can allow weight and refuse sleep. Re-read the fields and show
+what stands. If nothing was left to ask (all already decided), it answers at once with the current
+state instead of opening a sheet.
+
+### Reads
+
+| Method | Argument | Resolves with |
+|---|---|---|
+| `readHeartRate({ from, to })` | ms epoch, `to > from` | `{ samples: [[t, bpm], ...], origins: [package, ...] }` |
+| `readWeights({ since })` | ms epoch | `{ records: [{ t, kg, id, origin, clientId }] }` |
+| `readBody({ since })` | ms epoch | `{ records: [{ kind: 'fat'\|'lean'\|'bone'\|'water'\|'bmr', t, v, id, origin, clientId }] }` (`v` is % for fat, kg for the masses, kcal/day for bmr) |
+| `readVitals({ from })` | ms epoch, local midnight | `{ sleep: [[start, end, awake]], rhr: [{ t, v }], hrv: [{ t, v }], steps: [{ d: 'YYYY-MM-DD', n }], hrvKind: 'rmssd' }` |
+| `readWorkouts({ since })` | ms epoch | `{ records: [{ id, sport, start, end, title?, origin, clientId? }] }` |
+
+Every read returns only the kinds whose permission was granted, so an empty array can mean "not
+granted" as easily as "no data". Read `status().read` to tell them apart.
+
+### Writes and deletes
+
+- `write({ sessions: [...], weights: [...] })` -> `{ skipped: [id...], failed: [id...] }`. Records
+  that Health Connect refuses are listed rather than failing the whole batch. Both lists must be
+  kept as written, or a bad record is retried on every sync.
+- `remove({ sessions: [clientId...], weights: [clientId...] })` -> resolves with nothing. A
+  session's calorie record is removed with it when the calorie permission is held.
+- `openSettings()` -> opens Health Connect's own screen for what apps wrote, or its store page on
+  Android 13 and lower. Use it wherever the UI says "manage in Health Connect".
+
+### What the screen must show per state
+
+| State | What the user sees |
+|---|---|
+| `unsupported` | nothing; the Health Connect section is absent |
+| `missing` | one line and a button that opens the store page through `openSettings()` |
+| `update` | the same, worded as an update |
+| `available`, nothing granted | the feature described in one sentence and an Allow button |
+| `available`, some granted | what is on, what is off, and a way to change it (`requestPermissions` again) |
+| `permission` error mid-use | the allow prompt, with the reason it is needed |
+
 ## What the SPA must not do
 
 - Do not use passkeys or WebAuthn: the app runs at the WebView's own origin and WebAuthn cannot work there. Mobile sign-in is the server's PKCE flow.
