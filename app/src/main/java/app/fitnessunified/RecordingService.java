@@ -15,7 +15,9 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
@@ -23,7 +25,9 @@ import com.getcapacitor.JSObject;
 import java.io.File;
 import java.io.FileWriter;
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Locale;
+import org.json.JSONObject;
 
 /**
  * Keeps the GPS track of a cardio recording while the app is in the background, and holds it until
@@ -44,6 +48,8 @@ public class RecordingService extends Service implements LocationListener {
     static final String EXTRA_TYPE = "type";
     static final String EXTRA_AUTO_PAUSE = "autoPause";
     static final String EXTRA_AUTO_PAUSE_DELAY = "autoPauseDelaySeconds";
+    static final String ACTION_SET_ANNOUNCEMENTS = "app.fitnessunified.recorder.SET_ANNOUNCEMENTS";
+    static final String EXTRA_ANNOUNCEMENTS_JSON = "announcementsJson";
 
     private static final String CHANNEL = "recording";
     private static final int NOTIFICATION_ID = 4711;
@@ -69,6 +75,16 @@ public class RecordingService extends Service implements LocationListener {
     private static boolean autoPauseEnabled = false;
     private static long autoPauseDelayMs = AutoPauseDetector.DEFAULT_PAUSE_DELAY_MILLIS;
     private static AutoPauseDetector detector = null;
+    // Spoken progress announcements. The page supplies every localized string; see AnnouncementState.
+    private static AnnouncementState announcements = null;
+    // Set when the track restarts, so the next fix seeds a new segment instead of adding the jump.
+    private static boolean newSegment = false;
+    private static Handler ticker = null;
+    private final Runnable tickTask = new Runnable() {
+        @Override public void run() {
+            tick();
+        }
+    };
     private static String type = "run";
     private static Location last = null;
     // The last reading from a paired strap, carried on the points taken after it.
@@ -100,11 +116,14 @@ public class RecordingService extends Service implements LocationListener {
                 startedAt = System.currentTimeMillis();
                 detector = new AutoPauseDetector(autoPauseEnabled, autoPauseDelayMs);
                 detector.reset(startedAt);
+                announcements = parseAnnouncements(intent.getStringExtra(EXTRA_ANNOUNCEMENTS_JSON));
+                newSegment = true;
                 recording = true;
                 try { new FileWriter(spool, false).close(); } catch (Exception ignored) { }
             }
             startInForeground();
             listen();
+            startTicker();
             return START_NOT_STICKY;
         }
         if (ACTION_PAUSE.equals(action)) {
@@ -154,6 +173,12 @@ public class RecordingService extends Service implements LocationListener {
             notifyState();
             return START_NOT_STICKY;
         }
+        if (ACTION_SET_ANNOUNCEMENTS.equals(action)) {
+            synchronized (LOCK) {
+                announcements = parseAnnouncements(intent.getStringExtra(EXTRA_ANNOUNCEMENTS_JSON));
+            }
+            return START_NOT_STICKY;
+        }
         if (ACTION_STOP.equals(action)) {
             stopListening();
             synchronized (LOCK) {
@@ -164,7 +189,10 @@ public class RecordingService extends Service implements LocationListener {
                 pausedAt = 0;
                 last = null;
                 detector = null;
+                announcements = null;
+                newSegment = false;
             }
+            stopTicker();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE);
             else stopForeground(true);
             stopSelf();
@@ -263,6 +291,7 @@ public class RecordingService extends Service implements LocationListener {
                     pausedAt = stoppedAt == null ? now : Math.min(stoppedAt, now);
                     last = null;
                     notify = true;
+                    speakTransition(true);
                 } else if (transition == AutoPauseDetector.Transition.AUTO_RESUME) {
                     paused = false;
                     autoPaused = false;
@@ -272,7 +301,9 @@ public class RecordingService extends Service implements LocationListener {
                     // A new track segment: the fix that resumes the recording is kept, without a
                     // jump in distance.
                     last = null;
+                    newSegment = true;
                     notify = true;
+                    speakTransition(false);
                 }
             }
             boolean recordPoint = !paused
@@ -295,6 +326,9 @@ public class RecordingService extends Service implements LocationListener {
                 pointCount++;
                 pending.add(p);
                 appendSpool(p);
+                speak(AnnouncementScheduler.onFix(announcements, location.getLatitude(),
+                        location.getLongitude(), (int) elapsedSecondsLocked(), newSegment));
+                newSegment = false;
             }
         }
         if (notify) notifyState();
@@ -321,6 +355,75 @@ public class RecordingService extends Service implements LocationListener {
     @Override
     public IBinder onBind(Intent intent) { return null; }
 
+    /** Recording time in whole seconds, with paused stretches excluded. Caller holds LOCK. */
+    private long elapsedSecondsLocked() {
+        long now = System.currentTimeMillis();
+        if (startedAt == 0) return 0;
+        long pausedSoFar = pausedTotalMs + (paused && pausedAt > 0 ? now - pausedAt : 0);
+        return Math.max(0, (now - startedAt - pausedSoFar) / 1000L);
+    }
+
+    /** Reads the announcement configuration the page sent, or null when there is none. */
+    private static AnnouncementState parseAnnouncements(String json) {
+        if (json == null || json.isEmpty()) return null;
+        try {
+            return AnnouncementState.fromJson(new JSONObject(json));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Speaks the pause or resume line, if the page supplied one. Caller holds LOCK. */
+    private void speakTransition(boolean autoPaused) {
+        AnnouncementState state = announcements;
+        if (state == null || !state.enabled) return;
+        String text = state.transitionMessage(autoPaused);
+        if (text != null) speakOne(state, text);
+    }
+
+    /** Speaks a list of lines the scheduler produced. Caller holds LOCK. */
+    private void speak(List<String> lines) {
+        if (lines == null || lines.isEmpty()) return;
+        AnnouncementState state = announcements;
+        if (state == null) return;
+        for (String line : lines) speakOne(state, line);
+    }
+
+    private void speakOne(AnnouncementState state, String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        try {
+            // openGym's own voice path: it queues lines rather than interrupting, and ducks other
+            // audio while it speaks, which is what a runner with music wants.
+            SpeechCue.speak(this, text, state.languageTag, 1.0f, 1.0f, null, false);
+        } catch (Exception ignored) {
+            // No speech engine on the phone: the recording carries on without announcements.
+        }
+    }
+
+    private void startTicker() {
+        if (ticker == null) ticker = new Handler(Looper.getMainLooper());
+        ticker.removeCallbacks(tickTask);
+        ticker.postDelayed(tickTask, 1000L);
+    }
+
+    private void stopTicker() {
+        if (ticker != null) ticker.removeCallbacks(tickTask);
+    }
+
+    /** Once a second: lets a time-based schedule announce while standing still. */
+    private void tick() {
+        synchronized (LOCK) {
+            if (recording && !paused && announcements != null && announcements.enabled) {
+                speak(AnnouncementScheduler.onElapsedTime(announcements, (int) elapsedSecondsLocked()));
+            }
+        }
+        if (ticker != null && recordingNow()) ticker.postDelayed(tickTask, 1000L);
+    }
+
+    private static boolean recordingNow() {
+        synchronized (LOCK) { return recording; }
+    }
+
     /** The auto-pause delay from an intent, in milliseconds, clamped to something a person meant. */
     private static long delayFrom(Intent intent, long fallback) {
         int seconds = intent.getIntExtra(EXTRA_AUTO_PAUSE_DELAY, -1);
@@ -341,6 +444,12 @@ public class RecordingService extends Service implements LocationListener {
             out.put("pausedBy", paused ? (autoPaused ? "auto" : "user") : null);
             out.put("autoPauseEnabled", autoPauseEnabled);
             out.put("autoPauseDelaySeconds", autoPauseDelayMs / 1000L);
+            out.put("announcementsEnabled", announcements != null && announcements.enabled);
+            out.put("announcementsIntervalUnit", announcements == null ? null : announcements.intervalUnit);
+            out.put("announcementsInterval", announcements == null ? null
+                    : (announcements.isTimeBased() ? announcements.timeIntervalSeconds
+                            : announcements.distanceIntervalMeters));
+            out.put("announcementsMetric", announcements == null ? null : announcements.metric);
             out.put("type", type);
             out.put("points", pointCount);
             out.put("distanceM", Math.round(distanceM * 10d) / 10d);

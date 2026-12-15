@@ -154,6 +154,8 @@ requestPermission()            -> resolves, or rejects with code 'permission'
 start({ type, autoPause })     -> same object as check()
 pause() / resume() / stop()    -> same object as check()
 setAutoPause({ enabled, delaySeconds })  -> same object as check()
+setAnnouncements({ announcements })      -> same object as check()
+previewAnnouncement({ announcements })   -> { text }   // the sentence a real one would say
 takePoints()                   -> { points: [ { t, lat, lon, alt?, speed?, acc?, provider?, hr? } ] }
 state()                        -> same object as check(), without draining
 ```
@@ -192,6 +194,58 @@ moving fixes. `AutoPauseDetectorTest` runs the nine shared vector cases from tha
 
 The detector runs on every fix, coarse ones included, while points are still only recorded when the
 fix is good enough and the recording is running.
+
+### Spoken progress announcements
+
+Ported from Endurain's phone app (`AnnouncementThresholdCalculator`, `AnnouncementScheduler`,
+`AnnouncementSpeechBuilder`, endurain-flutter v0.13.0, commit f229835, AGPL-3.0). The design is
+theirs and it fits us: **the page supplies every localized string once, and the native side only
+substitutes values.** That is what lets a recording keep announcing while the WebView is frozen, and
+what keeps translations in the SPA where the rest of them live.
+
+```
+await R.start({
+  type: 'run',
+  announcements: {
+    enabled: true,
+    languageTag: 'en-GB',          // required; without it announcements are off
+    intervalUnit: 'distance',      // or 'time'
+    distanceIntervalMeters: 1000,  // clamped 100 to 50000
+    timeIntervalSeconds: 300,      // clamped 60 to 3600
+    useImperialUnits: false,
+    metric: 'pace',                // or 'speed'
+    distanceUnitTemplate: '{value} km',
+    metricUnitTemplate: '{value} min/km',
+    metricLabel: 'Pace',
+    messageTemplate: '{distance} in {duration}, {lapMetric} for the last lap, {overallMetric} overall',
+    autoPausedMessage: 'Paused',
+    autoResumedMessage: 'Resumed',
+    noPaceMessage: 'no pace',
+    duckOtherAudio: true
+  }
+})
+await R.setAnnouncements({ announcements: { ... } })   // change mid-recording
+await R.previewAnnouncement({ announcements: { ... } }) // -> { text }
+```
+
+- `{value}` in the unit templates is the number; `{distance}`, `{duration}`, `{lapMetric}` and
+  `{overallMetric}` in the message template are the fragments. Nothing else is interpreted, so a
+  translation can put them in any order.
+- `{distance}` already carries its unit ("1.0 km"), `{duration}` is a clock ("12:34" or "1:02:05"),
+  `{lapMetric}` is the stretch since the last announcement and `{overallMetric}` is the whole
+  recording, each as "Pace 5:32 min/km" or "Speed 28.4 km/h".
+- Pace slower than 0.25 m/s speaks `noPaceMessage` instead of a number.
+- Decimal separators follow `languageTag`, so German says "1,5 km" rather than "1.5", which a speech
+  engine would read as fifteen.
+- The instant announced is the threshold instant, interpolated between fixes, so "every 1 km" does not
+  drift on a slow GPS rate. A gap that skips several milestones announces only the latest, and no
+  milestone is ever repeated, including across a process restart.
+- A time-based schedule keeps announcing while standing still; a distance-based one says nothing on
+  the clock.
+- Speech goes through openGym's own voice path (`SpeechCue`), which queues lines instead of
+  interrupting and ducks other audio while speaking, so music dips rather than stopping.
+- Announcements are on the recording service, so they run with the screen off. Nothing is spoken
+  before the first fix that has a position to measure from.
 
 ## Bluetooth heart rate, exact (`HeartRateSensor`, written for this fork)
 

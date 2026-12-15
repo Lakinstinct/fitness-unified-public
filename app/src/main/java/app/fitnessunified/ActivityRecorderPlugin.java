@@ -29,7 +29,11 @@ import com.getcapacitor.annotation.PermissionCallback;
  * Usage from JS:
  *   const R = registerPlugin('ActivityRecorder')
  *   await R.requestPermission()
- *   await R.start({ type: 'run', autoPause: { enabled: true, delaySeconds: 5 } })
+ *   await R.start({ type: 'run', autoPause: { enabled: true, delaySeconds: 5 },
+ *                   announcements: { languageTag: 'en-GB', intervalUnit: 'distance',
+ *                                    distanceIntervalMeters: 1000, ... } })
+ *   await R.setAnnouncements({ ... })        // change the spoken updates mid-recording
+ *   await R.previewAnnouncement({ ... })     // the sentence a real announcement would say
  *                                           // or 'ride', 'walk', 'hike', anything Endurain names
  *   await R.setAutoPause({ enabled: false }) // change it mid-recording, or turn it off while it
  *                                            // holds the recording paused, which resumes it
@@ -79,6 +83,7 @@ public class ActivityRecorderPlugin extends Plugin {
         intent.setAction(RecordingService.ACTION_START);
         intent.putExtra(RecordingService.EXTRA_TYPE, type);
         putAutoPause(intent, call.getObject("autoPause"));
+        putAnnouncements(intent, call.getObject("announcements"));
         ContextCompat.startForegroundService(getContext(), intent);
         call.resolve(RecordingService.snapshot(getContext()));
     }
@@ -133,6 +138,49 @@ public class ActivityRecorderPlugin extends Plugin {
      * Reads { enabled, delaySeconds } from either a nested object or the call's own fields, so the
      * page can pass autoPause: { ... } to start() and the same shape to setAutoPause().
      */
+    /**
+     * Replaces the spoken announcements for the recording in progress. Passing an object without a
+     * languageTag turns them off, which is how the page says "no announcements".
+     */
+    @PluginMethod
+    public void setAnnouncements(PluginCall call) {
+        Intent intent = new Intent(getContext(), RecordingService.class);
+        intent.setAction(RecordingService.ACTION_SET_ANNOUNCEMENTS);
+        JSObject config = call.getObject("announcements");
+        if (config == null) config = call.getObject("config", new JSObject());
+        if (config != null) intent.putExtra(RecordingService.EXTRA_ANNOUNCEMENTS_JSON, config.toString());
+        getContext().startService(intent);
+        call.resolve(RecordingService.snapshot(getContext()));
+    }
+
+    /**
+     * The sentence the settings screen plays as a sample. It uses the same builder a real
+     * announcement does, so the preview states what the run will state.
+     */
+    @PluginMethod
+    public void previewAnnouncement(PluginCall call) {
+        JSObject config = call.getObject("announcements");
+        if (config == null) config = call.getObject("config");
+        try {
+            AnnouncementState state = AnnouncementState.fromJson(
+                    config == null ? null : new org.json.JSONObject(config.toString()));
+            if (state == null) {
+                call.reject("A languageTag is needed to build the preview", "config");
+                return;
+            }
+            JSObject out = new JSObject();
+            out.put("text", AnnouncementSpeech.buildPreview(state));
+            call.resolve(out);
+        } catch (Exception e) {
+            call.reject("Could not build the preview: " + e.getMessage(), "config");
+        }
+    }
+
+    private void putAnnouncements(Intent intent, JSObject config) {
+        if (config == null) return;
+        intent.putExtra(RecordingService.EXTRA_ANNOUNCEMENTS_JSON, config.toString());
+    }
+
     private void putAutoPause(Intent intent, JSObject config) {
         if (config == null) return;
         if (config.has("enabled")) intent.putExtra(RecordingService.EXTRA_AUTO_PAUSE, config.optBoolean("enabled", false));
