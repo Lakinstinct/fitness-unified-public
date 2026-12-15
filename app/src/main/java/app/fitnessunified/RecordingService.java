@@ -12,6 +12,10 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
 import android.location.LocationListener;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -104,12 +108,58 @@ public class RecordingService extends Service implements LocationListener {
     private static Location last = null;
     // The last reading from a paired strap, carried on the points taken after it.
     private static volatile int currentBpm = 0;
+    // The ride's sensors, carried on the points taken after each reading.
+    private static volatile int currentWatts = 0;
+    private static volatile int currentRpm = 0;
+    // The barometer, when the phone has one: altitude changes are far better than GPS altitude for
+    // elevation gain, and the climb and descent are accumulated with a noise gate.
+    private static final Barometer.Gain elevation = new Barometer.Gain(Barometer.DEFAULT_GATE_METERS);
+    private static SensorManager sensors = null;
+    private static Sensor pressure = null;
+    private static SensorEventListener pressureListener = null;
+    private static volatile double baroAltitude = Double.NaN;
+    private static volatile double baroPressure = Double.NaN;
+    private static long stepTotal = 0;
+    private static double gainM = 0;
+    private static double lossM = 0;
+    // Steps during the recording, from the phone's step counter. Needs the activity-recognition
+    // permission on Android 10 and later; without it the recording simply has no step count.
+    private static final StepCounter steps = new StepCounter();
+    private static Sensor stepSensor = null;
+    private static SensorEventListener stepListener = null;
     private static File spool = null;
 
     @Override
     public void onCreate() {
         super.onCreate();
         spool = new File(getFilesDir(), "recording-points.jsonl");
+        sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        pressure = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_PRESSURE);
+        stepSensor = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+        stepListener = new SensorEventListener() {
+            @Override public void onSensorChanged(SensorEvent event) {
+                if (event.values == null || event.values.length == 0) return;
+                long counted = steps.feed((long) event.values[0]);
+                synchronized (LOCK) { stepTotal = counted; }
+            }
+            @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+        };
+        pressureListener = new SensorEventListener() {
+            @Override public void onSensorChanged(SensorEvent event) {
+                if (event.values == null || event.values.length == 0) return;
+                double hPa = event.values[0];
+                double altitude = Barometer.altitudeMeters(hPa);
+                if (Double.isNaN(altitude)) return;
+                baroPressure = hPa;
+                baroAltitude = altitude;
+                synchronized (LOCK) {
+                    elevation.feed(altitude);
+                    gainM = elevation.gainMeters();
+                    lossM = elevation.lossMeters();
+                }
+            }
+            @Override public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+        };
     }
 
     @Override
@@ -156,6 +206,8 @@ public class RecordingService extends Service implements LocationListener {
             }
             startInForeground();
             listen();
+            listenToBarometer();
+            listenToSteps();
             startTicker();
             return START_NOT_STICKY;
         }
@@ -227,8 +279,17 @@ public class RecordingService extends Service implements LocationListener {
                 detector = null;
                 announcements = null;
                 newSegment = false;
+                elevation.reset();
+                steps.reset();
+                stepTotal = 0;
+                gainM = 0;
+                lossM = 0;
+                baroAltitude = Double.NaN;
+                baroPressure = Double.NaN;
             }
             stopTicker();
+            stopBarometer();
+            stopSteps();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE);
             else stopForeground(true);
             stopSelf();
@@ -296,6 +357,41 @@ public class RecordingService extends Service implements LocationListener {
         }
     }
 
+    /** Starts the pressure sensor, when the phone has one. No permission is needed for it. */
+    private void listenToBarometer() {
+        if (sensors == null || pressure == null || pressureListener == null) return;
+        try {
+            sensors.registerListener(pressureListener, pressure, SensorManager.SENSOR_DELAY_NORMAL);
+        } catch (Exception ignored) { }
+    }
+
+    /** Starts the step counter when the phone has one and the permission is granted. */
+    private void listenToSteps() {
+        if (sensors == null || stepSensor == null || stepListener == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION)
+                != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        try {
+            sensors.registerListener(stepListener, stepSensor, SensorManager.SENSOR_DELAY_NORMAL);
+        } catch (Exception ignored) { }
+    }
+
+    private void stopSteps() {
+        if (sensors == null || stepListener == null) return;
+        try {
+            sensors.unregisterListener(stepListener);
+        } catch (Exception ignored) { }
+    }
+
+    private void stopBarometer() {
+        if (sensors == null || pressureListener == null) return;
+        try {
+            sensors.unregisterListener(pressureListener);
+        } catch (Exception ignored) { }
+    }
+
     private void stopListening() {
         LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         if (lm == null) return;
@@ -359,6 +455,13 @@ public class RecordingService extends Service implements LocationListener {
                 if (location.hasSpeed()) p.put("speed", location.getSpeed());
                 if (location.hasAccuracy()) p.put("acc", location.getAccuracy());
                 if (currentBpm > 0) p.put("hr", currentBpm);
+                if (currentWatts > 0) p.put("power", currentWatts);
+                if (currentRpm > 0) p.put("cadence", currentRpm);
+                if (stepTotal > 0) p.put("steps", stepTotal);
+                if (!Double.isNaN(baroAltitude)) {
+                    p.put("baroAlt", Math.round(baroAltitude * 10d) / 10d);
+                    p.put("pressure", Math.round(baroPressure * 10d) / 10d);
+                }
                 p.put("provider", location.getProvider());
                 if (last != null) {
                     float d = last.distanceTo(location);
@@ -379,6 +482,16 @@ public class RecordingService extends Service implements LocationListener {
     /** Called by the heart-rate plugin for every measurement it receives. */
     static void noteHeartRate(int bpm) {
         currentBpm = bpm;
+    }
+
+    /** Called by the sensor plugin for every power reading; 0 when the sensor goes away. */
+    static void notePower(int watts) {
+        currentWatts = watts;
+    }
+
+    /** Called by the sensor plugin for every cadence reading; 0 when the sensor goes away. */
+    static void noteCadence(int rpm) {
+        currentRpm = rpm;
     }
 
     /** A copy of every point on disk, so a killed process does not lose the run. */
@@ -530,6 +643,15 @@ public class RecordingService extends Service implements LocationListener {
             out.put("pausedBy", paused ? (autoPaused ? "auto" : "user") : null);
             out.put("autoPauseEnabled", autoPauseEnabled);
             out.put("autoPauseDelaySeconds", autoPauseDelayMs / 1000L);
+            out.put("stepSensor", stepSensor != null);
+            out.put("steps", stepTotal);
+            out.put("barometer", pressure != null);
+            out.put("elevationGainM", Math.round(gainM * 10d) / 10d);
+            out.put("elevationLossM", Math.round(lossM * 10d) / 10d);
+            out.put("baroAltitudeM", Double.isNaN(baroAltitude) ? null
+                    : Math.round(baroAltitude * 10d) / 10d);
+            out.put("watts", currentWatts);
+            out.put("rpm", currentRpm);
             out.put("warmingUp", warmingUp);
             out.put("countdownSeconds", countdownSeconds);
             out.put("countdownRemainingSeconds", warmingUp
