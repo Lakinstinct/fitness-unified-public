@@ -10,8 +10,9 @@ from app.modules.activities import models as activities  # noqa: F401
 from app.modules.auth import models as auth  # noqa: F401
 from app.modules.exercises import models as exercises  # noqa: F401
 from app.modules.opengym_compat import account as opengym_account  # noqa: F401  (invites, audit)
+from app.modules.opengym_compat import passkeys as opengym_passkeys  # noqa: F401  (credentials, challenges)
 from app.modules.opengym_compat import routes as opengym_compat  # noqa: F401  (its state table)
 from app.modules.training import models as training  # noqa: F401
 from app.modules.users import models as users  # noqa: F401
 
-__all__ = ["activities", "auth", "exercises", "opengym_compat", "opengym_account", "training", "users"]
+__all__ = ["activities", "auth", "exercises", "opengym_compat", "opengym_account", "opengym_passkeys", "training", "users"]

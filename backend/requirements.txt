@@ -18,3 +18,6 @@ gpxpy>=1.6
 # partner approval, which is an account this project cannot hold; this signs in to
 # the user's own account instead, MFA included, exactly as Endurain does.
 garminconnect>=0.2.19
+
+# WebAuthn, for openGym's passkey sign-in and Settings (BSD-3-Clause).
+webauthn>=2.5

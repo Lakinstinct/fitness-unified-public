@@ -217,12 +217,17 @@ def account_password(
     user = _current(request, db)
     if user is None:
         return _fail(response, 401, "not signed in")
+    from app.modules.opengym_compat.passkeys import OpenGymCredential
+
+    passkeys = db.scalar(
+        select(func.count()).select_from(OpenGymCredential).where(OpenGymCredential.user_id == user.id)
+    ) or 0
     return {
         "set": bool(user.hashed_password),
         "setAt": user.updated_at.isoformat() if user.updated_at else None,
-        # No passkey support yet, so there is nothing else that could sign this
-        # profile in: the password can never be removed (openGym's own rule).
-        "passkeys": 0,
+        # How many passkeys this profile holds: Settings offers to remove the
+        # password only when there is another way in.
+        "passkeys": passkeys,
         "name": user.username,
         "nameTaken": False,
         "email": user.email,
