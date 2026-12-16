@@ -260,6 +260,15 @@ export default function Home() {
       <SeasonDeco spot="home-hero" />
     </div>
 
+    {/* FU: the warm-up flow (views/Warmup.jsx, src/warmup/, assets in public/warmup/). Eight
+        animated moves, in order, one playing at a time: the thing to do before a session. It
+        starts nothing on its own, so it sits above the arranged cards, not among them. */}
+    <div className="card tap-host warmup-card">
+      <CardHead icon="flame" tint="var(--orange)" eyebrow={t('Before you train')} title={t('Warm-up')}
+        sub={t('Eight moves, in order')} open={{ onClick: () => nav('/warmup') }}
+        action={<Icon name="chevronRight" className="chev" />} />
+    </div>
+
     {/* Christmas (lib/seasonal.js): the advent calendar's card, 1 to 24 December, from the theme's chunk. */}
     <SeasonDeco spot="home-advent" />
 

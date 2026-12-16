@@ -1,0 +1,202 @@
+/* Warm-up flow — warmup.css
+   Tokens come from the host app when it has them; these are the fallbacks. */
+.warmup {
+  --warmup-surface: #ffffff;
+  --warmup-card: #f2f2f4;
+  --warmup-ink: #101012;
+  --warmup-muted: #6a6a70;
+  --warmup-accent: #0a84ff;
+  --warmup-radius: 20px;
+  display: block;
+  color: var(--warmup-ink);
+  font-family: inherit;
+}
+
+@media (prefers-color-scheme: dark) {
+  .warmup {
+    --warmup-surface: #000000;
+    --warmup-card: #1c1c1e;
+    --warmup-ink: #f5f5f7;
+    --warmup-muted: #9a9aa0;
+  }
+}
+
+.warmup[data-theme="light"] {
+  --warmup-surface: #ffffff;
+  --warmup-card: #f2f2f4;
+  --warmup-ink: #101012;
+  --warmup-muted: #6a6a70;
+}
+
+.warmup[data-theme="dark"] {
+  --warmup-surface: #000000;
+  --warmup-card: #1c1c1e;
+  --warmup-ink: #f5f5f7;
+  --warmup-muted: #9a9aa0;
+}
+
+.warmup__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+
+.warmup__title {
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.warmup__sub {
+  font-size: 13px;
+  color: var(--warmup-muted);
+  margin: 0;
+}
+
+.warmup__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+.warmup__item {
+  margin: 0;
+}
+
+.warmup__card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--warmup-card);
+  border-radius: var(--warmup-radius);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.warmup__card:active {
+  transform: scale(0.985);
+}
+
+.warmup__card:focus-visible {
+  outline: 3px solid var(--warmup-accent);
+  outline-offset: 3px;
+}
+
+.warmup__stage {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--warmup-card);
+  overflow: hidden;
+}
+
+.warmup__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.warmup__canvas svg,
+.warmup__canvas canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.warmup__glyph {
+  position: absolute;
+  inset: auto 8px 8px auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: rgba(16, 16, 18, 0.55);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+
+.warmup[data-theme="dark"] .warmup__glyph {
+  background: rgba(245, 245, 247, 0.24);
+}
+
+.warmup__item[data-playing="true"] .warmup__glyph {
+  background: var(--warmup-accent);
+}
+
+.warmup__glyph svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.warmup__meta {
+  padding: 10px 12px 12px;
+}
+
+.warmup__name {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.warmup__dur {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--warmup-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.warmup__note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--warmup-muted);
+}
+
+.warmup__item[data-loaded="false"] .warmup__stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(127, 127, 127, 0.12) 50%, transparent 70%);
+  animation: warmup-shimmer 1.2s linear infinite;
+}
+
+@keyframes warmup-shimmer {
+  from { transform: translateX(-60%); }
+  to { transform: translateX(60%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warmup__card { transition: none; }
+  .warmup__item[data-loaded="false"] .warmup__stage::after { animation: none; }
+}
+
+/* FU: Fitness Unified surface tokens.
+   The component above ships its own light/dark palette (the .warmup rules and their
+   prefers-color-scheme block). Here its six tokens read the app's theme instead, so the flow
+   follows Look & Home's appearance and accent rather than the operating system, and the
+   component's own heading steps aside for the screen's header. Specificity (0,2,0) beats the
+   component's .warmup (0,1,0), including inside its media query. */
+.fu-warmup .warmup,
+.fu-warmup .warmup[data-theme] {
+  --warmup-surface: var(--bg);
+  --warmup-card: var(--surface);
+  --warmup-ink: var(--label);
+  --warmup-muted: var(--label-2);
+  --warmup-accent: var(--acc);
+  --warmup-radius: var(--r-lg);
+  background: transparent;
+}
+.fu-warmup .warmup__head { display: none; }
