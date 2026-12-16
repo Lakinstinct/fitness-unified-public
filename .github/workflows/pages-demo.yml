@@ -1,0 +1,87 @@
+name: pages-demo
+
+# The demo web build has to carry the exercise media, or every exercise shows an empty
+# frame: the app asks for exercise-media/still/<id>.webp and exercise-media/clip/<id>.<ext>,
+# and the repository holds neither. The 140 Everkinetic drawings committed under
+# web/public/exercise-media are a fallback picture, not the catalogue.
+#
+# The media is fetched and staged with the same steps the Android build uses,
+# scripts/catalogue/fetch-open-media.sh and scripts/catalogue/stage-media.mjs, so there is
+# one method in the repository rather than two. What this adds over the APK build is only
+# the last step: publish the folder to Cloudflare Pages instead of inside an APK.
+#
+# Tiers. lite is the repository's 180 px MP4 set. plus (240 px) and pro (360 px) are animated
+# WebP lifted from openGym's released APKs by scripts/catalogue/fetch-tier-clips.sh, the same
+# assets the Android build uses. A web deployment serving more than 180 px is the one case
+# where openGym's own stage-media.mjs (larger media only inside an app package) and this
+# project's docs/media/README.md (the author granted every tier with no restriction) disagree;
+# the header of fetch-tier-clips.sh records both. Decide that on purpose, not by default.
+#
+# Size per deployment, measured 16 Dec 2026: lite 220 MB, plus 412 MB, pro 702 MB of media,
+# always 13,109 files (stills plus exactly one clip set). Pages allows 20,000 files and 25 MB
+# per file, so one clip set fits and two (19,662 files) only just; all three do not.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Pages branch alias to publish under (fitdemo, warmup)'
+        required: true
+        default: fitdemo
+      tier:
+        description: 'Animation quality: pro 360 px, plus 240 px, lite 180 px'
+        type: choice
+        options: [pro, plus, lite]
+        default: pro
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Fetch the 180 px media
+        run: sh scripts/catalogue/fetch-open-media.sh
+
+      - name: Fetch the sharper animations
+        if: inputs.tier != 'lite'
+        run: sh scripts/catalogue/fetch-tier-clips.sh '${{ inputs.tier }}' "$RUNNER_TEMP/clips"
+
+      - name: Build the web app
+        working-directory: web
+        env:
+          # The demo profile: seeded data and the update check pointed at this project.
+          VITE_DEMO: '1'
+          VITE_UPDATE_REPO: lakshanmodules/fitness-unified
+          TIER: ${{ inputs.tier }}
+        run: |
+          npm ci || npm install
+          if [ "$TIER" = lite ]; then
+            npx vite build
+            node ../scripts/catalogue/stage-media.mjs dist
+            test -f dist/exercise-media/clip/0001.mp4
+          else
+            PX=360; [ "$TIER" = plus ] && PX=240
+            VITE_CLIP_EXT=webp VITE_BUILTIN_CLIP_PX=$PX npx vite build
+            APP_MEDIA_DIR="$RUNNER_TEMP/clips" VITE_CLIP_EXT=webp \
+              node ../scripts/catalogue/stage-media.mjs dist
+            test -f dist/exercise-media/clip/0001.webp
+          fi
+          test -f dist/index.html
+          # The stage step copies nothing when the media is missing, and an app without a
+          # single animation passed every check once already. Fail here instead.
+          echo "files: $(find dist -type f | wc -l), media: $(find dist/exercise-media -type f | wc -l)"
+
+      - name: Publish to Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@3 pages deploy web/dist \
+            --project-name laktest \
+            --branch "${{ inputs.branch }}" \
+            --commit-dirty=true

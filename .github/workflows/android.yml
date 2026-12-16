@@ -52,23 +52,9 @@ jobs:
       # at a pinned commit; the larger tiers come out of their released APK, which the author's
       # permission covers and which is fetched rather than committed because a tier is hundreds of
       # megabytes.
+      # Shared with the demo web build (.github/workflows/pages-demo.yml): one fetch, one pin.
       - name: Fetch the 180 px media
-        env:
-          UPSTREAM: https://github.com/DuarteSantos8/openGym.git
-          UPSTREAM_SHA: 1160bc003c7f568482331a089dcba18e6a472036
-        run: |
-          if [ -d catalogue/media/still ]; then
-            echo "the repository carries the media already"
-            exit 0
-          fi
-          git init -q /tmp/opengym-upstream
-          cd /tmp/opengym-upstream
-          git remote add origin "$UPSTREAM"
-          git fetch -q --depth 1 origin "$UPSTREAM_SHA"
-          git checkout -q FETCH_HEAD
-          mkdir -p "$GITHUB_WORKSPACE/catalogue" "$GITHUB_WORKSPACE/scripts/catalogue"
-          cp -r catalogue/media "$GITHUB_WORKSPACE/catalogue/"
-          cp scripts/catalogue/stage-media.mjs "$GITHUB_WORKSPACE/scripts/catalogue/"
+        run: sh scripts/catalogue/fetch-open-media.sh
 
       - name: Fetch the ${{ matrix.tier }} animations
         if: matrix.media_asset != ''
