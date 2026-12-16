@@ -68,6 +68,29 @@ that a paid licence, an account or hardware would otherwise block.
 - The Coach's proxy and service are tested; it has not been exercised end to end
   with a live model yet.
 
+## Android builds
+
+The debug APKs, one per media tier. They are the same app with the same features; only the
+exercise animations differ, so the choice is how sharp the motion looks against how big the
+download is.
+
+| Tier | Exercise animations | Size | Download |
+| --- | --- | --- | --- |
+| lite | 180 px, the repository's own set (mp4) | 236.8 MB | [fitness-unified-lite.apk](https://github.com/lakshanmodules/fitness-unified/releases/download/v0.1-r106-android-2.13/fitness-unified-lite.apk) |
+| plus | 240 px animated clips from openGym Plus | 428.8 MB | [fitness-unified-plus.apk](https://github.com/lakshanmodules/fitness-unified/releases/download/v0.1-r106-android-2.13/fitness-unified-plus.apk) |
+| pro | 360 px animated clips from openGym HD | 748.6 MB | [fitness-unified-pro.apk](https://github.com/lakshanmodules/fitness-unified/releases/download/v0.1-r106-android-2.13/fitness-unified-pro.apk) |
+
+Pro is the sharpest: it carries openGym HD's 360 px animated WebP clips, and at 748.6 MB it is
+the heaviest of the three.
+
+**These links need a GitHub account with access to this repository.** The repository is
+private, so a download link only works when you are signed in; it returns 404 for anyone else.
+Nothing here is public. The release page is
+[v0.1-r106-android-2.13](https://github.com/lakshanmodules/fitness-unified/releases/tag/v0.1-r106-android-2.13).
+
+The table is updated in place, under the same tag, when a newer build lands: this release is
+the one to look at, not a new one per run.
+
 ## Run it with Docker
 
 ```bash
