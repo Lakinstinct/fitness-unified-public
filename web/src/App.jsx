@@ -60,7 +60,6 @@ import TabBar from './components/TabBar.jsx'
 import Activities, { ActivityDetail } from './views/Activities.jsx'
 import Health from './views/Health.jsx'
 import Record from './views/Record.jsx'
-import LocationCheck from './components/LocationCheck.jsx'
 import ServerConnect from './views/Connect.jsx'
 import Gear from './views/Gear.jsx'
 import Goals from './views/Goals.jsx'
@@ -467,7 +466,6 @@ function Shell() {
           is under way the page it goes back to sits underneath (Page `under`), and as the swipe
           lands it simply stays: same key, same parent, so React keeps it instead of mounting
           the route again. */}
-      <LocationCheck />
       <div id="app">
         <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
         {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under scrollY={scrollPositions.get(preview) || 0} />}

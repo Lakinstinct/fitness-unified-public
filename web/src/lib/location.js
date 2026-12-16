@@ -1,32 +1,29 @@
-// Is this device giving us a location, and what should the app say when it is not.
+// What a start needs, and what the one popup says when something is missing.
 //
-// Two different things stop a fix arriving, and they need two different answers:
+// The Android shell (v2.13) answers it in a single call, at the moment a person taps start:
 //
-//   - the phone's own location switch is off: nothing will arrive however the app is allowed;
-//   - the app is not allowed to use location: the switch may well be on.
+//   startReadiness({ sensors: ['power', 'cadence', 'hr'] })
+//     -> { ready, blockers: ['location_off' | 'location_imprecise' | 'bluetooth_off'],
+//          locationEnabled, precise, permission, bluetoothEnabled, needsSensors }
 //
-// The phone answers both through the recorder plugin (v2.12 of the Android shell):
-// `locationState()` -> { enabled, gpsEnabled, networkEnabled, permission, precise }, and
-// `openLocationSettings()`, which opens the phone's own location screen. The same three
-// location fields ride on every `check()` and `state()` snapshot, so a page that is already
-// polling a recording sees the switch go off without a second call. A browser answers what it
-// can from the Permissions API and a probe, and is honest that it cannot see the device switch
-// at all: it only learns that the request failed.
+// Location is needed for every activity; precise accuracy for a track worth keeping; Bluetooth
+// only when a sensor is actually bound, so a plain walk is never nagged about Bluetooth. The
+// shell also emits `resumed` with the same object whenever the app comes back to the front,
+// which is what lets the page run the start it remembered.
 //
-// The rule this module exists for: browsing never depends on location. Nothing here is called
-// while a page is being read; a screen that needs a fix asks for it when it needs it, and the
-// answer is a state the screen can show and act on, never an exception.
+// In a browser there is no shell: the same shape is built from the Permissions API and one
+// probe, and a browser cannot see the device switch at all - it only learns that a fix failed.
+// Nothing here runs while a page is being read; a screen calls it when it is about to need it.
 import { t } from './i18n.js'
 import { recorder } from './cardio.js'
 
-/** What a screen gets back. `ok` means a fix can be expected. */
-export const LOCATION_OK = 'ok'
-export const LOCATION_OFF = 'off' // the phone's switch is off
-export const LOCATION_DENIED = 'denied' // this app may not use location
-export const LOCATION_UNSUPPORTED = 'unsupported' // no location service at all
+export const LOCATION_OFF = 'location_off'
+export const LOCATION_IMPRECISE = 'location_imprecise'
+export const BLUETOOTH_OFF = 'bluetooth_off'
 
-/** The recorder plugin on a phone, or null in a browser. */
-async function nativePlugin() {
+const SENSORS = new Set(['power', 'cadence', 'hr'])
+
+async function plugin() {
   try {
     return await recorder()
   } catch {
@@ -34,70 +31,86 @@ async function nativePlugin() {
   }
 }
 
-/** The state out of a `locationState()` answer, or out of a check()/state() snapshot. */
-function fromShell(answer) {
-  if (!answer) return null
-  const permission = answer.permission || 'prompt'
-  // v2.12 answers `locationState()`; the same three fields ride on every snapshot, so an older
-  // shell that has only `check()` still answers this, one call later.
-  const enabled = answer.enabled !== undefined ? answer.enabled !== false : answer.locationEnabled !== false
-  const gps = answer.gpsEnabled !== undefined ? answer.gpsEnabled !== false : answer.gps !== false
-  return {
-    supported: gps,
-    permission,
-    enabled,
-    precise: answer.precise === true,
-    native: true,
-    state: !gps
-      ? LOCATION_UNSUPPORTED
-      : permission === 'denied'
-        ? LOCATION_DENIED
-        : !enabled
-          ? LOCATION_OFF
-          : LOCATION_OK,
+/** The shell's answer, or the browser's best equivalent. Never throws. */
+export async function startReadiness({ sensors = [] } = {}) {
+  const wanted = (Array.isArray(sensors) ? sensors : []).filter(one => SENSORS.has(one))
+  const native = await plugin()
+  if (native && !native.startReadiness) {
+    // A build older than v2.13: it answers locationState()/check() but not readiness.
+    return legacyReadiness(native, wanted)
   }
-}
-
-/** The raw answer, for a screen that wants to explain itself. */
-export async function locationStatus() {
-  const plugin = await nativePlugin()
-  if (plugin) {
+  if (native?.startReadiness) {
     try {
-      const answer = plugin.locationState ? await plugin.locationState() : await plugin.check()
-      const state = fromShell(answer)
-      if (state) return state
+      const answer = await native.startReadiness({ sensors: wanted })
+      return {
+        native: true,
+        ready: answer?.ready === true,
+        blockers: Array.isArray(answer?.blockers) ? answer.blockers.filter(Boolean) : [],
+        locationEnabled: answer?.locationEnabled !== false,
+        precise: answer?.precise === true,
+        permission: answer?.permission || 'prompt',
+        bluetoothEnabled: answer?.bluetoothEnabled !== false,
+        needsSensors: answer?.needsSensors === true || wanted.length > 0,
+      }
     } catch {
-      /* an old build, or the service is not up yet: the browser's answer is no use on a phone,
-         so fall through and let the caller see "unknown" rather than a wrong "off" */
-      return { supported: true, permission: 'unknown', enabled: null, native: true, state: LOCATION_OK }
+      // An older shell: fall back to what it does answer, so a build before v2.13 still works.
+      return legacyReadiness(native, wanted)
     }
   }
-  return webStatus()
+  return browserReadiness(wanted)
 }
 
-/** What a browser can tell: the permission, and whether a fix actually arrives. */
-async function webStatus() {
-  const geo = typeof navigator !== 'undefined' ? navigator.geolocation : null
-  if (!geo) return { supported: false, permission: 'unknown', enabled: null, native: false, state: LOCATION_UNSUPPORTED }
+/** A build older than v2.13: locationState() or the check() snapshot, and nothing about Bluetooth. */
+async function legacyReadiness(native, wanted) {
+  let answer = null
+  try {
+    answer = native.locationState ? await native.locationState() : await native.check()
+  } catch {
+    answer = null
+  }
+  const enabled = answer?.enabled !== undefined ? answer.enabled !== false : answer?.locationEnabled !== false
+  const gps = answer?.gpsEnabled !== undefined ? answer.gpsEnabled !== false : answer?.gps !== false
+  const blockers = []
+  if (!gps) blockers.push(LOCATION_OFF)
+  else if (!enabled) blockers.push(LOCATION_OFF)
+  return {
+    native: true,
+    ready: blockers.length === 0,
+    blockers,
+    locationEnabled: enabled,
+    precise: answer?.precise === true,
+    permission: answer?.permission || 'prompt',
+    bluetoothEnabled: true,
+    needsSensors: wanted.length > 0,
+  }
+}
 
+async function browserReadiness(wanted) {
+  const geo = typeof navigator !== 'undefined' ? navigator.geolocation : null
+  if (!geo) {
+    return { native: false, ready: false, blockers: [LOCATION_OFF], locationEnabled: false, precise: false, permission: 'unknown', bluetoothEnabled: false, needsSensors: wanted.length > 0 }
+  }
   let permission = 'prompt'
   try {
-    const status = await navigator.permissions?.query({ name: 'geolocation' })
-    permission = status?.state || 'prompt'
+    permission = (await navigator.permissions?.query({ name: 'geolocation' }))?.state || 'prompt'
   } catch {
-    /* Safari has no Permissions API for geolocation: the probe below decides */
+    /* Safari has no Permissions API for geolocation: the probe decides */
   }
   if (permission === 'denied') {
-    return { supported: true, permission, enabled: null, native: false, state: LOCATION_DENIED }
+    return { native: false, ready: false, blockers: [LOCATION_OFF], locationEnabled: false, precise: false, permission, bluetoothEnabled: false, needsSensors: wanted.length > 0 }
   }
-
-  // A browser cannot see the device switch. A fix that fails without the person being asked
-  // means the device will not give one: the closest the web can get to "location is off".
   const fix = await probe(geo)
-  if (fix === 'ok') return { supported: true, permission: 'granted', enabled: true, native: false, state: LOCATION_OK }
-  if (fix === 'denied') return { supported: true, permission: 'denied', enabled: null, native: false, state: LOCATION_DENIED }
-  if (fix === 'off') return { supported: true, permission, enabled: false, native: false, state: LOCATION_OFF }
-  return { supported: true, permission, enabled: null, native: false, state: LOCATION_OK }
+  const blockers = fix === 'ok' ? [] : [LOCATION_OFF]
+  return {
+    native: false,
+    ready: blockers.length === 0,
+    blockers,
+    locationEnabled: fix === 'ok',
+    precise: false, // a browser does not say; the track is whatever the device gives
+    permission: fix === 'ok' ? 'granted' : permission,
+    bluetoothEnabled: false,
+    needsSensors: wanted.length > 0,
+  }
 }
 
 function probe(geo, timeout = 8000) {
@@ -117,10 +130,7 @@ function probe(geo, timeout = 8000) {
         },
         problem => {
           clearTimeout(timer)
-          // 1 is PERMISSION_DENIED, which a browser also uses when the device refuses to give a
-          // position at all (location switched off). 2 and 3 are "no signal" and "too slow".
-          if (problem?.code === 1) done('denied')
-          else if (problem?.code === 2) done('off')
+          if (problem?.code === 1 || problem?.code === 2) done('off')
           else done('timeout')
         },
         { maximumAge: 60000, timeout, enableHighAccuracy: false },
@@ -132,59 +142,99 @@ function probe(geo, timeout = 8000) {
   })
 }
 
-/** Asks the system for the app's permission (the phone's switch is the person's to flip). */
-export async function requestLocationPermission() {
-  const plugin = await nativePlugin()
-  if (plugin?.requestPermission) {
-    try {
-      await plugin.requestPermission()
-    } catch {
-      /* refused, or nothing to ask */
-    }
-    return locationStatus()
+/** The words for one blocker, and the button that goes to the matching setting. */
+export function blockerCopy(blocker, { native = false } = {}) {
+  switch (blocker) {
+    case LOCATION_OFF:
+      return {
+        title: t('Location is off'),
+        text: native
+          ? t('Your phone’s location is switched off, so this activity cannot be tracked. Turn it on and start again.')
+          : t('This device is not giving a location, so this activity cannot be tracked. Turn location on and start again.'),
+        action: native ? t('Turn on location') : t('Try again'),
+      }
+    case LOCATION_IMPRECISE:
+      return {
+        title: t('Location is not precise'),
+        text: t('This app may only use an approximate location, which makes a wobbly track. Allow precise location for it in the app’s settings, then start again.'),
+        action: t('Open settings'),
+      }
+    case BLUETOOTH_OFF:
+      return {
+        title: t('Bluetooth is off'),
+        text: t('The sensor you picked talks over Bluetooth. Turn Bluetooth on, then start again.'),
+        action: t('Turn on Bluetooth'),
+      }
+    default:
+      return { title: t('Not ready'), text: '', action: null }
   }
-  // In a browser, asking again is simply trying a fix: the prompt comes from the browser.
-  return webStatus()
 }
 
 /** Opens the screen where the missing switch lives. Returns false when nothing opened. */
-export async function openLocationSettings() {
-  const plugin = await nativePlugin()
-  if (!plugin?.openLocationSettings) return false
+export async function openBlockerSettings(blocker) {
+  const native = await plugin()
+  if (!native) return false
   try {
-    await plugin.openLocationSettings()
-    return true
+    if (blocker === BLUETOOTH_OFF && native.openBluetoothSettings) {
+      await native.openBluetoothSettings()
+      return true
+    }
+    if (native.openLocationSettings) {
+      await native.openLocationSettings()
+      return true
+    }
+    if (native.openAppSettings) {
+      await native.openAppSettings()
+      return true
+    }
+    return false
   } catch {
     return false
   }
 }
 
-/** The words for a state, in one place so every screen says the same thing. */
-export function locationCopy(state, { native = false } = {}) {
-  switch (state) {
-    case LOCATION_OFF:
-      return {
-        title: t('Location is off'),
-        text: native
-          ? t('Your phone’s location is switched off, so a run cannot be recorded. Turn it on and try again.')
-          : t('This device is not giving a location. Turn location on for the browser or the device, then try again.'),
-        action: native ? t('Turn on location') : t('Try again'),
+/** Asks the system for the app's location permission (the phone's switch is the person's). */
+export async function requestLocationPermission() {
+  const native = await plugin()
+  if (native?.requestPermission) {
+    try {
+      await native.requestPermission()
+    } catch {
+      /* refused, or nothing to ask */
+    }
+    return startReadiness()
+  }
+  return browserReadiness([])
+}
+
+/**
+ * The shell's `resumed` event: the app came back to the front, carrying the same readiness
+ * object. Returns a function that stops listening.
+ */
+export async function onResumed(handler) {
+  const native = await plugin()
+  if (!native?.addListener) return () => {}
+  try {
+    const handle = await native.addListener('resumed', answer => {
+      handler({
+        native: true,
+        ready: answer?.ready === true,
+        blockers: Array.isArray(answer?.blockers) ? answer.blockers.filter(Boolean) : [],
+        locationEnabled: answer?.locationEnabled !== false,
+        precise: answer?.precise === true,
+        permission: answer?.permission || 'prompt',
+        bluetoothEnabled: answer?.bluetoothEnabled !== false,
+        needsSensors: answer?.needsSensors === true,
+      })
+    })
+    return () => {
+      try {
+        handle?.remove?.()
+      } catch {
+        /* already gone */
       }
-    case LOCATION_DENIED:
-      return {
-        title: t('Location is not allowed'),
-        text: native
-          ? t('openGym is not allowed to use your location. Allow it in the app’s settings, then try again.')
-          : t('This browser is blocking location for openGym. Allow it in the site settings, then try again.'),
-        action: native ? t('Open settings') : t('Try again'),
-      }
-    case LOCATION_UNSUPPORTED:
-      return {
-        title: t('No location on this device'),
-        text: t('This device has no location service, so a run cannot be recorded here. Everything else works as usual.'),
-        action: null,
-      }
-    default:
-      return { title: t('Location'), text: '', action: null }
+    }
+  } catch {
+    return () => {}
   }
 }
