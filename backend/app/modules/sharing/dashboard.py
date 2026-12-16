@@ -25,13 +25,22 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.core.db import get_db, utcnow
 from app.modules.opengym_compat.media import find_file
+from app.modules.opengym_compat.origin import origin_for
 from app.modules.opengym_compat.routes import OpenGymState
 from app.modules.sharing.codes import new_id
 from app.modules.sharing.dashboard_guard import access_for, note_access, require_user
 from app.modules.sharing.models import ShareChange, ShareGrant, ShareInbox
 from app.modules.sharing.routes import _append_log
 from app.modules.sharing.projections import HASH, custom_names, progress_photos, project, summarize
-from app.modules.sharing.ops import OP_CATEGORY, OpError, apply_ops, clean_ops, fingerprint_of
+from app.modules.sharing.ops import (
+    OP_CATEGORY,
+    OpError,
+    apply_ops,
+    clean_ops,
+    custom_copy,
+    fingerprint_of,
+    routine_copy,
+)
 from app.modules.sharing.scopes import CATEGORY_IDS, clean_scopes, rank
 from app.modules.users.models import User
 
@@ -345,6 +354,152 @@ def trainer_ops(request: Request, db: Db, body: dict[str, Any] | None = None) ->
         "changeId": change.id if change else None,
         "suggestionId": suggestion.id if suggestion else None,
         "categories": cats,
+    }
+
+
+@router.post("/api/trainer/assign")
+def trainer_assign(request: Request, db: Db, body: dict[str, Any] | None = None) -> Any:
+    """One of the trainer's own routines, copied into one to fifty members' plans.
+
+    The routine is the trainer's own, taken from their document; the custom exercises it
+    needs travel with it (without their media), and the copy carries an origin naming the
+    trainer, their routine and this server. Applied where a member granted "Change
+    directly", proposed where they granted "Suggest", and skipped - with the reason - for
+    everyone else. A name is only ever returned for a member this trainer may see: an id
+    list must not turn into a phone book.
+    """
+
+    user = require_user(request, db)
+    if isinstance(user, JSONResponse):
+        return user
+    if not user.is_trainer:
+        return JSONResponse(status_code=403, content={"error": "you cannot invite members here", "code": "not-trainer"})
+    body = body or {}
+    ids = [str(one) for one in (body.get("memberIds") or []) if one]
+    if not ids or len(ids) > 50:
+        return JSONResponse(status_code=400, content={"error": "one to 50 members", "code": "members"})
+    own = _state(db, user.id)
+    source = next(
+        (one for one in (own.get("routines") or []) if isinstance(one, dict) and str(one.get("id")) == str(body.get("routineId"))),
+        None,
+    )
+    if source is None:
+        return JSONResponse(status_code=404, content={"error": "no such routine of yours", "code": "no-routine"})
+    day = body.get("day")
+    if day in (None, ""):
+        day = None
+    else:
+        try:
+            day = int(day)
+        except (TypeError, ValueError):
+            return JSONResponse(status_code=400, content={"error": "day is 0 (Sunday) to 6", "code": "day"})
+        if not 0 <= day <= 6:
+            return JSONResponse(status_code=400, content={"error": "day is 0 (Sunday) to 6", "code": "day"})
+    try:
+        routine = routine_copy(source)
+    except OpError as problem:
+        return JSONResponse(status_code=problem.status, content={"error": str(problem), "code": problem.code})
+
+    needed = {str(entry.get("id")) for entry in routine["ex"]}
+    customs = [custom_copy(one) for one in (own.get("customEx") or []) if isinstance(one, dict) and str(one.get("id")) in needed]
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    origin = origin_for(
+        kind="trainer",
+        identifier=str(user.id),
+        source_id=str(source.get("id")),
+        version=1 if source.get("_ts") else None,
+        by=user.username,
+        server=str(request.base_url).rstrip("/"),
+        now=now_ms,
+    )
+    ops: list[dict[str, Any]] = [
+        *({"op": "custom.put", "exercise": exercise} for exercise in customs),
+        {"op": "routine.put", "routine": routine, "origin": origin},
+        *([{"op": "week.add", "day": day}] if day is not None else []),
+    ]
+    by = {"kind": "trainer", "id": str(user.id), "name": user.username}
+    message = str(body.get("message") or "").strip()[:300] or None
+
+    results: list[dict[str, Any]] = []
+    for member_id in dict.fromkeys(ids):
+        try:
+            member = db.get(User, uuid.UUID(member_id))
+        except (ValueError, TypeError):
+            member = None
+        if member is None or not member.is_active or member.deleted_at is not None:
+            results.append({"memberId": member_id, "name": "", "outcome": "skipped", "reason": "not-shared"})
+            continue
+        levels, paused = access_for(db, user, None, member_id=member.id)
+        level = "off" if paused else levels.get("plans", "off")
+        name = member.username if any(value != "off" for value in levels.values()) else ""
+        if rank(level) >= rank("apply"):
+            def mutate(state: dict[str, Any], member_id: uuid.UUID = member.id) -> dict[str, Any]:
+                records = apply_ops(state, [dict(one) for one in ops], by=by, t=now_ms)
+                return {
+                    "records": records,
+                    "fp": fingerprint_of(state, [touched for record in records for touched in record["touched"]]),
+                }
+
+            written, _ = write_state(db, member.id, mutate)
+            cats = sorted({record["cat"] for record in written["records"]})
+            change = ShareChange(
+                id=new_id("ch_"),
+                member_id=member.id,
+                at=utcnow(),
+                by=by,
+                grant_id=None,
+                accepted=False,
+                cats=cats,
+                summary=[record["summary"] for record in written["records"]],
+                inverse=[one for record in written["records"] for one in record["inverse"]],
+                touched=[one for record in written["records"] for one in record["touched"]],
+                fp=written["fp"],
+            )
+            db.add(change)
+            if message:
+                db.add(
+                    ShareInbox(
+                        id=new_id("i_"),
+                        member_id=member.id,
+                        at=utcnow(),
+                        kind="comment",
+                        status="open",
+                        seen=False,
+                        by=by,
+                        text=message,
+                        about=routine["name"],
+                    )
+                )
+            _append_log(db, member.id, "trainer.change", actor=by, cat="plans", msg=routine["name"][:200])
+            results.append({"memberId": member_id, "name": name, "outcome": "applied", "changeId": change.id})
+        elif rank(level) >= rank("suggest"):
+            preview = apply_ops(copy.deepcopy(_state(db, member.id)), [dict(one) for one in ops], by=by, t=now_ms)
+            suggestion = ShareInbox(
+                id=new_id("i_"),
+                member_id=member.id,
+                at=utcnow(),
+                kind="suggest",
+                status="open",
+                seen=False,
+                by=by,
+                grant_id=None,
+                ops=ops,
+                summary=[record["summary"] for record in preview],
+                cats=sorted({record["cat"] for record in preview}),
+                message=message,
+            )
+            db.add(suggestion)
+            _append_log(db, member.id, "suggest.new", actor=by, cat="plans", msg=routine["name"][:200])
+            results.append({"memberId": member_id, "name": name, "outcome": "suggested", "suggestionId": suggestion.id})
+        else:
+            results.append({"memberId": member_id, "name": name, "outcome": "skipped", "reason": "level" if levels else "not-shared"})
+    db.commit()
+    return {
+        "ok": True,
+        "results": results,
+        "applied": sum(1 for one in results if one["outcome"] == "applied"),
+        "suggested": sum(1 for one in results if one["outcome"] == "suggested"),
+        "skipped": sum(1 for one in results if one["outcome"] == "skipped"),
     }
 
 

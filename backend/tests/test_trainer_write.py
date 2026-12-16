@@ -322,3 +322,111 @@ def test_marking_the_inbox_seen(client):
     assert client.get("/api/sharing/inbox", headers=member).json()["unseen"] == 1
     assert client.post("/api/sharing/inbox/seen", json={}, headers=member).json()["seen"] == 1
     assert client.get("/api/sharing/inbox", headers=member).json()["unseen"] == 0
+
+
+# ---------------------------------------------------------------- assigning a routine
+
+
+def trainer_routine(client, trainer) -> str:
+    """A routine in the trainer's own document, with a custom exercise it needs."""
+    with Session(get_engine()) as db:
+        user = db.scalar(select(User).where(User.username == "marco"))
+        row = db.get(OpenGymState, user.id)
+        row = row or OpenGymState(user_id=user.id, rev=0, state={})
+        row.state = {
+            **(row.state or {}),
+            "routines": [{"id": "tr-own", "name": "Base block", "ex": [{"id": "cx1", "sets": 3}], "_ts": 3}],
+            "customEx": [{"id": "cx1", "name": "Sled push", "muscles": ["quads"], "photo": {"hash": "a" * 64}}],
+        }
+        db.merge(row)
+        db.commit()
+    return "tr-own"
+
+
+def test_assigning_a_routine_copies_it_into_a_member_who_allows_changes(client):
+    member, trainer = connected(client, {"plans": "apply"})
+    routine_id = trainer_routine(client, trainer)
+    answer = client.post(
+        "/api/trainer/assign",
+        json={"routineId": routine_id, "memberIds": [whoami(client, member)], "day": 2, "message": "Start with this."},
+        headers=trainer,
+    )
+    assert answer.status_code == 200, answer.text
+    body = answer.json()
+    assert (body["applied"], body["suggested"], body["skipped"]) == (1, 0, 0)
+    state = state_of("lakshan")
+    copy = next(r for r in state["routines"] if str(r.get("id", "")).startswith("tr_"))
+    assert copy["name"] == "Base block"
+    # The copy says where it came from, and the trainer's custom exercise came with it.
+    assert copy["origin"]["kind"] == "trainer"
+    assert copy["origin"]["sourceId"] == "tr-own"
+    assert copy["origin"]["by"] == "marco"
+    assert any(one.get("id") == "cx1" for one in state["customEx"])
+    # Media never travels: the exercise's picture stayed with the trainer.
+    assert "photo" not in next(one for one in state["customEx"] if one.get("id") == "cx1")
+    # And it is on the weekday that was asked for.
+    assert state["week"]["2"] == [copy["id"]]
+    # The member's message came with it, and it can be undone like any other change.
+    inbox = client.get("/api/sharing/inbox", headers=member).json()["items"]
+    assert inbox[0]["kind"] == "comment" and inbox[0]["text"] == "Start with this."
+    assert client.get("/api/sharing/changes", headers=member).json()["changes"][0]["canUndo"] is True
+
+
+def test_assigning_proposes_where_the_member_only_allows_suggestions(client):
+    member, trainer = connected(client, {"plans": "suggest"})
+    routine_id = trainer_routine(client, trainer)
+    answer = client.post(
+        "/api/trainer/assign",
+        json={"routineId": routine_id, "memberIds": [whoami(client, member)]},
+        headers=trainer,
+    )
+    assert answer.json()["suggested"] == 1
+    assert [r["id"] for r in state_of("lakshan")["routines"]] == ["r1"]
+    assert client.get("/api/sharing/inbox", headers=member).json()["items"][0]["kind"] == "suggest"
+
+
+def test_assigning_skips_a_member_who_did_not_share_their_plans(client):
+    member, trainer = connected(client, {"metrics": "view"})
+    routine_id = trainer_routine(client, trainer)
+    answer = client.post(
+        "/api/trainer/assign",
+        json={"routineId": routine_id, "memberIds": [whoami(client, member)]},
+        headers=trainer,
+    )
+    body = answer.json()
+    assert body["skipped"] == 1
+    assert body["results"][0]["reason"] == "level"
+    # They share something, so the trainer may know who they are; their plans are untouched.
+    assert body["results"][0]["name"] == "lakshan"
+    assert len(state_of("lakshan")["routines"]) == 1
+
+
+def test_assigning_never_names_a_stranger(client):
+    member, trainer = connected(client, {"plans": "apply"})
+    routine_id = trainer_routine(client, trainer)
+    register(client, username="dana")
+    dana = {"Authorization": f"Bearer {web_login(client, username='dana')}"}
+    body = client.post(
+        "/api/trainer/assign",
+        json={"routineId": routine_id, "memberIds": [whoami(client, dana)]},
+        headers=trainer,
+    ).json()
+    # Nothing is shared with this trainer, so the id list does not turn into a phone book.
+    assert body["results"][0]["reason"] == "not-shared"
+    assert body["results"][0]["name"] == ""
+
+
+def test_assigning_needs_one_of_your_own_routines(client):
+    member, trainer = connected(client, {"plans": "apply"})
+    missing = client.post(
+        "/api/trainer/assign",
+        json={"routineId": "not-mine", "memberIds": [whoami(client, member)]},
+        headers=trainer,
+    )
+    assert missing.status_code == 404
+    too_many = client.post(
+        "/api/trainer/assign",
+        json={"routineId": "tr-own", "memberIds": [whoami(client, member)] * 51},
+        headers=trainer,
+    )
+    assert too_many.status_code == 400

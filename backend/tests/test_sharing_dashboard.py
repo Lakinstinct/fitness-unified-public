@@ -184,12 +184,11 @@ def test_a_stranger_reads_nothing(client):
 def test_the_parts_of_the_write_side_that_are_not_built_are_missing(client):
     member, trainer, _ = connected(client, {"workouts": "apply"})
     who = client.get("/api/v1/auth/me", headers=member).json()["id"]
-    # Changes, comments and the inbox exist now (tests/test_trainer_write.py) and refuse an
-    # empty body. Assigning a routine to a list of members does not exist yet: an unfinished
-    # write is worse than a missing one.
+    # Changes, comments, assigning a routine and the inbox all exist now
+    # (tests/test_trainer_write.py) and refuse what is not there. The screens are the rest.
     assert client.post("/api/trainer/ops", json={"memberId": who}, headers=trainer).json()["code"] == "bad-op"
     assert client.post("/api/trainer/comment", json={"memberId": who}, headers=trainer).json()["code"] == "empty"
-    assert client.post("/api/trainer/assign", json={"memberIds": [who]}, headers=trainer).status_code in (404, 405)
+    assert client.post("/api/trainer/assign", json={"memberIds": [who]}, headers=trainer).json()["code"] == "no-routine"
 
 
 def test_the_member_cannot_read_the_trainer_s_side_of_their_own_grant(client):

@@ -23,6 +23,7 @@ import json
 import re
 from typing import Any, Callable
 
+from app.modules.opengym_compat.origin import clean_origin
 from app.modules.opengym_compat.stamps import (
     DEL_LISTS,
     DEL_TIME,
@@ -184,6 +185,10 @@ def clean_ops(raw: Any) -> list[dict[str, Any]]:
                 if not _id_ok(op["id"]):
                     raise _bad("bad routine id")
                 one["id"] = op["id"]
+            # A trainer may only say a routine came from a trainer; apply_ops makes it theirs.
+            origin = clean_origin(op.get("origin"))
+            if origin and origin.get("kind") == "trainer":
+                one["origin"] = origin
             out.append(one)
         elif kind == "routine.remove":
             if not _id_ok(op.get("id")):
@@ -376,7 +381,9 @@ def apply_ops(
             if copy_for is not None:
                 body = {**body, **copy_for(op)}
             one_id = op.get("id")
-            origin = body.pop("origin", None)
+            # The origin is the request's, not the routine body's: clean_ops keeps it at the
+            # op level so a routine body cannot smuggle in a claim about where it came from.
+            origin = op.get("origin")
             if origin and by:
                 origin = {**origin, "id": str(by["id"]), "by": label["name"] if label else None}
             if one_id is None and is_map(origin) and origin.get("sourceId"):
