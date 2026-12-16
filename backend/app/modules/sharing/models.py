@@ -161,3 +161,47 @@ class ShareChange(TimestampMixin, Base):
     __table_args__ = (
         Index("ix_share_changes_member_at", "member_id", "at"),
     )
+
+
+INBOX_KINDS = ("suggest", "comment", "notice", "offer")
+INBOX_STATUSES = ("open", "accepted", "declined", "read", "expired", "lapsed")
+
+
+class ShareInbox(TimestampMixin, Base):
+    """One thing waiting in the member's inbox: a suggestion, a comment, a notice.
+
+    Upstream keeps these in the member's sharing document (``share-log.js addInbox``);
+    here they are rows, because a suggestion is a proposal the member answers days later
+    and it must not depend on a document that has been rewritten since. A suggestion keeps
+    the operations it would run, so accepting it applies exactly what the trainer saw.
+    """
+
+    __tablename__ = "share_inbox"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    member_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    status: Mapped[str] = mapped_column(String(8), nullable=False, default="open")
+    seen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Who it is from: {kind: 'trainer', id, name}.
+    by: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    grant_id: Mapped[str | None] = mapped_column(String(32))
+    # A suggestion's proposal, checked when it was made.
+    ops: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON)
+    summary: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON)
+    cats: Mapped[list[str] | None] = mapped_column(JSON)
+    # A trainer's own words, and what a comment is about.
+    message: Mapped[str | None] = mapped_column(Text)
+    text: Mapped[str | None] = mapped_column(Text)
+    about: Mapped[str | None] = mapped_column(String(120))
+    workout_id: Mapped[str | None] = mapped_column(String(80))
+    workout: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index("ix_share_inbox_member_at", "member_id", "at"),
+        Index("ix_share_inbox_member_status", "member_id", "status"),
+    )

@@ -96,15 +96,17 @@ def test_a_trainer_who_may_change_directly_puts_a_routine_in_the_member_s_plans(
     assert any(r["id"] == "r1" for r in state["routines"])
 
 
-def test_a_trainer_who_may_only_suggest_changes_nothing(client):
+def test_a_trainer_who_may_only_suggest_writes_nothing(client):
     member, trainer = connected(client, {"plans": "suggest"})
     answer = client.post(
         "/api/trainer/ops",
         json={"memberId": whoami(client, member), "ops": [{"op": "routine.put", "routine": ROUTINE}]},
         headers=trainer,
     )
-    assert answer.status_code == 403
-    assert answer.json()["code"] == "level"
+    # It becomes a suggestion in the member's inbox, and the member's own plans are untouched.
+    assert answer.status_code == 200
+    assert answer.json()["applied"] == 0
+    assert answer.json()["suggested"] == 1
     assert [r["id"] for r in state_of("lakshan")["routines"]] == ["r1"]
 
 
@@ -209,3 +211,114 @@ def test_another_member_cannot_undo_it(client):
     register(client, username="dana")
     dana = {"Authorization": f"Bearer {web_login(client, username='dana')}"}
     assert client.post("/api/sharing/undo", json={"id": change["changeId"]}, headers=dana).status_code == 404
+
+
+# ---------------------------------------------------------------- suggestions, comments, the inbox
+
+
+def suggest_routine(client, member, trainer, message=None):
+    body = {"memberId": whoami(client, member), "ops": [{"op": "routine.put", "routine": ROUTINE}]}
+    if message:
+        body["message"] = message
+    return client.post("/api/trainer/ops", json=body, headers=trainer)
+
+
+def test_a_suggest_level_trainer_proposes_and_the_member_decides(client):
+    member, trainer = connected(client, {"plans": "suggest"})
+    answer = suggest_routine(client, member, trainer, "Give this a go")
+    assert answer.status_code == 200, answer.text
+    body = answer.json()
+    assert body["applied"] == 0
+    assert body["suggested"] == 1
+    assert body["suggestionId"]
+    # Nothing was written into the member's plans.
+    assert [r["id"] for r in state_of("lakshan")["routines"]] == ["r1"]
+
+    inbox = client.get("/api/sharing/inbox", headers=member).json()
+    assert inbox["unseen"] == 1
+    item = inbox["items"][0]
+    assert item["kind"] == "suggest"
+    assert item["from"]["name"] == "marco"
+    assert item["message"] == "Give this a go"
+    # What it would do, in words; the operations stay on the server.
+    assert item["summary"][0]["name"] == "Upper A"
+    assert "ops" not in item
+
+    taken = client.post("/api/sharing/inbox/answer", json={"id": item["id"], "accept": True}, headers=member)
+    assert taken.status_code == 200, taken.text
+    assert taken.json()["status"] == "accepted"
+    state = state_of("lakshan")
+    assert len([r for r in state["routines"] if str(r["id"]).startswith("tr_")]) == 1
+    # Accepted changes are the member's own, and undoable like any other.
+    listed = client.get("/api/sharing/changes", headers=member).json()["changes"]
+    assert listed[0]["accepted"] is True
+    assert listed[0]["canUndo"] is True
+
+
+def test_a_suggestion_can_be_left_alone(client):
+    member, trainer = connected(client, {"plans": "suggest"})
+    suggest_routine(client, member, trainer)
+    item = client.get("/api/sharing/inbox", headers=member).json()["items"][0]
+    left = client.post("/api/sharing/inbox/answer", json={"id": item["id"], "accept": False}, headers=member)
+    assert left.json()["status"] == "declined"
+    assert [r["id"] for r in state_of("lakshan")["routines"]] == ["r1"]
+    # And it cannot be answered twice.
+    again = client.post("/api/sharing/inbox/answer", json={"id": item["id"], "accept": True}, headers=member)
+    assert again.status_code == 410
+
+
+def test_a_suggestion_lapses_when_the_connection_ends(client):
+    member, trainer = connected(client, {"plans": "suggest"})
+    suggest_routine(client, member, trainer)
+    item = client.get("/api/sharing/inbox", headers=member).json()["items"][0]
+    client.post("/api/sharing/disconnect", json={"id": client.get("/api/sharing", headers=member).json()["connections"][0]["id"]}, headers=member)
+    answer = client.post("/api/sharing/inbox/answer", json={"id": item["id"], "accept": True}, headers=member)
+    assert answer.status_code == 410
+    assert answer.json()["code"] == "expired"
+    assert [r["id"] for r in state_of("lakshan")["routines"]] == ["r1"]
+
+
+def test_a_comment_lands_in_the_inbox_and_reads_as_read(client):
+    member, trainer = connected(client, {"workouts": "view"})
+    workout_id = "2026-12-15|1000"
+    seed("lakshan", {**state_of("lakshan"), "workouts": [
+        {"d": "2026-12-15", "start": 1000, "end": 2000, "name": "Squat day", "entries": [{"id": "0003", "sets": [{"w": 100, "r": 5}]}]}
+    ]})
+    said = client.post(
+        "/api/trainer/comment",
+        json={"memberId": whoami(client, member), "workoutId": workout_id, "text": "Nice depth on the last set."},
+        headers=trainer,
+    )
+    assert said.status_code == 200, said.text
+    item = client.get("/api/sharing/inbox", headers=member).json()["items"][0]
+    assert item["kind"] == "comment"
+    assert item["text"] == "Nice depth on the last set."
+    assert item["workout"]["name"] == "Squat day"
+    read = client.post("/api/sharing/inbox/answer", json={"id": item["id"]}, headers=member)
+    assert read.json()["status"] == "read"
+
+
+def test_a_comment_needs_the_workouts_category(client):
+    member, trainer = connected(client, {"metrics": "view"})
+    who = whoami(client, member)
+    answer = client.post("/api/trainer/comment", json={"memberId": who, "workoutId": "x", "text": "hi"}, headers=trainer)
+    assert answer.status_code == 403
+    assert answer.json()["code"] == "level"
+
+
+def test_a_comment_needs_a_workout_they_actually_have(client):
+    member, trainer = connected(client, {"workouts": "view"})
+    who = whoami(client, member)
+    # Viewing workouts is enough to comment on one (upstream's permissions.js), but only on a
+    # workout that is really there.
+    answer = client.post("/api/trainer/comment", json={"memberId": who, "workoutId": "x", "text": "hi"}, headers=trainer)
+    assert answer.status_code == 404
+    assert answer.json()["code"] == "no-workout"
+
+
+def test_marking_the_inbox_seen(client):
+    member, trainer = connected(client, {"plans": "suggest"})
+    suggest_routine(client, member, trainer)
+    assert client.get("/api/sharing/inbox", headers=member).json()["unseen"] == 1
+    assert client.post("/api/sharing/inbox/seen", json={}, headers=member).json()["seen"] == 1
+    assert client.get("/api/sharing/inbox", headers=member).json()["unseen"] == 0

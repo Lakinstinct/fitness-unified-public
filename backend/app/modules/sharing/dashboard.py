@@ -28,7 +28,7 @@ from app.modules.opengym_compat.media import find_file
 from app.modules.opengym_compat.routes import OpenGymState
 from app.modules.sharing.codes import new_id
 from app.modules.sharing.dashboard_guard import access_for, note_access, require_user
-from app.modules.sharing.models import ShareChange, ShareGrant
+from app.modules.sharing.models import ShareChange, ShareGrant, ShareInbox
 from app.modules.sharing.routes import _append_log
 from app.modules.sharing.projections import HASH, custom_names, progress_photos, project, summarize
 from app.modules.sharing.ops import OP_CATEGORY, OpError, apply_ops, clean_ops, fingerprint_of
@@ -244,14 +244,18 @@ def trainer_ops(request: Request, db: Db, body: dict[str, Any] | None = None) ->
         return JSONResponse(status_code=problem.status, content={"error": str(problem), "code": problem.code})
 
     allowed: list[dict[str, Any]] = []
+    proposed: list[dict[str, Any]] = []
     refused: list[dict[str, Any]] = []
     for op in ops:
         category = OP_CATEGORY[op["op"]]
-        if not paused and rank(levels.get(category, "off")) >= rank("apply"):
+        level = "off" if paused else levels.get(category, "off")
+        if rank(level) >= rank("apply"):
             allowed.append(op)
+        elif rank(level) >= rank("suggest"):
+            proposed.append(op)
         else:
             refused.append(op)
-    if not allowed:
+    if not allowed and not proposed:
         return JSONResponse(
             status_code=403, content={"error": "they did not let you change that", "code": "level"}
         )
@@ -266,41 +270,149 @@ def trainer_ops(request: Request, db: Db, body: dict[str, Any] | None = None) ->
             "fp": fingerprint_of(state, [one for record in records for one in record["touched"]]),
         }
 
-    written, _ = write_state(db, member.id, mutate)
+    grant = db.scalar(
+        select(ShareGrant).where(
+            ShareGrant.member_id == member.id,
+            ShareGrant.kind == "trainer",
+            ShareGrant.grantee_id == str(user.id),
+            ShareGrant.status == "active",
+        )
+    )
+    suggestion = None
+    if proposed:
+        # Checked now, on a copy, so a proposal the member accepts cannot fail later: what it
+        # would do is worked out here and the same operations are stored for the accept.
+        preview = apply_ops(copy.deepcopy(_state(db, member.id)), proposed, by=by, t=now_ms)
+        suggestion = ShareInbox(
+            id=new_id("i_"),
+            member_id=member.id,
+            at=utcnow(),
+            kind="suggest",
+            status="open",
+            seen=False,
+            by=by,
+            grant_id=grant.id if grant else None,
+            ops=proposed,
+            summary=[record["summary"] for record in preview],
+            cats=sorted({record["cat"] for record in preview}),
+            message=(str(body.get("message") or "").strip()[:300] or None),
+        )
+        db.add(suggestion)
+        _append_log(
+            db,
+            member.id,
+            "suggest.new",
+            actor=by,
+            cat=(suggestion.cats or [None])[0],
+            msg=", ".join(str(one.get("kind")) for one in suggestion.summary or [])[:200],
+        )
+
+    written, _ = write_state(db, member.id, mutate) if allowed else ({"records": [], "fp": {}}, None)
     cats = sorted({record["cat"] for record in written["records"]})
-    change = ShareChange(
-        id=new_id("ch_"),
-        member_id=member.id,
-        at=utcnow(),
-        by=by,
-        grant_id=None,
-        accepted=False,
-        cats=cats,
-        summary=[record["summary"] for record in written["records"]],
-        inverse=[one for record in written["records"] for one in record["inverse"]],
-        touched=[one for record in written["records"] for one in record["touched"]],
-        fp=written["fp"],
-    )
-    db.add(change)
-    _append_log(
-        db,
-        member.id,
-        "trainer.change",
-        actor=by,
-        cat=cats[0] if cats else None,
-        msg=", ".join(
-            " ".join(str(part) for part in (one.get("kind"), one.get("name") or one.get("d") or "") if part)
-            for one in change.summary or []
-        )[:200],
-    )
+    change = None
+    if allowed:
+        change = ShareChange(
+            id=new_id("ch_"),
+            member_id=member.id,
+            at=utcnow(),
+            by=by,
+            grant_id=None,
+            accepted=False,
+            cats=cats,
+            summary=[record["summary"] for record in written["records"]],
+            inverse=[one for record in written["records"] for one in record["inverse"]],
+            touched=[one for record in written["records"] for one in record["touched"]],
+            fp=written["fp"],
+        )
+        db.add(change)
+        _append_log(
+            db,
+            member.id,
+            "trainer.change",
+            actor=by,
+            cat=cats[0] if cats else None,
+            msg=", ".join(
+                " ".join(str(part) for part in (one.get("kind"), one.get("name") or one.get("d") or "") if part)
+                for one in change.summary or []
+            )[:200],
+        )
     db.commit()
     return {
         "ok": True,
         "applied": len(allowed),
+        "suggested": len(proposed),
         "refused": len(refused),
-        "changeId": change.id,
+        "changeId": change.id if change else None,
+        "suggestionId": suggestion.id if suggestion else None,
         "categories": cats,
     }
+
+
+@router.post("/api/trainer/comment")
+def trainer_comment(request: Request, db: Db, body: dict[str, Any] | None = None) -> Any:
+    """A trainer's note on one of the member's workouts, into their inbox.
+
+    Needs the workouts category shared at view or above; nothing about the member is written,
+    only a line they can read and dismiss.
+    """
+
+    user = require_user(request, db)
+    if isinstance(user, JSONResponse):
+        return user
+    body = body or {}
+    try:
+        member = db.get(User, uuid.UUID(str(body.get("memberId") or "")))
+    except (ValueError, TypeError):
+        member = None
+    if member is None or not member.is_active or member.deleted_at is not None:
+        return JSONResponse(status_code=404, content={"error": "no such member", "code": "not-found"})
+
+    levels, paused = access_for(db, user, None, member_id=member.id)
+    if not levels or all(levels.get(c, "off") == "off" for c in CATEGORY_IDS):
+        return JSONResponse(
+            status_code=403, content={"error": "they do not share their training with you", "code": "no-grant"}
+        )
+    # A comment needs workouts shared at view or above (upstream's permissions.js: there is no
+    # "comment" level; commenting is the smallest thing a shared category allows).
+    if paused or rank(levels.get("workouts", "off")) < rank("view"):
+        return JSONResponse(
+            status_code=403, content={"error": "they do not share workouts with you", "code": "level"}
+        )
+
+    text = str(body.get("text") or "").strip()[:1000]
+    if not text:
+        return JSONResponse(status_code=400, content={"error": "say something first", "code": "empty"})
+    workout_id = str(body.get("workoutId") or "")
+    workout = next(
+        (
+            one
+            for one in (_state(db, member.id).get("workouts") or [])
+            if isinstance(one, dict)
+            and str(one.get("id") if one.get("id") is not None else f"{one.get('d')}|{one.get('start')}") == workout_id
+        ),
+        None,
+    )
+    if workout is None:
+        return JSONResponse(status_code=404, content={"error": "no such workout", "code": "no-workout"})
+
+    by = {"kind": "trainer", "id": str(user.id), "name": user.username}
+    item = ShareInbox(
+        id=new_id("i_"),
+        member_id=member.id,
+        at=utcnow(),
+        kind="comment",
+        status="open",
+        seen=False,
+        by=by,
+        grant_id=None,
+        text=text,
+        workout_id=workout_id,
+        workout={"d": workout.get("d"), "name": str(workout.get("name") or "")[:80]},
+    )
+    db.add(item)
+    _append_log(db, member.id, "trainer.comment", actor=by, cat="workouts")
+    db.commit()
+    return {"ok": True, "id": item.id}
 
 
 @router.get("/api/trainer/member/photo")

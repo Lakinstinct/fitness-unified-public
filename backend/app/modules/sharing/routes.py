@@ -36,8 +36,9 @@ from app.core.deps import _user_from_access_token
 from app.modules.opengym_compat.routes import SESSION_COOKIE, _current
 from app.modules.sharing.codes import code_hash, make_code, new_id, normalize_code
 from app.modules.sharing.consent import consent_current, consent_hash, current_consent, language_of
-from app.modules.sharing.ops import apply_restores, fingerprint_of
-from app.modules.sharing.models import ShareChange, ShareCode, ShareConsent, ShareGrant, ShareLogEntry
+from app.modules.sharing.ops import OP_CATEGORY, apply_ops, apply_restores, fingerprint_of
+from app.modules.sharing.scopes import rank
+from app.modules.sharing.models import ShareChange, ShareCode, ShareConsent, ShareGrant, ShareInbox, ShareLogEntry
 from app.modules.sharing.scopes import (
     CATEGORY_IDS,
     TRAINER_DEFAULTS,
@@ -833,6 +834,195 @@ def sharing_undo(request: Request, db: Db, body: dict[str, Any] | None = None) -
     )
     db.commit()
     return {"ok": True}
+
+
+def _inbox_row(item: ShareInbox) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "id": item.id,
+        "at": _ms(item.at),
+        "kind": item.kind,
+        "status": item.status,
+        "seen": bool(item.seen),
+    }
+    for key, value in (
+        ("from", item.by),
+        ("grantId", item.grant_id),
+        ("summary", item.summary),
+        ("cats", item.cats),
+        ("message", item.message),
+        ("text", item.text),
+        ("about", item.about),
+        ("workoutId", item.workout_id),
+        ("workout", item.workout),
+        ("answeredAt", _ms(item.answered_at)),
+    ):
+        if value:
+            row[key] = value
+    # A suggestion's operations are not handed back: what it would do is in `summary`, and the
+    # proposal is the server's to keep until the member answers it.
+    return row
+
+
+@router.get("/api/sharing/inbox")
+def sharing_inbox(request: Request, db: Db, limit: Annotated[int, Query(ge=1, le=200)] = 100) -> Any:
+    """The member's inbox: suggestions, comments and notices, newest first, with what can be undone."""
+
+    user = _require(request, db)
+    if isinstance(user, JSONResponse):
+        return user
+    items = db.scalars(
+        select(ShareInbox).where(ShareInbox.member_id == user.id).order_by(ShareInbox.at.desc()).limit(limit)
+    ).all()
+    cutoff = utcnow() - timedelta(days=UNDO_DAYS)
+    changes = db.scalars(
+        select(ShareChange).where(ShareChange.member_id == user.id).order_by(ShareChange.at.desc()).limit(50)
+    ).all()
+    return {
+        "items": [_inbox_row(item) for item in items],
+        "undo": [
+            {
+                "id": row.id,
+                "at": _ms(row.at),
+                "by": row.by,
+                "accepted": bool(row.accepted),
+                "cats": row.cats or [],
+                "summary": row.summary or [],
+                "undoneAt": _ms(row.undone_at),
+                "canUndo": row.undone_at is None and row.at >= cutoff,
+            }
+            for row in changes
+        ],
+        "unseen": sum(1 for item in items if not item.seen and item.status == "open"),
+    }
+
+
+@router.post("/api/sharing/inbox/seen")
+def sharing_inbox_seen(request: Request, db: Db, body: dict[str, Any] | None = None) -> Any:
+    """Marks items as seen: the ones named, or every unseen one."""
+
+    user = _require(request, db)
+    if isinstance(user, JSONResponse):
+        return user
+    body = body or {}
+    wanted = {str(one) for one in body.get("ids") or []} if isinstance(body.get("ids"), list) else None
+    rows = db.scalars(select(ShareInbox).where(ShareInbox.member_id == user.id, ShareInbox.seen.is_(False))).all()
+    hit = 0
+    for item in rows:
+        if wanted is not None and item.id not in wanted:
+            continue
+        item.seen = True
+        hit += 1
+    db.commit()
+    return {"ok": True, "seen": hit}
+
+
+@router.post("/api/sharing/inbox/answer")
+def sharing_inbox_answer(request: Request, db: Db, body: dict[str, Any] | None = None) -> Any:
+    """Takes or leaves a suggestion; marks a comment or a notice as read.
+
+    Accepting applies exactly the operations the trainer proposed, checked again against the
+    connection as it stands now: a suggestion whose connection has ended, or whose level has
+    been lowered since, is expired rather than applied.
+    """
+
+    user = _require(request, db)
+    if isinstance(user, JSONResponse):
+        return user
+    body = body or {}
+    item = db.get(ShareInbox, str(body.get("id") or ""))
+    if item is None or item.member_id != user.id:
+        return _fail(404, "nothing like that in your inbox", "no-item")
+
+    if item.kind in ("notice", "comment"):
+        item.status = "read"
+        item.seen = True
+        item.answered_at = utcnow()
+        db.commit()
+        return {"ok": True, "status": "read"}
+
+    if item.kind != "suggest":
+        return _fail(400, "cannot answer that", "kind")
+    if item.status != "open":
+        return _fail(410, "that one is not open any more", "not-open", was=item.status)
+
+    grant = db.get(ShareGrant, item.grant_id) if item.grant_id else None
+    if grant is None:
+        grant = db.scalar(
+            select(ShareGrant).where(
+                ShareGrant.member_id == user.id,
+                ShareGrant.kind == "trainer",
+                ShareGrant.grantee_id == str((item.by or {}).get("id")),
+                ShareGrant.status == "active",
+            )
+        )
+    trainer = db.get(User, uuid.UUID(str((item.by or {}).get("id")))) if (item.by or {}).get("id") else None
+    if grant is None or grant.status != "active" or _paused(grant, trainer):
+        item.status = "expired"
+        item.answered_at = utcnow()
+        db.commit()
+        return _fail(410, "that connection ended, so the suggestion did too", "expired")
+
+    if body.get("accept") is not True:
+        item.status = "declined"
+        item.seen = True
+        item.answered_at = utcnow()
+        _append_log(db, user.id, "suggest.decline", actor={"kind": "self", "id": str(user.id), "name": user.username}, peer=item.by)
+        db.commit()
+        return {"ok": True, "status": "declined"}
+
+    # The member saying yes is what lets the change through, not the level they granted: a
+    # suggestion exists exactly because the level was "suggest". What still has to hold is
+    # that the category is shared at all, since they may have turned it off since.
+    levels = clean_scopes(grant.scopes)
+    ops = [op for op in (item.ops or []) if rank(levels.get(OP_CATEGORY.get(op.get("op"), ""), "off")) > 0]
+    if not ops:
+        item.status = "expired"
+        item.answered_at = utcnow()
+        db.commit()
+        return _fail(410, "you lowered what they may change, so that suggestion no longer applies", "level")
+
+    now_ms = int(utcnow().timestamp() * 1000)
+    by = item.by or {}
+    written: dict[str, Any] = {}
+
+    def mutate(state: dict[str, Any]) -> None:
+        records = apply_ops(state, ops, by=by, t=now_ms)
+        written["records"] = records
+        written["fp"] = fingerprint_of(state, [one for record in records for one in record["touched"]])
+
+    from app.modules.sharing.dashboard import write_state
+
+    write_state(db, user.id, mutate)
+    records = written.get("records") or []
+    cats = sorted({record["cat"] for record in records})
+    change = ShareChange(
+        id=new_id("ch_"),
+        member_id=user.id,
+        at=utcnow(),
+        by=by,
+        grant_id=grant.id,
+        accepted=True,
+        cats=cats,
+        summary=[record["summary"] for record in records],
+        inverse=[one for record in records for one in record["inverse"]],
+        touched=[one for record in records for one in record["touched"]],
+        fp=written.get("fp") or {},
+    )
+    db.add(change)
+    item.status = "accepted"
+    item.seen = True
+    item.answered_at = utcnow()
+    _append_log(
+        db,
+        user.id,
+        "suggest.accept",
+        actor={"kind": "self", "id": str(user.id), "name": user.username},
+        peer=by,
+        cat=cats[0] if cats else None,
+        msg=", ".join(str(one.get("kind")) for one in change.summary or [])[:200],
+    )
+    db.commit()
+    return {"ok": True, "status": "accepted", "changeId": change.id}
 
 
 __all__ = ["router", "SESSION_COOKIE"]
