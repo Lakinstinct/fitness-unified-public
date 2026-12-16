@@ -430,3 +430,28 @@ def test_assigning_needs_one_of_your_own_routines(client):
         headers=trainer,
     )
     assert too_many.status_code == 400
+
+
+# ---------------------------------------------------------------- what one connection sees
+
+def test_the_member_can_see_exactly_what_the_trainer_sees(client):
+    member, trainer = connected(client, {"metrics": "view", "workouts": "apply"})
+    grant_id = client.get("/api/sharing", headers=member).json()["connections"][0]["id"]
+    seen = client.get(f"/api/sharing/preview?grant={grant_id}", headers=member)
+    assert seen.status_code == 200, seen.text
+    body = seen.json()
+    # Only what was shared, and nothing beyond a look: the trainer may change workouts, but the
+    # preview is what they see, so every shared category reads as view.
+    assert set(body["shared"]) == {"metrics", "workouts"}
+    assert body["levels"]["workouts"] == "apply"
+    for category in body["shared"]:
+        assert body["levels"][category] != "off"
+    assert "bodyweight" not in body
+
+
+def test_a_preview_of_someone_else_s_connection_is_not_found(client):
+    member, trainer = connected(client, {"metrics": "view"})
+    grant_id = client.get("/api/sharing", headers=member).json()["connections"][0]["id"]
+    register(client, username="dana")
+    dana = {"Authorization": f"Bearer {web_login(client, username='dana')}"}
+    assert client.get(f"/api/sharing/preview?grant={grant_id}", headers=dana).status_code == 404
