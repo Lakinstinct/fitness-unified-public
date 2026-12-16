@@ -147,7 +147,9 @@ def test_a_code_is_read_the_way_it_was_printed(client):
     member, trainer = setup(client)
     code = a_code(client, trainer)
     # Lower case, spaces instead of dashes, no prefix: still the same code.
-    typed = code.replace("-", " ").replace("TR", "").strip().lower()
+    # Only the prefix goes: replace("TR", "") also ate a TR inside the code's own body, which
+    # made this test fail whenever the generator drew one (CI, 2026-12-16).
+    typed = code.removeprefix("TR-").replace("-", " ").strip().lower()
     assert client.post("/api/sharing/code", json={"code": typed}, headers=member).status_code == 200
 
 

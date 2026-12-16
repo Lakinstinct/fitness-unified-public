@@ -220,6 +220,43 @@ def member_detail(
     }
 
 
+@router.get("/api/sharing/preview")
+def sharing_preview(
+    request: Request,
+    db: Db,
+    grant: Annotated[str, Query()],
+    today: Annotated[str | None, Query()] = None,
+) -> Any:
+    """What one connection sees of me, as that connection sees it.
+
+    The same projection the trainer reads, built from the same grant, with every shared
+    category clamped to view: the member is looking at what the trainer sees, not at what
+    the trainer may change. Nothing is written to the log for this - it is their own data,
+    read by them.
+    """
+
+    user = require_user(request, db)
+    if isinstance(user, JSONResponse):
+        return user
+    row = db.get(ShareGrant, grant)
+    if row is None or row.member_id != user.id or row.status == "ended":
+        return JSONResponse(status_code=404, content={"error": "no such connection", "code": "no-grant"})
+    levels = clean_scopes(row.scopes, "view" if row.kind == "lead" else "apply")
+    for category in CATEGORY_IDS:
+        if levels.get(category, "off") != "off":
+            levels[category] = "view"
+    day = today if isinstance(today, str) and len(today) == 10 else _today()
+    return {
+        "member": _person(user),
+        "today": day,
+        "levels": clean_scopes(row.scopes, "view" if row.kind == "lead" else "apply"),
+        **project(_state(db, user.id), levels, today=day),
+        "comments": [],
+        "suggestions": [],
+        "changes": [],
+    }
+
+
 @router.post("/api/trainer/ops")
 def trainer_ops(request: Request, db: Db, body: dict[str, Any] | None = None) -> Any:
     """A trainer's change to a member's training: operations, never a document.
