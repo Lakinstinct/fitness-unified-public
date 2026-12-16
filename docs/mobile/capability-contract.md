@@ -183,6 +183,36 @@ state()                        -> same object as check(), without draining
   it arrives. If Android kills the process mid-run, the page can read that file and rebuild the
   track instead of losing it.
 
+### Starting an activity: what it needs, and the popup when something is off
+
+Two different questions, and the app has to ask both: the **permission** is the app's, and the
+**switch** is the phone's. The app cannot turn the switch on; it can only take the user to it.
+
+```
+startReadiness({ sensors })  -> { ready, blockers: ['location_off' | 'location_imprecise' | 'bluetooth_off'],
+                                  locationEnabled, precise, permission, bluetoothEnabled, needsSensors }
+locationState()              -> { enabled, gpsEnabled, networkEnabled, permission, precise }
+openLocationSettings()       -> opens the phone's location screen
+openBluetoothSettings()      -> opens the phone's Bluetooth screen
+R.addListener('resumed', ...) // the app came back to the front
+```
+
+- **The check happens when he starts an activity, not when the app opens.** Browsing is never
+  interrupted: nothing is checked or shown until a start is tapped.
+- `startReadiness({ sensors })` answers in one call what that activity needs. Location is needed for
+  every activity, precise accuracy for a usable track, and Bluetooth only when `sensors` names a bound
+  power meter, cadence sensor or strap. `blockers` is the list to name in the popup, and `ready` is
+  whether it can go ahead.
+- **`start()` never fails because a switch is off.** It starts, records nothing until location is on,
+  and the snapshot says `locationEnabled: false`.
+- The popup names the missing piece and has one button to the matching settings screen. The page keeps
+  the start he asked for, listens for `resumed`, checks again, and runs that start when it is satisfied;
+  dismissing the popup simply cancels it.
+- `locationEnabled`, `gpsEnabled` and `networkEnabled` also ride on every `check()`/`state()` snapshot,
+  so a page already polling does not need a second call.
+- The popup itself belongs to the shared SPA code, not the shell, because the web app has the same
+  problem in a browser and must show the same thing.
+
 ### Auto-pause, and where it comes from
 
 The detector is a port of Endurain's phone app (`MovementAutoPauseDetector`, endurain-flutter
@@ -228,10 +258,6 @@ Ported from Endurain's phone app (`AnnouncementThresholdCalculator`, `Announceme
 theirs and it fits us: **the page supplies every localized string once, and the native side only
 substitutes values.** That is what lets a recording keep announcing while the WebView is frozen, and
 what keeps translations in the SPA where the rest of them live.
-
-The page that supplies them is Settings → Recording (`views/RecorderSettings.jsx`), which decides
-the choices through `lib/recorder-settings.js` and saves each one as it is made; `views/Record.jsx`
-hands the result to `start()`. The same file decides auto-pause and the countdown.
 
 ```
 await R.start({

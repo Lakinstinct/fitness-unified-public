@@ -643,6 +643,26 @@ public class RecordingService extends Service implements LocationListener {
             out.put("pausedBy", paused ? (autoPaused ? "auto" : "user") : null);
             out.put("autoPauseEnabled", autoPauseEnabled);
             out.put("autoPauseDelaySeconds", autoPauseDelayMs / 1000L);
+            LocationManager lm = ctx == null ? null
+                    : (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+            boolean locationEnabled = false;
+            boolean gpsEnabled = false;
+            boolean networkEnabled = false;
+            if (lm != null) {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        locationEnabled = lm.isLocationEnabled();
+                    } else {
+                        locationEnabled = lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                                || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+                    }
+                    gpsEnabled = lm.isProviderEnabled(LocationManager.GPS_PROVIDER);
+                    networkEnabled = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+                } catch (Exception ignored) { }
+            }
+            out.put("locationEnabled", locationEnabled);
+            out.put("gpsEnabled", gpsEnabled);
+            out.put("networkEnabled", networkEnabled);
             out.put("stepSensor", stepSensor != null);
             out.put("steps", stepTotal);
             out.put("barometer", pressure != null);

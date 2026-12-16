@@ -26,7 +26,10 @@ There are no 480, 720 or 1080 builds in the Android release. Three tiers is all 
 
 ## What each choice would make our APK
 
-Our build without media is about 21 MB. Adding a tier as-is:
+Our build without media measured **46.7 MB** on 16 Dec 2026 (`fitness-unified-0.1.0-v2.11-slim-debug.apk`,
+46,738,462 bytes): 20.4 MB of ML Kit barcode native libraries, 16.5 MB of the SPA's translation
+bundles, 7.9 MB of code. An earlier note here said 21 MB; that was before the barcode scanner and
+the locale bundles were in the build, and it is corrected here. Adding a tier as-is:
 
 | Tier | Media | Our APK, built and measured | Free space needed to install |
 |---|---|---|---|

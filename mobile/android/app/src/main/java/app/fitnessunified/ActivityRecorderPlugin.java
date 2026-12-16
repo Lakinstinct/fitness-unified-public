@@ -5,6 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
+import android.provider.Settings;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
 import android.os.Build;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
@@ -40,6 +43,10 @@ import com.getcapacitor.annotation.PermissionCallback;
  *   await R.setAutoPause({ enabled: false }) // change it mid-recording, or turn it off while it
  *                                            // holds the recording paused, which resumes it
  *   const { points } = await R.takePoints() // drain; the track stays complete in the service
+ *   const ready = await R.startReadiness({ sensors: ['power'] })
+ *   // { ready, blockers: ['location_off'], locationEnabled, precise, bluetoothEnabled, ... }
+ *   await R.openLocationSettings()           // the system switch, for the popup's button
+ *   R.addListener('resumed', (s) => ...)     // the app came back from the settings screen
  *   await R.pause(); await R.resume()
  *   const summary = await R.stop()          // { points, distanceM, durationMs, pausedMs }
  */
@@ -95,6 +102,140 @@ public class ActivityRecorderPlugin extends Plugin {
         call.resolve(RecordingService.snapshot(getContext()));
     }
 
+    /**
+     * What an activity needs before it can record properly, so the page can name the missing piece in
+     * the popup it shows when he taps start.
+     *
+     * `sensors` is the list of ride sensors he has bound ('power', 'cadence', 'hr'), so a ride whose
+     * power meter is not connected is named as such rather than starting a recording that quietly has
+     * no watts in it. Location is required for every activity; precise accuracy is required for a
+     * usable track; Bluetooth is only required when sensors are named.
+     */
+    @PluginMethod
+    public void startReadiness(PluginCall call) {
+        call.resolve(readiness(call.getArray("sensors")));
+    }
+
+    /** The same facts as one object, for the popup and for the resume event. */
+    private JSObject readiness(JSArray sensors) {
+        LocationManager lm = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+        boolean locationEnabled = false;
+        if (lm != null) {
+            try {
+                locationEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                        ? lm.isLocationEnabled()
+                        : lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                                || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+            } catch (Exception ignored) { }
+        }
+        boolean precise = ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+        BluetoothManager bm = (BluetoothManager) getContext().getSystemService(Context.BLUETOOTH_SERVICE);
+        BluetoothAdapter adapter = bm == null ? null : bm.getAdapter();
+        boolean bluetooth = adapter != null && adapter.isEnabled();
+
+        boolean wantsSensors = false;
+        if (sensors != null) {
+            for (int i = 0; i < sensors.length(); i++) {
+                String kind = sensors.optString(i, "");
+                if ("power".equals(kind) || "cadence".equals(kind) || "hr".equals(kind)) {
+                    wantsSensors = true;
+                    break;
+                }
+            }
+        }
+
+        JSArray blockers = new JSArray();
+        if (!locationEnabled) blockers.put("location_off");
+        if (locationEnabled && !precise) blockers.put("location_imprecise");
+        if (wantsSensors && !bluetooth) blockers.put("bluetooth_off");
+
+        JSObject out = new JSObject();
+        out.put("ready", blockers.length() == 0);
+        out.put("blockers", blockers);
+        out.put("locationEnabled", locationEnabled);
+        out.put("precise", precise);
+        out.put("permission", permissionState().toString());
+        out.put("bluetoothEnabled", bluetooth);
+        out.put("needsSensors", wantsSensors);
+        return out;
+    }
+
+    /** Opens the phone's Bluetooth screen, for the sensor case in the same popup. */
+    @PluginMethod
+    public void openBluetoothSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("This phone would not open its Bluetooth settings", "unavailable");
+        }
+    }
+
+    /**
+     * The app came back to the front, most often from the settings screen the popup sent him to. The
+     * page listens for this to run the start he asked for, now that the switch is on, and nothing
+     * about it interrupts browsing.
+     */
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        notifyListeners("resumed", readiness(null));
+    }
+
+    /**
+     * Whether the phone's own location switch is on, separately from whether this app has the
+     * permission. Both matter and they are different questions: the permission is the app's, the
+     * switch is the device's, and the app cannot turn the switch on itself. The page asks this when
+     * it opens and again when a recording starts, and offers the settings screen when it is off.
+     */
+    @PluginMethod
+    public void locationState(PluginCall call) {
+        LocationManager lm = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+        boolean enabled = false;
+        boolean gps = false;
+        boolean network = false;
+        if (lm != null) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    enabled = lm.isLocationEnabled();
+                } else {
+                    enabled = lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                            || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+                }
+                gps = lm.isProviderEnabled(LocationManager.GPS_PROVIDER);
+                network = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+            } catch (Exception ignored) { }
+        }
+        JSObject out = new JSObject();
+        out.put("enabled", enabled);
+        out.put("gpsEnabled", gps);
+        out.put("networkEnabled", network);
+        out.put("permission", permissionState().toString());
+        // Precise means fine location was granted, which a recording needs for a usable track.
+        out.put("precise", ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED);
+        call.resolve(out);
+    }
+
+    /**
+     * Opens the phone's location screen so the user can turn the switch on themselves. An app cannot
+     * do it for them; it can only take them to the right place.
+     */
+    @PluginMethod
+    public void openLocationSettings(PluginCall call) {
+        try {
+            Intent intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("This phone would not open its location settings", "unavailable");
+        }
+    }
+
     @PluginMethod
     public void start(PluginCall call) {
         if (permissionState() != PermissionState.GRANTED) {
@@ -109,6 +250,9 @@ public class ActivityRecorderPlugin extends Plugin {
         putAnnouncements(intent, call.getObject("announcements"));
         putCountdown(intent, call.getObject("countdown"));
         ContextCompat.startForegroundService(getContext(), intent);
+        // The recording starts either way: with the phone's location switch off it simply has no
+        // fixes yet, and the snapshot's locationEnabled tells the page to offer the switch instead of
+        // reporting a failure. Turning the switch on mid-recording starts the track from there.
         call.resolve(RecordingService.snapshot(getContext()));
     }
 

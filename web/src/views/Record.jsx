@@ -34,6 +34,8 @@ import {
   recorder,
 } from '../lib/cardio.js'
 import { recorderStartOptions } from '../lib/recorder-settings.js'
+import { ensureLocation, onReturn } from '../lib/location-prompt.js'
+import { LOCATION_OK, locationCopy, locationStatus } from '../lib/location.js'
 import { useStore } from '../store/useStore.js'
 
 const SPORTS = [
@@ -57,9 +59,14 @@ export default function Record() {
   // What has been recorded so far, drawn as it arrives: the same points the spool
   // file holds, drained every few seconds while the service records.
   const [live, setLive] = useState([])
+  // Whether this device will give a fix at all, and why not: shown as one line, never a wall.
+  // Browsing the app does not depend on it; starting a recording asks instead of failing.
+  const [location, setLocation] = useState(null)
   const points = useRef([])
   const startedAt = useRef(null)
   const poll = useRef(null)
+  // A start that is waiting for the person to come back from the location settings.
+  const pendingStart = useRef(false)
 
   const refreshQueue = useCallback(async () => {
     const items = await listQueue()
@@ -90,8 +97,20 @@ export default function Record() {
       }
     })()
     refreshQueue()
+    locationStatus().then(answer => { if (!cancelled) setLocation(answer) }).catch(() => {})
+    // A person who went to the settings screen to switch location on comes back to this page:
+    // re-read the answer, and start the recording they asked for if it can start now.
+    const stop = onReturn(async () => {
+      const answer = await locationStatus().catch(() => null)
+      if (answer) setLocation(answer)
+      if (answer?.state === LOCATION_OK && pendingStart.current) {
+        pendingStart.current = false
+        start()
+      }
+    })
     return () => {
       cancelled = true
+      stop()
       if (poll.current) clearInterval(poll.current)
     }
   }, [refreshQueue])
@@ -134,6 +153,14 @@ export default function Record() {
     setError(null)
     setSent(null)
     try {
+      // Location off, or not allowed, is not a failure: it is a question, asked here, once.
+      const where = await ensureLocation()
+      setLocation(where.status)
+      if (!where.ok) {
+        // They took the offer, so they are on their way to the switch: start when they are back.
+        pendingStart.current = where.prompted
+        return
+      }
       const permission = await plugin.check().catch(() => null)
       if (permission?.permission && permission.permission !== 'granted') {
         await plugin.requestPermission()
@@ -158,6 +185,16 @@ export default function Record() {
       )
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function fixLocation() {
+    const where = await ensureLocation()
+    setLocation(where.status)
+    if (!where.ok && where.prompted) pendingStart.current = true
+    if (where.ok && pendingStart.current) {
+      pendingStart.current = false
+      start()
     }
   }
 
@@ -300,6 +337,25 @@ export default function Record() {
           <Icon name="gear" />
         </button>
       </div>
+
+      {/* Location off is a state, not an error: one line, one button, and the rest of the page
+          stays usable. Starting a recording asks the same question (start(), below). */}
+      {location && location.state !== LOCATION_OK && (
+        <div className="list" style={{ marginBottom: 16 }}>
+          <Row
+            icon="location"
+            iconTint="var(--orange)"
+            title={locationCopy(location.state, { native: location.native }).title}
+            subtitle={locationCopy(location.state, { native: location.native }).text}
+          >
+            {locationCopy(location.state, { native: location.native }).action && (
+              <Button onClick={fixLocation}>
+                {locationCopy(location.state, { native: location.native }).action}
+              </Button>
+            )}
+          </Row>
+        </div>
+      )}
 
       {error && (
         <div className="list" style={{ marginBottom: 16 }}>

@@ -63,7 +63,8 @@ jobs:
         # here. The whole web suite is a follow-up (issue #8).
         run: npx vitest run src/lib/cardio.test.js src/lib/mobile-session.test.js \
           src/lib/recorder-settings.test.js src/views/RecorderSettings.test.jsx \
-          src/views/settings-pages.test.jsx
+          src/views/settings-pages.test.jsx \
+          src/lib/location.test.js src/lib/location-prompt.test.js
       - name: Build the web app
         working-directory: web
         run: npx vite build

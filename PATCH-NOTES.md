@@ -1,36 +1,27 @@
-# Android patch v2.11 - all six pieces of issue #24 in one drop
+# Android patch v2.13 - start-time readiness, and the resume that runs his start
 
-This supersedes v2.5 through v2.10. Those were sent one piece at a time; publish **this** one instead,
-because the pieces reference each other (the service calls the detector, the scheduler, the barometer
-and the step counter) and a partial drop would not compile.
+Code plus docs, on top of v2.12. 88 app tests green, debug APK builds.
 
-88 app tests green, debug APK builds.
+## What changed from v2.12
 
-## The six pieces
+- **No check at app open.** The shell never checks or shows anything on its own; browsing is untouched.
+- `startReadiness({ sensors })` answers, in one call, what a start needs:
+  `{ ready, blockers: ['location_off' | 'location_imprecise' | 'bluetooth_off'], locationEnabled,
+  precise, permission, bluetoothEnabled, needsSensors }`. Location for every activity, precise accuracy
+  for a usable track, Bluetooth only when a bound power meter, cadence sensor or strap is named.
+- `openBluetoothSettings()` for the sensor case, beside `openLocationSettings()`.
+- A `resumed` event fires whenever the app comes back to the front, carrying the same readiness object.
+  That is what lets the page run the start he asked for once he returns from the settings screen, and
+  what makes the flow survive Android killing the page in the background.
+- `start()` still never fails on a switch being off, and the location fields still ride on every
+  snapshot.
 
-1. **Auto-pause**, ported from Endurain's `MovementAutoPauseDetector` with its shared vectors. 12 tests.
-2. **Spoken announcements**, ported from their threshold calculator, scheduler and speech builder. The
-   page sends the localized strings; native only substitutes values. 34 tests.
-3. **The start countdown**, in the service rather than the page, because a frozen WebView would stall a
-   page-driven countdown. 5 tests.
-4. **Power and cadence**, ported from their GATT clients and vectors, in the existing heart-rate plugin
-   because they share the scan, the permission and the connection. 22 tests.
-5. **Barometric elevation**, ours: pressure to altitude plus a gated climb and descent accumulator. 9 tests.
-6. **Steps**, ours from FitoTrack's approach: the counter's difference from a per-recording baseline. 6 tests.
+## The flow this gives the SPA
 
-## Files
-
-Main: `AutoPauseDetector`, `GeoDistance`, `AnnouncementThresholds`, `AnnouncementState`,
-`AnnouncementSpeech`, `AnnouncementScheduler`, `StartCountdown`, `BleParsers`, `SensorReadings`,
-`Barometer`, `StepCounter`, `RecordingService`, `ActivityRecorderPlugin`, `HeartRateSensorPlugin`,
-`res/values/strings.xml`, `AndroidManifest.xml` (ACTIVITY_RECOGNITION).
-
-Tests: one file per piece, `app/src/test/java/app/fitnessunified/`.
-
-Docs: `docs/mobile/capability-contract.md` (every new method and field), `docs/mobile/parity-mobile.md`
-(E1, E2, E3), `docs/mobile/decisions.md` (decision 22).
-
-## Not done
-
-Nothing here is done by the rule that matters: each piece has to run on his phone with the screen off.
-Power and cadence also need sensors on his bike, and the barometer needs a phone that has one.
+1. He taps start for an activity.
+2. The page calls `startReadiness({ sensors })`.
+3. If `ready`, start as normal.
+4. If not, show one popup naming the blocker with a button to the matching settings screen, and remember
+   the activity he asked for. Dismissing cancels it.
+5. On `resumed`, check again and run the remembered start if it is now satisfied. Nothing is shown to him
+   while he browses.
