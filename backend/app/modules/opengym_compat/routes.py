@@ -27,6 +27,7 @@ from app.core.config import get_settings
 from app.core.db import Base, TimestampMixin, get_db, utcnow
 from app.core.security import create_token, decode_token, hash_password, verify_password
 from app.modules.auth.models import Session as AuthSession
+from app.modules.sharing.models import ShareGrant
 from app.modules.users.models import User
 
 SESSION_COOKIE = "fu_session"
@@ -262,15 +263,35 @@ def _coach_config() -> dict[str, Any] | None:
         return None
 
 
+def _trainer_roles(db: DbSession, user: User) -> dict[str, bool]:
+    """The trainer roles this account holds.
+
+    A trainer is someone at least one member has connected to, so the dashboard appears
+    the first time a member says yes and never before. Gym leads are phase 4, so lead is
+    always false; the screens read it and show no gym surfaces until it is true.
+    """
+
+    row = db.execute(
+        select(ShareGrant.id).where(
+            ShareGrant.grantee_id == str(user.id),
+            ShareGrant.kind == "trainer",
+            ShareGrant.status == "active",
+        ).limit(1)
+    ).first()
+    return {"trainer": row is not None, "lead": False}
+
+
 @router.get("/config")
 def config(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
     """What the sign-in screen and the boot read."""
 
-    coach = _coach_config() if _current(request, db) is not None else None
+    user = _current(request, db)
+    settings = get_settings()
+    coach = _coach_config() if user is not None else None
     return {
         "invite_only": False,
         "allow_guest": False,
-        "signed_in": _current(request, db) is not None,
+        "signed_in": user is not None,
         "password_login": True,
         # The merged backend reads a plain JSON body on the data routes.
         "gzip_body": False,
@@ -279,6 +300,11 @@ def config(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[
         # Present only when an identity provider is configured: openGym's client
         # shows its SSO button on this key alone.
         **({"oidc": _oidc_config} if (_oidc_config := _oidc_public()) else {}),
+        # Trainers and gyms (docs/TRAINERS.md): only to a session and only when on, so the
+        # app shows no trace of the feature anywhere else. `roles` decides whether the
+        # trainer dashboard appears; every trainer route checks the grant again anyway.
+        **({"trainers": {"on": True, "leadAccess": "row", "roles": _trainer_roles(db, user)}}
+           if (settings.trainers and user is not None) else {}),
     }
 
 

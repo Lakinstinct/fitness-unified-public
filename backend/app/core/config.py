@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     # admin made. Off by default, as openGym ships it.
     invite_only: bool = False
 
+    # Trainers and gyms (docs/TRAINERS.md). On by default: the member's side and the
+    # trainer's dashboard are built end to end, and openGym's own screens for them are
+    # what the app shows. Set FU_TRAINERS=0 to hide every trace of the feature.
+    trainers: bool = True
+
     # The Coach: openGym's own module, run as a separate service (coach/). Empty
     # means this instance has no Coach, and its screens say so.
     coach_url: str = ""
