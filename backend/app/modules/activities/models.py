@@ -61,6 +61,10 @@ class Activity(TimestampMixin, SoftDeleteMixin, Base):
     start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     end_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     timezone: Mapped[str | None] = mapped_column(String(64))
+    # Where it started, reverse-geocoded once at import: "Bengaluru, India". Empty
+    # when the file carries no positions (a treadmill run) or the geocoder could
+    # not answer, and the screen then prints no place rather than a wrong one.
+    place: Mapped[str | None] = mapped_column(String(160))
 
     distance_m: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     total_elapsed_time_s: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
@@ -236,6 +240,26 @@ class ActivityWorkoutStep(TimestampMixin, Base):
     exercise_weight: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
     exercise_category: Mapped[int | None] = mapped_column(Integer)
     exercise_name: Mapped[int | None] = mapped_column(Integer)
+
+
+class GeocodePlace(TimestampMixin, Base):
+    """One reverse-geocoded cell: the answer for a rounded start point.
+
+    A row means the cell has been asked about. An empty ``place`` is an answer
+    too (open water, unmapped ground), so the next activity from the same cell
+    does not ask again. Three decimals is about 110 m: the same park or gym is one
+    cell, the next street is not.
+    """
+
+    __tablename__ = "geocode_places"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    lat: Mapped[Decimal] = mapped_column(Numeric(8, 3), nullable=False)
+    lon: Mapped[Decimal] = mapped_column(Numeric(9, 3), nullable=False)
+    place: Mapped[str | None] = mapped_column(String(160))
+    source: Mapped[str] = mapped_column(String(24), default="nominatim", nullable=False)
+
+    __table_args__ = (UniqueConstraint("lat", "lon", name="uq_geocode_places_cell"),)
 
 
 class ImportJob(TimestampMixin, Base):
