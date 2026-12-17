@@ -20,9 +20,17 @@ page.on('response', r => { if (r.status() >= 400) errors.push(`${r.status()} ${r
 await page.goto(BASE + '/activities', { waitUntil: 'networkidle' })
 await page.waitForTimeout(1500)
 
+// Sign in if the saved session is gone: the refresh cookie belongs to the browser, not the file.
+if (page.url().includes('/login')) {
+  await page.locator('input[name="username"], input[type="text"]').first().fill(process.env.EU_USER || 'lakshan')
+  await page.locator('input[type="password"]').first().fill(process.env.EU_PASS || 'Harness-Pass-123456!')
+  await page.locator('button[type="submit"]').first().click()
+  await page.waitForTimeout(4000)
+}
+
 const bytes = readFileSync(GPX).toString('base64')
 const result = await page.evaluate(async ({ api, name, b64 }) => {
-  const refresh = await fetch(api + '/api/v1/auth/refresh', { method: 'POST', credentials: 'include' })
+  const refresh = await fetch(api + '/api/v1/auth/refresh', { method: 'POST', credentials: 'include', headers: { 'X-Client-Type': 'web', Accept: 'application/json' } })
   if (!refresh.ok) return { step: 'refresh', status: refresh.status, body: (await refresh.text()).slice(0, 200) }
   const body = await refresh.json()
   const token = body.access_token || body.accessToken || body.token
@@ -34,7 +42,7 @@ const result = await page.evaluate(async ({ api, name, b64 }) => {
   form.append('file', new Blob([buf], { type: 'application/gpx+xml' }), name)
   const upload = await fetch(api + '/api/v1/activities/upload', {
     method: 'POST', credentials: 'include', body: form,
-    headers: { Authorization: 'Bearer ' + token, 'Idempotency-Key': '"endurain-parity-1"' },
+    headers: { Authorization: 'Bearer ' + token, 'X-Client-Type': 'web', 'Idempotency-Key': '"endurain-parity-1"' },
   })
   return { step: 'upload', status: upload.status, body: (await upload.text()).slice(0, 300) }
 }, { api: API, name: 'run.gpx', b64: bytes })
