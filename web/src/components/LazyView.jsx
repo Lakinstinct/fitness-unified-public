@@ -1,4 +1,4 @@
-import { Suspense, use } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 
 /**
  * A screen in its own chunk (App.jsx), fetched once the app is idle after the start (`prefetch`
@@ -15,8 +15,20 @@ export function lazyView(load, prefetch) {
   let pending = null
   const fetchIt = () => (pending ||= load().then(m => { View = m.default; return m }, e => { pending = null; throw e }))
   if (prefetch) prefetch.push(fetchIt)
+  // No `use()` here. Calling it while the chunk was missing and then skipping it once it arrived
+  // changed the hook order between the two renders, and React warned about it on every screen
+  // opened for the first time ("called use() to suspend in a previous render but did not call use()
+  // when it finished"). A plain state flag does the same job with a stable hook order, and still
+  // renders in the same frame when the chunk was prefetched, which is the case that mattered.
   function Loaded(props) {
-    if (!View) use(fetchIt())
+    const [ready, setReady] = useState(() => View !== null)
+    useEffect(() => {
+      if (View) return undefined
+      let live = true
+      fetchIt().then(() => { if (live) setReady(true) }, () => {})
+      return () => { live = false }
+    }, [])
+    if (!ready || !View) return null
     return <View {...props} />
   }
   return function LazyView(props) {
