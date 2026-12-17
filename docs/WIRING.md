@@ -54,8 +54,6 @@ it would take, cheapest first.
 - none left after the trainer fix; the rest below are missing outright.
 
 **A small backend route, model already present:**
-- `/api/push/rest-timer`, `/api/push/rest-timer/cancel` — the rest-timer notification itself. It
-  needs a delayed send that survives a restart, so it is a job, not a route.
 - `/api/account/delete` — a member deleting their own account (`store/useStore.js:2214`).
   `/api/admin/user/delete` exists for an admin deleting someone else; the self-delete has to
   decide what happens to an owner account and to shared media, which is why it was left.
@@ -78,6 +76,28 @@ it would take, cheapest first.
 - `/api/media/` — called with no hash after it (`components/TrainerPhotos.jsx`,
   `lib/media-sync.js`); the route is `/api/media/{hash}`, so this is a caller bug, not a missing
   route.
+
+## Closed since the first pass
+
+- **The rest-timer push.** `POST /api/push/rest-timer` books a push for the end of a rest, one
+  timer per device, and `/rest-timer/cancel` drops it. Verified by booking two seconds against a
+  subscribed device and watching the send attempt happen. It lives in the API process, so a
+  restart loses a pending timer and a second worker would not see it: the durable version is a
+  row polled by a worker, the same shape `import_jobs` already has.
+- **The entry points of features this server does not serve** are gone rather than left looking
+  alive. `web/src/lib/build-caps.js` now carries `SERVER_MISSING_MODULES = ['integrations', 'watch']`,
+  set before the first frame, so their Settings rows, Modules switches, cards and search hits are
+  not drawn and the watch relay is never started. Verified: neither word appears on Home or on
+  Settings → Modules, and no `/api/watch/*` request is made. The honest fix is a capability list
+  the server publishes; this is a stand-in and says so in the file.
+- **Admin → gyms** hid itself when `/api/admin/gyms` answers 404, instead of showing a heading, a
+  create button and role controls that cannot work.
+- **A conditional `use()`** in `web/src/components/LazyView.jsx` warned on every screen opened for
+  the first time. Replaced with a state flag; the warning is gone on eight routes and the suites
+  that cover it pass.
+- **Community and sharing** turned out not to be dead: `views/Library.jsx` asks `libraryOn` from
+  the server's config first, and `views/Community.jsx` says "This server has no community
+  library" rather than failing. Nothing to change there.
 
 ## Not yet verified
 
