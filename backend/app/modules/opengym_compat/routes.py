@@ -247,10 +247,17 @@ def login_password_reset(
 
 
 class DeleteAccountIn(BaseModel):
-    """The name typed back, and the proof it is the account's owner asking."""
+    """The name typed back, and the proof it is the account's owner asking.
+
+    The proof arrives as ``current`` from the app's ProveOwner step, the same shape every other
+    "confirm it is you" call sends, and as ``password`` from a script or a curl. Both are read,
+    because they are the same password and the screen was sending a field the route never looked
+    at: the delete went out with no proof and was refused as if the person had typed nothing.
+    """
 
     name: str
     password: str | None = None
+    current: str | None = None
 
 
 @router.post("/account/delete")
@@ -276,11 +283,12 @@ def delete_own_account(
         return {"error": "not signed in", "code": "unauthorized"}
     if (payload.name or "").strip().lower() != user.username.lower():
         return _fail(response, 400, "type your name exactly to confirm", "name")
-    if not payload.password:
+    given = payload.password or payload.current
+    if not given:
         # openGym's screen can also prove it with a passkey; that ceremony is not wired here, and
         # saying so is better than deleting an account on a name alone.
         return _fail(response, 400, "confirm with your password", "proof")
-    if not verify_password(payload.password, user.hashed_password):
+    if not verify_password(given, user.hashed_password):
         return _fail(response, 400, "that password is wrong", "proof")
     if user.is_owner:
         return _fail(response, 400, "the owner cannot delete this account; hand the role on first", "owner")

@@ -1506,9 +1506,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         </>}
       </Section>}
       {/* Signed in or paired: the account can be deleted from here (App Store rule 5.1.1(v)). A
-          phone in local-only mode has no account; "Reset everything" in Data & backup wipes it. */}
-      {user && !DEMO && <Section>
-        <DeleteAccountRow exportBackup={doExport} exportBackupZip={doExportZip} hasMedia={hasMedia} done={() => nav('/home')} />
+          phone in local-only mode has no account; "Reset everything" in Data & backup wipes it.
+          The row used to need the local profile in the store, which a browser signed in with a
+          password cookie does not have, so the row was missing for exactly the people who could
+          use it. The server's own answer decides now. */}
+      {(user || serverAccount) && !DEMO && <Section>
+        <DeleteAccountRow exportBackup={doExport} exportBackupZip={doExportZip} hasMedia={hasMedia} accountName={(user && user.name) || (serverAccount && serverAccount.name) || ''} done={() => nav('/home')} />
       </Section>}
       {/* The connection banner already says this to a guest; the line is for when it is switched
           off, or its × hid it (#454). */}
@@ -1548,6 +1551,17 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
   const [q, setQ] = useState(() => (key && lastQuery.key === key ? lastQuery.q : ''))
   const set = v => { lastQuery = { q: v, key }; setQ(v) }
   const hits = q.trim() ? searchSettings(q, ctx) : null
+  // A browser signed in with a password has a server session but no local profile in the store,
+  // so the store's user is null there. The server's own answer is what makes the account rows
+  // reachable; without it "Delete my account" was missing for exactly the people it is for.
+  const [serverAccount, setServerAccount] = useState(null)
+  useEffect(() => {
+    if (user || DEMO) { setServerAccount(null); return undefined }
+    let gone = false
+    api('/api/me').then(me => { if (!gone && me && me.user && me.user.id) setServerAccount(me.user) }).catch(() => {})
+    return () => { gone = true }
+  }, [user])
+
   // The account card: who this is, and the one line that matters about it.
   const acct = DEMO ? { title: t('Demo'), sub: t('Example data, only in this browser.') }
     : user ? {

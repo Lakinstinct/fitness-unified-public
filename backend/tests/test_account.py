@@ -315,7 +315,12 @@ def test_a_member_can_delete_their_own_account_but_the_owner_cannot(client):
     assert client.post("/api/account/delete", json={"name": "nope", "password": "another-horse-9"}).json()["code"] == "name"
     assert client.post("/api/account/delete", json={"name": "mira"}).json()["code"] == "proof"
     assert client.post("/api/account/delete", json={"name": "mira", "password": "wrong-one"}).json()["code"] == "proof"
-    done = client.post("/api/account/delete", json={"name": "mira", "password": "another-horse-9"})
+    # The app's ProveOwner step sends the password as "current", the same field every other
+    # "confirm it is you" call uses. The route read only "password", so the screen's delete went
+    # out with no proof and was refused: this is that regression, pinned.
+    assert client.post("/api/account/delete", json={"name": "mira", "current": "wrong-one"}).json()["code"] == "proof"
+
+    done = client.post("/api/account/delete", json={"name": "mira", "current": "another-horse-9"})
     assert done.status_code == 200, done.text
     assert client.get("/api/me").status_code == 401
     gone = client.post("/api/login/password", json={"name": "mira", "password": "another-horse-9"})
