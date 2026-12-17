@@ -385,6 +385,42 @@ def get_activity(
     return detail
 
 
+@router.get("/{activity_id}/splits", response_model=dict)
+def get_splits(
+    activity_id: uuid.UUID,
+    user: CurrentUser,
+    db: Annotated[DbSession, Depends(get_db)],
+    unit: str = "km",
+) -> dict:
+    """The per-unit table: distance, time, pace, climb and heart rate for each whole kilometre.
+
+    Computed here once so the screen, the API and anything else that asks agree, and so a phone
+    does not have to walk tens of thousands of samples to draw a table.
+    """
+
+    from app.modules.activities import splits as splits_module
+    from app.modules.activities.models import ActivityStream
+
+    row = db.get(Activity, activity_id)
+    if row is None or row.user_id != user.id or row.deleted_at is not None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+
+    streams = {
+        stream.stream_type: stream.values
+        for stream in db.scalars(
+            select(ActivityStream).where(ActivityStream.activity_id == row.id)
+        )
+    }
+    rows = splits_module.splits(
+        distance=streams.get("distance"),
+        time=streams.get("time"),
+        altitude=streams.get("altitude"),
+        heart_rate=streams.get("heart_rate"),
+        unit="mi" if unit == "mi" else "km",
+    )
+    return splits_module.to_payload(rows, unit="mi" if unit == "mi" else "km")
+
+
 @router.get("/{activity_id}/streams/{stream_type}", response_model=dict)
 def get_stream(
     activity_id: uuid.UUID,

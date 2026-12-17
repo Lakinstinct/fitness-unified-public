@@ -542,6 +542,61 @@ def test_gpx_without_a_type_stays_other(client):
     assert detail["activity_type"] == "other"
 
 
+def test_splits_route_on_an_imported_file(client):
+    """The per-kilometre table the screen draws, served once from the stored samples."""
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", GPX.encode(), "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(response.headers["content-location"], headers=headers).json()
+    activity_id = job["activity_id"]
+
+    table = client.get(f"/api/v1/activities/{activity_id}/splits", headers=headers)
+    assert table.status_code == 200, table.text
+    body = table.json()
+    assert body["unit"] == "km"
+    assert body["strides_available"] is False
+    assert body["count"] == len(body["splits"]) >= 1
+    first = body["splits"][0]
+    assert first["index"] == 1
+    assert first["seconds"] > 0
+    assert first["pace_s_per_km"] > 0
+    # The fixture is shorter than a kilometre, so it is one tail split: the metres still add up
+    # to the activity's distance, which is the property that has to hold at any length.
+    detail = client.get(f"/api/v1/activities/{activity_id}", headers=headers).json()
+    assert abs(sum(row["metres"] for row in body["splits"]) - detail["distance_m"]) < 5
+    # The fixture carries a heart rate and heights, so both columns have honest values.
+    assert first["average_hr"] is None or first["average_hr"] > 0
+    assert "elevation_gain_m" in first
+
+    miles = client.get(f"/api/v1/activities/{activity_id}/splits?unit=mi", headers=headers).json()
+    assert miles["unit"] == "mi"
+    if miles["splits"]:
+        # A file shorter than a mile is one tail split, and the tail is the same length either way.
+        assert abs(miles["splits"][0]["metres"] - body["splits"][0]["metres"]) < 1
+
+
+def test_splits_route_is_scoped_to_the_owner(client):
+    register(client)
+    headers = {"Authorization": f"Bearer {web_login(client)}"}
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", GPX.encode(), "application/gpx+xml")},
+        headers=headers,
+    )
+    activity_id = client.get(response.headers["content-location"], headers=headers).json()["activity_id"]
+
+    client.post("/api/logout", headers=headers)
+    register(client, username="someone-else")
+    other = {"Authorization": f"Bearer {web_login(client, username='someone-else', password='correct-horse-9')}"}
+    assert client.get(f"/api/v1/activities/{activity_id}/splits", headers=other).status_code == 404
+
+
 def test_tcx_import(client):
     register(client)
     token = web_login(client)

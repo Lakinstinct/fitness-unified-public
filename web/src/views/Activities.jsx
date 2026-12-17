@@ -16,6 +16,7 @@ import TrackMap, { trackOf } from '../components/TrackMap.jsx'
 import { unitMarkers, splits as splitsOf, elevationSeries, climb, atDistance } from '../lib/activity-geo.js'
 import { useUI } from '../store/useUI.js'
 import { EditActivitySheet, GearSheet, DeleteActivitySheet, visibilityLabel } from '../components/ActivitySheets.jsx'
+import SplitsTable from '../components/SplitsTable.jsx'
 
 async function apiGet(path) {
   // lib/mobile-session.js: a cookie in the browser, a bearer token on the phone.
@@ -160,6 +161,7 @@ export function ActivityDetail() {
   // The other streams the route screen needs: distance, height, speed and heart rate at each
   // sample. Whatever the file did not carry stays absent, and the screen says nothing about it.
   const [geo, setGeo] = useState({})
+  const [serverSplits, setServerSplits] = useState(null)
   const [scrub, setScrub] = useState(null)
   const [candidates, setCandidates] = useState(null)
   const [linkError, setLinkError] = useState(null)
@@ -298,6 +300,17 @@ export function ActivityDetail() {
     return () => { gone = true }
   }, [activity, id])
 
+  // The per-kilometre table, computed on the server from the same stored samples. It is fetched
+  // once per activity; if it cannot be reached the view falls back to working it out locally.
+  useEffect(() => {
+    if (!activity) return
+    let gone = false
+    apiGet(`/api/v1/activities/${id}/splits`).then(payload => {
+      if (!gone) setServerSplits(payload)
+    }).catch(() => {})
+    return () => { gone = true }
+  }, [activity, id])
+
   // A heart-rate curve, drawn with openGym's own chart: the streams are stored per
   // sample, so the points are just (timestamp, value) pairs.
   useEffect(() => {
@@ -326,12 +339,30 @@ export function ActivityDetail() {
   const routeStreams = { latlng: track, distance: geo.distance, time: geo.time, speed: geo.speed, heart_rate: geo.heart_rate }
   const markers = unitMarkers(routeStreams)
   const kmSplits = splitsOf(routeStreams)
+  // The server computes the same table once; this is the fallback for when it cannot be reached,
+  // so an offline phone still draws the rows it can work out from the stored samples.
+  const localSplits = kmSplits.length ? {
+    unit: 'km',
+    strides_available: false,
+    fastest_index: kmSplits.length > 1 ? kmSplits.reduce((best, row, i) => (row.pace < kmSplits[best].pace ? i : best), 0) + 1 : null,
+    splits: kmSplits.map((row, i) => ({
+      index: i + 1,
+      label: row.label,
+      metres: row.metres,
+      seconds: row.seconds,
+      pace_s_per_km: row.pace,
+      elevation_gain_m: null,
+      elevation_loss_m: null,
+      average_hr: null,
+      strides: null,
+    })),
+  } : null
+  const table = serverSplits && serverSplits.splits && serverSplits.splits.length ? serverSplits : localSplits
   const profile = elevationSeries({ latlng: track, distance: geo.distance, altitude: geo.altitude })
   const hills = (activity.elevation_gain_m != null || activity.elevation_loss_m != null)
     ? { up: Math.round(activity.elevation_gain_m || 0), down: Math.round(activity.elevation_loss_m || 0) }
     : climb({ altitude: geo.altitude })
   const scrubbed = scrub == null ? null : atDistance(routeStreams, scrub)
-  const fastest = kmSplits.length > 1 ? Math.min(...kmSplits.map(part => part.pace)) : null
   const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
   const heights = profile.map(([, value]) => value)
   const low = heights.length ? Math.min(...heights) : 0
@@ -424,13 +455,7 @@ export function ActivityDetail() {
       </div>
     </div>}
 
-    {kmSplits.length > 0 && <div className="list" style={{ marginBottom: 16 }}>
-      <div className="hdr" style={{ paddingInline: 0 }}><h2 style={{ margin: 0 }}>{t('Splits')}</h2></div>
-      {kmSplits.map(part => <Row key={part.label + part.metres}
-        icon={fastest != null && part.pace === fastest ? 'bolt' : 'clock'}
-        title={part.label === '+' ? t('Last {0} m', Math.round(part.metres)) : t('{0} km', part.label)}
-        value={`${clock(part.pace)} /km · ${clock(part.seconds)}`} />)}
-    </div>}
+    {table && <SplitsTable table={table} />}
 
     {geo.distance && geo.time && <div className="list" style={{ marginBottom: 16, padding: 12 }}>
       <div className="small muted">{t('Scrub the route')}</div>
