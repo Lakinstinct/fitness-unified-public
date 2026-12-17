@@ -393,6 +393,11 @@ export function ActivityDetail() {
       <div style={{ flex: 1, marginInlineStart: 12 }}>
         <h1>{activity.name || t('Activity')}</h1>
         <div className="sub">
+          {/* The place leads, the way Endurain's header does: "BENGALURU, INDIA · 14 Dec 2026".
+              The server sends it as Nominatim writes it ("Bengaluru, India") and the view is the
+              only place it is set in caps. An activity whose start point could not be looked up
+              has no place and the line simply starts with the date. */}
+          {activity.place ? <>{String(activity.place).toUpperCase()}{' · '}</> : null}
           {new Date(activity.start_time).toLocaleString()} · {TYPE_LABEL[activity.activity_type] ? t(TYPE_LABEL[activity.activity_type]) : activity.activity_type}
           {' · '}{visibilityLabel(activity.visibility)}
         </div>
