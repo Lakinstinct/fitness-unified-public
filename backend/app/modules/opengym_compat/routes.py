@@ -20,17 +20,22 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response
 from pydantic import BaseModel
-from sqlalchemy import JSON, ForeignKey, Integer, String, select
+from sqlalchemy import JSON, ForeignKey, Integer, String, func, select
 from sqlalchemy.orm import Mapped, Session as DbSession, mapped_column
 
 from app.core.config import get_settings
 from app.core.db import Base, TimestampMixin, get_db, utcnow
-from app.core.security import create_token, decode_token, hash_password, verify_password
+from app.core.security import create_token, decode_token, hash_password, hash_secret, verify_password
 from app.modules.auth.models import Session as AuthSession
 from app.modules.sharing.models import ShareGrant
 from app.modules.users.models import User
 
 SESSION_COOKIE = "fu_session"
+
+
+def _fail(response: Response, status: int, error: str, code: str | None = None) -> dict:
+    response.status_code = status
+    return {"error": error, **({"code": code} if code else {})}
 
 router = APIRouter(prefix="/api", tags=["opengym-compat"])
 
@@ -186,6 +191,118 @@ def register_password(
     db.commit()
     _sign_in(db, user, response)
     return {"user": _public_user(user)}
+
+
+class ResetIn(BaseModel):
+    """A one-time code an admin made, and the password to set with it."""
+
+    name: str
+    code: str
+    # openGym's client sends the new password as `next`.
+    next: str | None = None
+
+
+@router.post("/login/password-reset")
+def login_password_reset(
+    payload: ResetIn,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Redeem the code from Admin → password reset, then sign in.
+
+    openGym has no mail: a locked-out account is recovered with a code an admin hands over, which
+    is what "Lost access?" -> "I have a code" on the sign-in screen redeems. The code is spent on
+    use, and the password it sets replaces the old one at once.
+    """
+
+    user = db.scalar(
+        select(User).where((User.username == payload.name) | (User.email == payload.name))
+    )
+    if user is None or not user.recovery_code_hash:
+        # One answer for "no such name" and "no code outstanding", so the screen cannot be used to
+        # find out which names exist.
+        response.status_code = 400
+        return {"error": "that code is not valid", "code": "code"}
+    if user.recovery_expires_at is None or user.recovery_expires_at < utcnow():
+        response.status_code = 400
+        return {"error": "that code has expired, ask for a new one", "code": "expired"}
+    if hash_secret(payload.code.strip().upper()) != user.recovery_code_hash:
+        response.status_code = 400
+        return {"error": "that code is not valid", "code": "code"}
+    if not user.is_active:
+        response.status_code = 403
+        return {"error": "this account has been disabled", "code": "disabled"}
+    if len(payload.next or "") < 8:
+        response.status_code = 400
+        return {"error": "the password needs at least 8 characters", "code": "too-short"}
+
+    user.hashed_password = hash_password(payload.next)
+    user.recovery_code_hash = None
+    user.recovery_expires_at = None
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    _sign_in(db, user, response)
+    return {"user": _public_user(user)}
+
+
+class DeleteAccountIn(BaseModel):
+    """The name typed back, and the proof it is the account's owner asking."""
+
+    name: str
+    password: str | None = None
+
+
+@router.post("/account/delete")
+def delete_own_account(
+    payload: DeleteAccountIn,
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """A member deleting their own account: soft-deleted, as an admin's delete is.
+
+    The name has to be typed back and the password given, so a stray tap or a borrowed session
+    cannot end an account. The owner cannot delete itself (hand the role on first), and neither
+    can the last admin. Every session ends, which is what "Delete my account" in Settings
+    promises.
+    """
+
+    from app.modules.opengym_compat.account import audit
+
+    user = _current(request, db)
+    if user is None:
+        response.status_code = 401
+        return {"error": "not signed in", "code": "unauthorized"}
+    if (payload.name or "").strip().lower() != user.username.lower():
+        return _fail(response, 400, "type your name exactly to confirm", "name")
+    if not payload.password:
+        # openGym's screen can also prove it with a passkey; that ceremony is not wired here, and
+        # saying so is better than deleting an account on a name alone.
+        return _fail(response, 400, "confirm with your password", "proof")
+    if not verify_password(payload.password, user.hashed_password):
+        return _fail(response, 400, "that password is wrong", "proof")
+    if user.is_owner:
+        return _fail(response, 400, "the owner cannot delete this account; hand the role on first", "owner")
+    if user.is_admin and db.scalar(
+        select(func.count()).select_from(User).where(User.is_admin.is_(True), User.deleted_at.is_(None))
+    ) <= 1:
+        return _fail(response, 400, "this is the last admin", "last-admin")
+
+    name = user.username
+    user.deleted_at = utcnow()
+    user.is_active = False
+    db.add(user)
+    for session in db.scalars(
+        select(AuthSession).where(AuthSession.user_id == user.id, AuthSession.ended_at.is_(None))
+    ).all():
+        session.ended_at = utcnow()
+        session.state = "ended"
+        db.add(session)
+    audit(db, "account.delete.self", actor=user, msg=name)
+    db.commit()
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return {"ok": True}
 
 
 @router.post("/logout")
