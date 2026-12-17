@@ -1345,6 +1345,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       <Section>
         <Row icon="sparkles" iconTint="var(--orange)" title={t('What’s new in this version')} accessory="chevron"
           onClick={() => openWhatsNew()} />
+        {/* The permission disclosure (views/Permissions.jsx), generated from the built manifest. */}
+        <Row icon="shield" iconTint="var(--green)" title={t('Permissions')}
+          subtitle={t('Every one this app asks for, what it buys you, and what breaks without it')}
+          accessory="chevron" onClick={() => nav('/permissions')} />
       </Section>
       {/* Report a problem (#1482): GitHub's bug form with the version and the device filled in
           (lib/bug-report.js). Only a link: the app sends nothing, and nothing from the profile. */}

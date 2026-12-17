@@ -117,6 +117,22 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk \
              "$GITHUB_WORKSPACE/fitness-unified-${TIER}.apk"
 
+      # The disclosure is generated from the manifest Gradle actually merged, which is the only list
+      # that includes what AAR dependencies add on top of the project's own. This fails the build when
+      # a permission has no plain-English reason yet, when a catalog entry is stale, or when a
+      # generated file was not regenerated. One run per matrix tier would be three identical checks.
+      - name: The permission disclosure must match the built manifest
+        if: matrix.tier == 'lite'
+        working-directory: .
+        run: |
+          MERGED=$(find mobile/android/app/build/intermediates -path '*merged_manifest*' -name AndroidManifest.xml | head -1)
+          if [ -z "$MERGED" ]; then
+            echo "No merged manifest: the Gradle build did not produce one, so the disclosure cannot be checked."
+            exit 1
+          fi
+          echo "checking against $MERGED"
+          python3 mobile/permissions/disclosure.py check --merged-manifest "$MERGED"
+
       - name: Publish the APK on a draft release
         working-directory: .
         env:

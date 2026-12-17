@@ -117,3 +117,27 @@ POST /api/v1/auth/pair/redeem    (phone)      -> session + tokens
 This endpoint is specified but not built in this milestone. Until it is, PKCE is
 the only sign-in path for the phone. It is listed here so the shell can leave a
 slot for it rather than treat it as dropped.
+
+<!-- BEGIN GENERATED: permissions (mobile/permissions/disclosure.py) -->
+
+## Permissions
+
+`GET /api/v1/permissions` returns the app's permission disclosure, generated from the built Android manifest. No authentication: it describes the app, not the account.
+
+42 permissions, 41 of them ones Android can ask a person about. Each entry carries `why` (plain English), `need` (`required` or `optional`), `if_refused`, `feature`, `group`, `prompts` (whether Android ever shows a dialog) and `audience` (`you`, or `internal` for a permission the app defines for itself).
+
+```
+GET /api/v1/permissions
+-> 200 {
+     "counts": {"total": 42, "asked": 41, "required": 9, "optional": 32},
+     "groups": [{"id": "location", "title": "Location", "items": [
+        {"id": "android.permission.ACCESS_FINE_LOCATION", "short": "Precise location",
+         "why": "…", "need": "optional", "if_refused": "…", "feature": "…",
+         "prompts": true, "audience": "you", "declared_by": ["project"]}]}],
+     "permissions": [ … every permission, flat … ]
+   }
+```
+
+The same JSON is what the in-app screen at `#/permissions` and the web page at `/permissions` render, so the three cannot drift apart.
+
+<!-- END GENERATED: permissions -->

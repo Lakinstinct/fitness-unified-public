@@ -1,0 +1,1486 @@
+{
+ "schema": 1,
+ "generated_by": "mobile/permissions/disclosure.py generate",
+ "application_id": "app.fitnessunified",
+ "source": {
+  "mode": "reproduced",
+  "missing": [],
+  "inputs": [
+   "mobile/android/app/src/main/AndroidManifest.xml",
+   "@aparajita/capacitor-secure-storage@8.0.1",
+   "@capacitor-mlkit/barcode-scanning@8.2.2",
+   "@capacitor/app@8.1.2",
+   "@capacitor/filesystem@8.1.6",
+   "@capacitor/keyboard@8.0.6",
+   "@capacitor/local-notifications@8.3.1",
+   "@capacitor/share@8.0.3",
+   "@capacitor/splash-screen@8.0.2",
+   "android.arch.lifecycle:runtime:1.0.0",
+   "androidx.activity:activity:1.2.0",
+   "androidx.annotation:annotation-experimental:1.3.0",
+   "androidx.arch.core:core-runtime:2.1.0",
+   "androidx.core:core:1.12.0",
+   "androidx.core:core-ktx:1.12.0",
+   "androidx.health.connect:connect-client:1.1.0",
+   "androidx.interpolator:interpolator:1.0.0",
+   "androidx.lifecycle:lifecycle-livedata-core:2.3.0",
+   "androidx.lifecycle:lifecycle-runtime:2.3.0",
+   "androidx.lifecycle:lifecycle-viewmodel:2.3.0",
+   "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.3.0",
+   "androidx.savedstate:savedstate:1.1.0",
+   "androidx.tracing:tracing:1.0.0",
+   "androidx.versionedparcelable:versionedparcelable:1.1.1",
+   "com.android.support:support-compat:26.1.0",
+   "com.android.support:support-core-ui:26.1.0",
+   "com.android.support:support-core-utils:26.1.0",
+   "com.android.support:support-fragment:26.1.0",
+   "com.android.support:support-media-compat:26.1.0",
+   "com.android.support:support-v4:26.1.0",
+   "com.google.android.gms:play-services-basement:16.0.1",
+   "com.google.android.gms:play-services-tasks:16.0.1",
+   "net.java.dev.jna:jna:5.9.0"
+  ]
+ },
+ "counts": {
+  "total": 42,
+  "asked": 41,
+  "internal": 1,
+  "required": 9,
+  "optional": 32
+ },
+ "intro": "Every permission is a separate switch, and each one buys you a feature. Android asks for them one at a time, when the feature is first used, never all at install. Refuse an optional one and the app carries on without that feature. Change your mind later in Android's settings, under Apps, Fitness Unified, Permissions.",
+ "groups": [
+  {
+   "id": "location",
+   "title": "Location",
+   "items": [
+    {
+     "id": "android.permission.ACCESS_BACKGROUND_LOCATION",
+     "short": "Location while the app is closed",
+     "group": "location",
+     "feature": "Gym reminder",
+     "why": "Notice that you have arrived at a gym you saved, so the app can offer to start your session.",
+     "need": "optional",
+     "if_refused": "No arrival nudge. Everything else, including recording with the screen off, still works.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.ACCESS_COARSE_LOCATION",
+     "short": "Approximate location",
+     "group": "location",
+     "feature": "Recording a run or ride",
+     "why": "A rough position for the map when precise location is refused.",
+     "need": "optional",
+     "if_refused": "The route is coarse or missing. Strength training is unaffected.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.ACCESS_FINE_LOCATION",
+     "short": "Precise location",
+     "group": "location",
+     "feature": "Recording a run or ride",
+     "why": "Draw the route of a run, ride, walk or hike on the map.",
+     "need": "optional",
+     "if_refused": "The rest of the app works. A cardio recording has no map and no distance.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "activity",
+   "title": "Activity and sensors",
+   "items": [
+    {
+     "id": "android.permission.ACTIVITY_RECOGNITION",
+     "short": "Notice when you are moving",
+     "group": "activity",
+     "feature": "Step count",
+     "why": "Tell walking and running apart from standing still, so the steps and activity on your Daily card are right.",
+     "need": "optional",
+     "if_refused": "No step count from the phone. Workouts you log by hand are unaffected.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.VIBRATE",
+     "short": "Vibration",
+     "group": "activity",
+     "feature": "Buzz at the end of a rest",
+     "why": "Buzz when a rest or a hold ends and on each set tick.",
+     "need": "required",
+     "if_refused": "Nothing to refuse: Android grants this at install. It moves the motor, nothing else.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "health",
+   "title": "Health Connect",
+   "items": [
+    {
+     "id": "android.permission.health.READ_BASAL_METABOLIC_RATE",
+     "short": "Read basal metabolic rate",
+     "group": "health",
+     "feature": "Body measurements",
+     "why": "Show the resting burn rate a smart scale saves.",
+     "need": "optional",
+     "if_refused": "That figure is not shown.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_BODY_FAT",
+     "short": "Read body fat",
+     "group": "health",
+     "feature": "Body measurements",
+     "why": "Show the body fat a smart scale saves alongside your weight.",
+     "need": "optional",
+     "if_refused": "Body fat is not shown.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_BODY_WATER_MASS",
+     "short": "Read body water",
+     "group": "health",
+     "feature": "Body measurements",
+     "why": "Show the body water a smart scale saves.",
+     "need": "optional",
+     "if_refused": "Body water is not shown.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_BONE_MASS",
+     "short": "Read bone mass",
+     "group": "health",
+     "feature": "Body measurements",
+     "why": "Show the bone mass a smart scale saves.",
+     "need": "optional",
+     "if_refused": "Bone mass is not shown.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_EXERCISE",
+     "short": "Read other apps' workouts",
+     "group": "health",
+     "feature": "Pre-workout check-in",
+     "why": "See that you already trained today in another app, so the check-in does not push a second session.",
+     "need": "optional",
+     "if_refused": "The check-in cannot see what other apps recorded.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_HEALTH_DATA_HISTORY",
+     "short": "Read further back",
+     "group": "health",
+     "feature": "Body weight from a smart scale",
+     "why": "Let the first read reach back further than the 30 days Android allows by default.",
+     "need": "optional",
+     "if_refused": "The first read covers 30 days, which is enough for most people.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_HEART_RATE",
+     "short": "Read your heart rate",
+     "group": "health",
+     "feature": "Heart rate during a workout",
+     "why": "Show the heart rate your watch or strap recorded while you train.",
+     "need": "optional",
+     "if_refused": "Heart rate comes only from a strap the app talks to directly, or from what you type.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_HEART_RATE_VARIABILITY",
+     "short": "Read heart rate variability",
+     "group": "health",
+     "feature": "Daily card",
+     "why": "Show heart rate variability on the Daily card.",
+     "need": "optional",
+     "if_refused": "That figure is left out.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_LEAN_BODY_MASS",
+     "short": "Read lean body mass",
+     "group": "health",
+     "feature": "Body measurements",
+     "why": "Show the lean body mass a smart scale saves.",
+     "need": "optional",
+     "if_refused": "Lean body mass is not shown.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_RESTING_HEART_RATE",
+     "short": "Read resting heart rate",
+     "group": "health",
+     "feature": "Daily card",
+     "why": "Show your resting heart rate on the Daily card.",
+     "need": "optional",
+     "if_refused": "That figure is left out.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_SLEEP",
+     "short": "Read last night's sleep",
+     "group": "health",
+     "feature": "Daily card",
+     "why": "Show how you slept on the Daily card and at the pre-workout check-in.",
+     "need": "optional",
+     "if_refused": "The Daily card leaves sleep out.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_STEPS",
+     "short": "Read your step count",
+     "group": "health",
+     "feature": "Daily card",
+     "why": "Show the steps your phone or watch already counted.",
+     "need": "optional",
+     "if_refused": "Steps are left out, and the app counts none of its own.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.READ_WEIGHT",
+     "short": "Read weigh-ins",
+     "group": "health",
+     "feature": "Body weight from a smart scale",
+     "why": "Pull in the weigh-ins a smart scale has already saved, instead of typing them.",
+     "need": "optional",
+     "if_refused": "Weigh-ins have to be typed in.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
+     "short": "Save calories burned",
+     "group": "health",
+     "feature": "Health Connect",
+     "why": "Write the calories a workout burned to Health Connect.",
+     "need": "optional",
+     "if_refused": "Calories stay in this app only.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.WRITE_EXERCISE",
+     "short": "Save workouts to Health Connect",
+     "group": "health",
+     "feature": "Health Connect",
+     "why": "Write a finished workout to Health Connect, so the other health apps on your phone can see it.",
+     "need": "optional",
+     "if_refused": "Workouts stay in this app only.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.health.WRITE_WEIGHT",
+     "short": "Save weigh-ins to Health Connect",
+     "group": "health",
+     "feature": "Health Connect",
+     "why": "Write a weigh-in to Health Connect.",
+     "need": "optional",
+     "if_refused": "Weigh-ins stay in this app only.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "camera",
+   "title": "Camera",
+   "items": [
+    {
+     "id": "android.permission.CAMERA",
+     "short": "Camera",
+     "group": "camera",
+     "feature": "Gym check-in",
+     "why": "Scan the gym's check-in code with the camera, and scan a code from another device to sign in.",
+     "need": "optional",
+     "if_refused": "Check-in codes have to be typed. Nothing else in the app uses the camera.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "audio",
+   "title": "Microphone and sound",
+   "items": [
+    {
+     "id": "android.permission.MODIFY_AUDIO_SETTINGS",
+     "short": "Sound settings",
+     "group": "audio",
+     "feature": "Spoken cues and tones",
+     "why": "Play the spoken cues and the rest buzzer at the volume and on the speaker you expect.",
+     "need": "required",
+     "if_refused": "Nothing to refuse: Android grants this at install. It changes no setting on its own.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.RECORD_AUDIO",
+     "short": "Microphone",
+     "group": "audio",
+     "feature": "Your own voice for timer cues",
+     "why": "Record a short clip of your own voice to play when a rest ends or a set starts.",
+     "need": "optional",
+     "if_refused": "The built-in cues and tones still play. No recording, no microphone use.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": "Only asked when you tap record, never before.",
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "bluetooth",
+   "title": "Bluetooth",
+   "items": [
+    {
+     "id": "android.permission.BLUETOOTH",
+     "short": "Bluetooth on Android 11 and older",
+     "group": "bluetooth",
+     "feature": "Heart rate from a chest strap",
+     "why": "The same strap support on phones older than Android 12, which used this permission instead of the two above.",
+     "need": "optional",
+     "if_refused": "No strap on an old phone.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": "Only declared up to Android API 30; Android 12 and newer ignore it and use BLUETOOTH_SCAN and BLUETOOTH_CONNECT.",
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": 30
+    },
+    {
+     "id": "android.permission.BLUETOOTH_ADMIN",
+     "short": "Bluetooth settings on Android 11 and older",
+     "group": "bluetooth",
+     "feature": "Heart rate from a chest strap",
+     "why": "Start the search for a strap on phones older than Android 12.",
+     "need": "optional",
+     "if_refused": "No strap on an old phone.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": "Only declared up to Android API 30.",
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": 30
+    },
+    {
+     "id": "android.permission.BLUETOOTH_CONNECT",
+     "short": "Talk to the strap",
+     "group": "bluetooth",
+     "feature": "Heart rate from a chest strap",
+     "why": "Read the heart rate the strap sends during a workout.",
+     "need": "optional",
+     "if_refused": "The strap pairs but no readings arrive.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.BLUETOOTH_SCAN",
+     "short": "Find a heart-rate strap",
+     "group": "bluetooth",
+     "feature": "Heart rate from a chest strap",
+     "why": "Look for the Bluetooth heart-rate strap you want to use during a workout.",
+     "need": "optional",
+     "if_refused": "No strap. Heart rate from a watch, or typed in by hand, still works.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": "Declared with usesPermissionFlags=\"neverForLocation\": the app cannot use a Bluetooth scan to work out where you are.",
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "notifications",
+   "title": "Notifications and alarms",
+   "items": [
+    {
+     "id": "android.permission.POST_NOTIFICATIONS",
+     "short": "Notifications",
+     "group": "notifications",
+     "feature": "Rest countdown and reminders",
+     "why": "Show the rest countdown and your training reminders in the notification shade, where they stay visible while the phone is locked.",
+     "need": "optional",
+     "if_refused": "No countdown in the shade and no reminders. The timer inside the app still runs.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml",
+      "@capacitor/local-notifications@8.3.1"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.POST_PROMOTED_NOTIFICATIONS",
+     "short": "Live update for the running workout",
+     "group": "notifications",
+     "feature": "Workout card on Android 16",
+     "why": "Show the running workout as a live chip next to the clock on Android 16.",
+     "need": "optional",
+     "if_refused": "Older phones ignore this. On Android 16 you get the ordinary notification instead.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.SCHEDULE_EXACT_ALARM",
+     "short": "Alarms to the minute",
+     "group": "notifications",
+     "feature": "Training reminders",
+     "why": "Fire a reminder at the exact minute you set, rather than whenever the phone next wakes up.",
+     "need": "optional",
+     "if_refused": "Reminders still arrive, up to a few minutes late. Android 14 and newer ask you to allow this separately.",
+     "prompts": true,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml",
+      "@capacitor/local-notifications@8.3.1"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "background",
+   "title": "Running in the background",
+   "items": [
+    {
+     "id": "android.permission.FOREGROUND_SERVICE",
+     "short": "Keep a timer running",
+     "group": "background",
+     "feature": "Rest countdown",
+     "why": "Keep the rest countdown alive when you switch to another app.",
+     "need": "required",
+     "if_refused": "Nothing to refuse: Android grants this at install. It is what a visible notification timer needs.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.FOREGROUND_SERVICE_LOCATION",
+     "short": "Keep recording with the screen off",
+     "group": "background",
+     "feature": "Recording a run or ride",
+     "why": "Keep the GPS track going while the phone is in your pocket and the screen is off.",
+     "need": "required",
+     "if_refused": "Nothing to refuse: Android grants this at install. It is what stops a recording from ending when the screen locks.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+     "short": "A timer, not media",
+     "group": "background",
+     "feature": "Rest countdown",
+     "why": "Declare the countdown as a timer, which is the closest kind Android offers for it.",
+     "need": "required",
+     "if_refused": "Nothing to refuse: Android grants this at install. It is a category label, not extra access.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": "The app tells Android what it uses it for: showing how long is left in the rest between sets.",
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.RECEIVE_BOOT_COMPLETED",
+     "short": "Start again after a restart",
+     "group": "background",
+     "feature": "Reminders",
+     "why": "Put your reminders and the gym alert back after the phone restarts or the app updates.",
+     "need": "required",
+     "if_refused": "Nothing to refuse: Android grants this at install. Without it a reminder set before a restart would never fire.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml",
+      "@capacitor/local-notifications@8.3.1"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.WAKE_LOCK",
+     "short": "Keep the clock running",
+     "group": "background",
+     "feature": "Rest countdown",
+     "why": "Let the rest clock reach zero on time while the screen is off.",
+     "need": "required",
+     "if_refused": "Nothing to refuse: Android grants this at install. It is held only while a rest is counting down.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml",
+      "@capacitor/local-notifications@8.3.1"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "network",
+   "title": "Network",
+   "items": [
+    {
+     "id": "android.permission.ACCESS_NETWORK_STATE",
+     "short": "See whether you are online",
+     "group": "network",
+     "feature": "Offline handling",
+     "why": "Tell whether the phone is online, so a sync that cannot go through waits instead of failing.",
+     "need": "required",
+     "if_refused": "Nothing to refuse: Android grants this at install. It reads the connection state only, never what you send.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    },
+    {
+     "id": "android.permission.INTERNET",
+     "short": "Internet",
+     "group": "network",
+     "feature": "Syncing with your server",
+     "why": "Send your workouts to your own server and get them back on your other devices.",
+     "need": "required",
+     "if_refused": "Nothing to refuse: Android grants this at install. Without it the app would only work offline.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "nfc",
+   "title": "NFC",
+   "items": [
+    {
+     "id": "android.permission.NFC",
+     "short": "NFC tags",
+     "group": "nfc",
+     "feature": "NFC tags",
+     "why": "Open a routine or a workout from an NFC tag you have written.",
+     "need": "optional",
+     "if_refused": "Tags do nothing. Nothing else changes.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "install",
+   "title": "Installing updates",
+   "items": [
+    {
+     "id": "android.permission.REQUEST_INSTALL_PACKAGES",
+     "short": "Install the app's own updates",
+     "group": "install",
+     "feature": "In-app updates",
+     "why": "Hand a downloaded update to Android's installer. This copy of the app is sideloaded, so that is how it updates itself.",
+     "need": "optional",
+     "if_refused": "Update by installing the new APK yourself. Android asks for this one with a switch in settings, not a pop-up.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": "Android shows it as \"Install unknown apps\" for this one app, and the install itself still needs your confirmation.",
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "security",
+   "title": "Device security",
+   "items": [
+    {
+     "id": "android.permission.USE_BIOMETRIC",
+     "short": "Confirm it is you",
+     "group": "security",
+     "feature": "Deleting your account",
+     "why": "Ask for the phone's own fingerprint, face or screen lock before the account is deleted on a paired phone.",
+     "need": "optional",
+     "if_refused": "Nothing to refuse: Android grants this at install. It is only ever used at that one confirmation.",
+     "prompts": false,
+     "audience": "you",
+     "android_note": null,
+     "declared_by": [
+      "mobile/android/app/src/main/AndroidManifest.xml"
+     ],
+     "max_sdk": null
+    }
+   ]
+  },
+  {
+   "id": "internal",
+   "title": "Defined by the app itself",
+   "items": [
+    {
+     "id": "app.fitnessunified.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+     "short": "Android support library, internal",
+     "group": "internal",
+     "feature": "Nothing you use",
+     "why": "A permission the app gives itself, added by Android's own support library. It guards a message channel inside the app so another app cannot send into it. It grants no access to anything of yours.",
+     "need": "required",
+     "if_refused": "Nothing to refuse and nothing to switch off: it is defined by the app and only the app holds it.",
+     "prompts": false,
+     "audience": "internal",
+     "android_note": null,
+     "declared_by": [
+      "androidx.core:core:1.12.0"
+     ],
+     "max_sdk": null
+    }
+   ]
+  }
+ ],
+ "permissions": [
+  {
+   "id": "android.permission.ACCESS_BACKGROUND_LOCATION",
+   "short": "Location while the app is closed",
+   "group": "location",
+   "feature": "Gym reminder",
+   "why": "Notice that you have arrived at a gym you saved, so the app can offer to start your session.",
+   "need": "optional",
+   "if_refused": "No arrival nudge. Everything else, including recording with the screen off, still works.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.ACCESS_COARSE_LOCATION",
+   "short": "Approximate location",
+   "group": "location",
+   "feature": "Recording a run or ride",
+   "why": "A rough position for the map when precise location is refused.",
+   "need": "optional",
+   "if_refused": "The route is coarse or missing. Strength training is unaffected.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.ACCESS_FINE_LOCATION",
+   "short": "Precise location",
+   "group": "location",
+   "feature": "Recording a run or ride",
+   "why": "Draw the route of a run, ride, walk or hike on the map.",
+   "need": "optional",
+   "if_refused": "The rest of the app works. A cardio recording has no map and no distance.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.ACCESS_NETWORK_STATE",
+   "short": "See whether you are online",
+   "group": "network",
+   "feature": "Offline handling",
+   "why": "Tell whether the phone is online, so a sync that cannot go through waits instead of failing.",
+   "need": "required",
+   "if_refused": "Nothing to refuse: Android grants this at install. It reads the connection state only, never what you send.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.ACTIVITY_RECOGNITION",
+   "short": "Notice when you are moving",
+   "group": "activity",
+   "feature": "Step count",
+   "why": "Tell walking and running apart from standing still, so the steps and activity on your Daily card are right.",
+   "need": "optional",
+   "if_refused": "No step count from the phone. Workouts you log by hand are unaffected.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.BLUETOOTH",
+   "short": "Bluetooth on Android 11 and older",
+   "group": "bluetooth",
+   "feature": "Heart rate from a chest strap",
+   "why": "The same strap support on phones older than Android 12, which used this permission instead of the two above.",
+   "need": "optional",
+   "if_refused": "No strap on an old phone.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": "Only declared up to Android API 30; Android 12 and newer ignore it and use BLUETOOTH_SCAN and BLUETOOTH_CONNECT.",
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": 30
+  },
+  {
+   "id": "android.permission.BLUETOOTH_ADMIN",
+   "short": "Bluetooth settings on Android 11 and older",
+   "group": "bluetooth",
+   "feature": "Heart rate from a chest strap",
+   "why": "Start the search for a strap on phones older than Android 12.",
+   "need": "optional",
+   "if_refused": "No strap on an old phone.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": "Only declared up to Android API 30.",
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": 30
+  },
+  {
+   "id": "android.permission.BLUETOOTH_CONNECT",
+   "short": "Talk to the strap",
+   "group": "bluetooth",
+   "feature": "Heart rate from a chest strap",
+   "why": "Read the heart rate the strap sends during a workout.",
+   "need": "optional",
+   "if_refused": "The strap pairs but no readings arrive.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.BLUETOOTH_SCAN",
+   "short": "Find a heart-rate strap",
+   "group": "bluetooth",
+   "feature": "Heart rate from a chest strap",
+   "why": "Look for the Bluetooth heart-rate strap you want to use during a workout.",
+   "need": "optional",
+   "if_refused": "No strap. Heart rate from a watch, or typed in by hand, still works.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": "Declared with usesPermissionFlags=\"neverForLocation\": the app cannot use a Bluetooth scan to work out where you are.",
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.CAMERA",
+   "short": "Camera",
+   "group": "camera",
+   "feature": "Gym check-in",
+   "why": "Scan the gym's check-in code with the camera, and scan a code from another device to sign in.",
+   "need": "optional",
+   "if_refused": "Check-in codes have to be typed. Nothing else in the app uses the camera.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.FOREGROUND_SERVICE",
+   "short": "Keep a timer running",
+   "group": "background",
+   "feature": "Rest countdown",
+   "why": "Keep the rest countdown alive when you switch to another app.",
+   "need": "required",
+   "if_refused": "Nothing to refuse: Android grants this at install. It is what a visible notification timer needs.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.FOREGROUND_SERVICE_LOCATION",
+   "short": "Keep recording with the screen off",
+   "group": "background",
+   "feature": "Recording a run or ride",
+   "why": "Keep the GPS track going while the phone is in your pocket and the screen is off.",
+   "need": "required",
+   "if_refused": "Nothing to refuse: Android grants this at install. It is what stops a recording from ending when the screen locks.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+   "short": "A timer, not media",
+   "group": "background",
+   "feature": "Rest countdown",
+   "why": "Declare the countdown as a timer, which is the closest kind Android offers for it.",
+   "need": "required",
+   "if_refused": "Nothing to refuse: Android grants this at install. It is a category label, not extra access.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": "The app tells Android what it uses it for: showing how long is left in the rest between sets.",
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.INTERNET",
+   "short": "Internet",
+   "group": "network",
+   "feature": "Syncing with your server",
+   "why": "Send your workouts to your own server and get them back on your other devices.",
+   "need": "required",
+   "if_refused": "Nothing to refuse: Android grants this at install. Without it the app would only work offline.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.MODIFY_AUDIO_SETTINGS",
+   "short": "Sound settings",
+   "group": "audio",
+   "feature": "Spoken cues and tones",
+   "why": "Play the spoken cues and the rest buzzer at the volume and on the speaker you expect.",
+   "need": "required",
+   "if_refused": "Nothing to refuse: Android grants this at install. It changes no setting on its own.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.NFC",
+   "short": "NFC tags",
+   "group": "nfc",
+   "feature": "NFC tags",
+   "why": "Open a routine or a workout from an NFC tag you have written.",
+   "need": "optional",
+   "if_refused": "Tags do nothing. Nothing else changes.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.POST_NOTIFICATIONS",
+   "short": "Notifications",
+   "group": "notifications",
+   "feature": "Rest countdown and reminders",
+   "why": "Show the rest countdown and your training reminders in the notification shade, where they stay visible while the phone is locked.",
+   "need": "optional",
+   "if_refused": "No countdown in the shade and no reminders. The timer inside the app still runs.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml",
+    "@capacitor/local-notifications@8.3.1"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.POST_PROMOTED_NOTIFICATIONS",
+   "short": "Live update for the running workout",
+   "group": "notifications",
+   "feature": "Workout card on Android 16",
+   "why": "Show the running workout as a live chip next to the clock on Android 16.",
+   "need": "optional",
+   "if_refused": "Older phones ignore this. On Android 16 you get the ordinary notification instead.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.RECEIVE_BOOT_COMPLETED",
+   "short": "Start again after a restart",
+   "group": "background",
+   "feature": "Reminders",
+   "why": "Put your reminders and the gym alert back after the phone restarts or the app updates.",
+   "need": "required",
+   "if_refused": "Nothing to refuse: Android grants this at install. Without it a reminder set before a restart would never fire.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml",
+    "@capacitor/local-notifications@8.3.1"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.RECORD_AUDIO",
+   "short": "Microphone",
+   "group": "audio",
+   "feature": "Your own voice for timer cues",
+   "why": "Record a short clip of your own voice to play when a rest ends or a set starts.",
+   "need": "optional",
+   "if_refused": "The built-in cues and tones still play. No recording, no microphone use.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": "Only asked when you tap record, never before.",
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.REQUEST_INSTALL_PACKAGES",
+   "short": "Install the app's own updates",
+   "group": "install",
+   "feature": "In-app updates",
+   "why": "Hand a downloaded update to Android's installer. This copy of the app is sideloaded, so that is how it updates itself.",
+   "need": "optional",
+   "if_refused": "Update by installing the new APK yourself. Android asks for this one with a switch in settings, not a pop-up.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": "Android shows it as \"Install unknown apps\" for this one app, and the install itself still needs your confirmation.",
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.SCHEDULE_EXACT_ALARM",
+   "short": "Alarms to the minute",
+   "group": "notifications",
+   "feature": "Training reminders",
+   "why": "Fire a reminder at the exact minute you set, rather than whenever the phone next wakes up.",
+   "need": "optional",
+   "if_refused": "Reminders still arrive, up to a few minutes late. Android 14 and newer ask you to allow this separately.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml",
+    "@capacitor/local-notifications@8.3.1"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.USE_BIOMETRIC",
+   "short": "Confirm it is you",
+   "group": "security",
+   "feature": "Deleting your account",
+   "why": "Ask for the phone's own fingerprint, face or screen lock before the account is deleted on a paired phone.",
+   "need": "optional",
+   "if_refused": "Nothing to refuse: Android grants this at install. It is only ever used at that one confirmation.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.VIBRATE",
+   "short": "Vibration",
+   "group": "activity",
+   "feature": "Buzz at the end of a rest",
+   "why": "Buzz when a rest or a hold ends and on each set tick.",
+   "need": "required",
+   "if_refused": "Nothing to refuse: Android grants this at install. It moves the motor, nothing else.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.WAKE_LOCK",
+   "short": "Keep the clock running",
+   "group": "background",
+   "feature": "Rest countdown",
+   "why": "Let the rest clock reach zero on time while the screen is off.",
+   "need": "required",
+   "if_refused": "Nothing to refuse: Android grants this at install. It is held only while a rest is counting down.",
+   "prompts": false,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml",
+    "@capacitor/local-notifications@8.3.1"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_BASAL_METABOLIC_RATE",
+   "short": "Read basal metabolic rate",
+   "group": "health",
+   "feature": "Body measurements",
+   "why": "Show the resting burn rate a smart scale saves.",
+   "need": "optional",
+   "if_refused": "That figure is not shown.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_BODY_FAT",
+   "short": "Read body fat",
+   "group": "health",
+   "feature": "Body measurements",
+   "why": "Show the body fat a smart scale saves alongside your weight.",
+   "need": "optional",
+   "if_refused": "Body fat is not shown.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_BODY_WATER_MASS",
+   "short": "Read body water",
+   "group": "health",
+   "feature": "Body measurements",
+   "why": "Show the body water a smart scale saves.",
+   "need": "optional",
+   "if_refused": "Body water is not shown.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_BONE_MASS",
+   "short": "Read bone mass",
+   "group": "health",
+   "feature": "Body measurements",
+   "why": "Show the bone mass a smart scale saves.",
+   "need": "optional",
+   "if_refused": "Bone mass is not shown.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_EXERCISE",
+   "short": "Read other apps' workouts",
+   "group": "health",
+   "feature": "Pre-workout check-in",
+   "why": "See that you already trained today in another app, so the check-in does not push a second session.",
+   "need": "optional",
+   "if_refused": "The check-in cannot see what other apps recorded.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_HEALTH_DATA_HISTORY",
+   "short": "Read further back",
+   "group": "health",
+   "feature": "Body weight from a smart scale",
+   "why": "Let the first read reach back further than the 30 days Android allows by default.",
+   "need": "optional",
+   "if_refused": "The first read covers 30 days, which is enough for most people.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_HEART_RATE",
+   "short": "Read your heart rate",
+   "group": "health",
+   "feature": "Heart rate during a workout",
+   "why": "Show the heart rate your watch or strap recorded while you train.",
+   "need": "optional",
+   "if_refused": "Heart rate comes only from a strap the app talks to directly, or from what you type.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_HEART_RATE_VARIABILITY",
+   "short": "Read heart rate variability",
+   "group": "health",
+   "feature": "Daily card",
+   "why": "Show heart rate variability on the Daily card.",
+   "need": "optional",
+   "if_refused": "That figure is left out.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_LEAN_BODY_MASS",
+   "short": "Read lean body mass",
+   "group": "health",
+   "feature": "Body measurements",
+   "why": "Show the lean body mass a smart scale saves.",
+   "need": "optional",
+   "if_refused": "Lean body mass is not shown.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_RESTING_HEART_RATE",
+   "short": "Read resting heart rate",
+   "group": "health",
+   "feature": "Daily card",
+   "why": "Show your resting heart rate on the Daily card.",
+   "need": "optional",
+   "if_refused": "That figure is left out.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_SLEEP",
+   "short": "Read last night's sleep",
+   "group": "health",
+   "feature": "Daily card",
+   "why": "Show how you slept on the Daily card and at the pre-workout check-in.",
+   "need": "optional",
+   "if_refused": "The Daily card leaves sleep out.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_STEPS",
+   "short": "Read your step count",
+   "group": "health",
+   "feature": "Daily card",
+   "why": "Show the steps your phone or watch already counted.",
+   "need": "optional",
+   "if_refused": "Steps are left out, and the app counts none of its own.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.READ_WEIGHT",
+   "short": "Read weigh-ins",
+   "group": "health",
+   "feature": "Body weight from a smart scale",
+   "why": "Pull in the weigh-ins a smart scale has already saved, instead of typing them.",
+   "need": "optional",
+   "if_refused": "Weigh-ins have to be typed in.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
+   "short": "Save calories burned",
+   "group": "health",
+   "feature": "Health Connect",
+   "why": "Write the calories a workout burned to Health Connect.",
+   "need": "optional",
+   "if_refused": "Calories stay in this app only.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.WRITE_EXERCISE",
+   "short": "Save workouts to Health Connect",
+   "group": "health",
+   "feature": "Health Connect",
+   "why": "Write a finished workout to Health Connect, so the other health apps on your phone can see it.",
+   "need": "optional",
+   "if_refused": "Workouts stay in this app only.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "android.permission.health.WRITE_WEIGHT",
+   "short": "Save weigh-ins to Health Connect",
+   "group": "health",
+   "feature": "Health Connect",
+   "why": "Write a weigh-in to Health Connect.",
+   "need": "optional",
+   "if_refused": "Weigh-ins stay in this app only.",
+   "prompts": true,
+   "audience": "you",
+   "android_note": null,
+   "declared_by": [
+    "mobile/android/app/src/main/AndroidManifest.xml"
+   ],
+   "max_sdk": null
+  },
+  {
+   "id": "app.fitnessunified.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+   "short": "Android support library, internal",
+   "group": "internal",
+   "feature": "Nothing you use",
+   "why": "A permission the app gives itself, added by Android's own support library. It guards a message channel inside the app so another app cannot send into it. It grants no access to anything of yours.",
+   "need": "required",
+   "if_refused": "Nothing to refuse and nothing to switch off: it is defined by the app and only the app holds it.",
+   "prompts": false,
+   "audience": "internal",
+   "android_note": null,
+   "declared_by": [
+    "androidx.core:core:1.12.0"
+   ],
+   "max_sdk": null
+  }
+ ]
+}
