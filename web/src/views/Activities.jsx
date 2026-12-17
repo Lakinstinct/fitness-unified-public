@@ -13,7 +13,7 @@ import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import LineChart from '../components/LineChart.jsx'
 import TrackMap, { trackOf } from '../components/TrackMap.jsx'
-import { unitMarkers, splits as splitsOf, elevationSeries, climb, atDistance } from '../lib/activity-geo.js'
+import { unitMarkers, splits as splitsOf, elevationSeries, climb, atDistance, formatDistance, formatDuration } from '../lib/activity-geo.js'
 import { useUI } from '../store/useUI.js'
 import { EditActivitySheet, GearSheet, DeleteActivitySheet, visibilityLabel } from '../components/ActivitySheets.jsx'
 import SplitsTable from '../components/SplitsTable.jsx'
@@ -26,18 +26,6 @@ async function apiGet(path) {
   return res.json()
 }
 
-function duration(seconds) {
-  if (!seconds) return ''
-  const total = Math.round(seconds)
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  return h ? `${h} h ${m} min` : `${m} min`
-}
-
-function distance(metres) {
-  if (!metres) return ''
-  return metres >= 1000 ? `${(metres / 1000).toFixed(2)} km` : `${Math.round(metres)} m`
-}
 
 const TYPE_LABEL = {
   strength_training: 'Strength',
@@ -139,8 +127,8 @@ export default function Activities() {
             subtitle={[
               new Date(item.start_time).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
               TYPE_LABEL[item.activity_type] ? t(TYPE_LABEL[item.activity_type]) : null,
-              distance(item.distance_m),
-              duration(item.total_elapsed_time_s),
+              formatDistance(item.distance_m),
+              formatDuration(item.total_elapsed_time_s),
             ].filter(Boolean).join(' · ')}
             accessory="chevron"
             onClick={() => nav(`/activities/${item.id}`)}
@@ -411,10 +399,13 @@ export function ActivityDetail() {
     </div>
 
     <div className="list" style={{ marginBottom: 16 }}>
-      {activity.total_elapsed_time_s ? <Row icon="clock" title={t('Duration')} value={duration(activity.total_elapsed_time_s)} /> : null}
-      {activity.distance_m ? <Row icon="mapPin" title={t('Distance')} value={distance(activity.distance_m)} /> : null}
-      {activity.average_hr ? <Row icon="heart" title={t('Heart rate')} value={`${activity.average_hr} / ${activity.max_hr || activity.average_hr}`} /> : null}
-      {activity.calories ? <Row icon="flame" title={t('Calories')} value={String(activity.calories)} /> : null}
+      {/* A row appears when the activity has the value, and a real zero is a value: a treadmill
+          run covered 0.00 km and burned 0 kcal, and printing nothing there reads as a lost field.
+          Only a genuinely absent figure (null, never sent) hides its row. */}
+      {formatDuration(activity.total_elapsed_time_s) != null ? <Row icon="clock" title={t('Duration')} value={formatDuration(activity.total_elapsed_time_s)} /> : null}
+      {formatDistance(activity.distance_m) != null ? <Row icon="mapPin" title={t('Distance')} value={formatDistance(activity.distance_m)} /> : null}
+      {activity.average_hr != null ? <Row icon="heart" title={t('Heart rate')} value={`${activity.average_hr} / ${activity.max_hr ?? activity.average_hr}`} /> : null}
+      {activity.calories != null ? <Row icon="flame" title={t('Calories')} value={String(activity.calories)} /> : null}
       {hills ? <Row icon="stairs" title={t('Climb')} value={`${hills.up} m up · ${hills.down} m down`} /> : null}
       {pace ? <Row icon="stopwatch" title={t('Average pace')} value={pace} /> : null}
       <Row
@@ -557,7 +548,7 @@ export function ActivityDetail() {
       <div className="hdr" style={{ paddingInline: 0 }}><h2 style={{ margin: 0 }}>{t('Laps')}</h2></div>
       <div className="list">
         {activity.laps.map((lap) => (
-          <Row key={lap.index} title={`${t('Lap')} ${lap.index + 1}`} subtitle={distance(lap.distance_m)} value={lap.elapsed_time_s ? `${Math.round(lap.elapsed_time_s)} s` : ''} />
+          <Row key={lap.index} title={`${t('Lap')} ${lap.index + 1}`} subtitle={formatDistance(lap.distance_m) || ''} value={lap.elapsed_time_s ? `${Math.round(lap.elapsed_time_s)} s` : ''} />
         ))}
       </div>
     </>}

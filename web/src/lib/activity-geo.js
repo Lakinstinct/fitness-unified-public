@@ -127,3 +127,26 @@ export function atDistance({ latlng, distance, time, speed, heart_rate }, metres
     seconds: Array.isArray(time) && Number.isFinite(Number(time[best])) ? Number(time[best]) - Number(time[0]) : null,
   }
 }
+
+
+/**
+ * A stored distance, in the unit the screen prints.
+ *
+ * A real zero is a distance: a treadmill run covered 0.00 km and the row has to say so, because
+ * a missing row and a zero look nothing alike to somebody reading their own training. Only an
+ * absent value (null or undefined) comes back null, and the caller drops the row for that.
+ */
+export function formatDistance(metres) {
+  if (metres == null || Number.isNaN(Number(metres))) return null
+  const value = Number(metres)
+  return value >= 1000 ? `${(value / 1000).toFixed(2)} km` : `${Math.round(value)} m`
+}
+
+/** A stored duration in seconds: "46 min", "1 h 12 min", and "0 min" for a real zero. */
+export function formatDuration(seconds) {
+  if (seconds == null || Number.isNaN(Number(seconds))) return null
+  const total = Math.round(Number(seconds))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  return h ? `${h} h ${m} min` : `${m} min`
+}

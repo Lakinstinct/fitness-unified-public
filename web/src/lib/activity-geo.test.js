@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { between, cumulative, unitMarkers, splits, elevationSeries, climb, atDistance } from './activity-geo.js'
+import { between, cumulative, unitMarkers, splits, elevationSeries, climb, atDistance, formatDistance, formatDuration } from './activity-geo.js'
 
 // 4 km along a straight line of latitude, one sample every 100 m, 30 s apart.
 const latlng = []
@@ -91,5 +91,28 @@ describe('atDistance', () => {
     const at = atDistance({ latlng, distance }, 500)
     expect(at.hr).toBeNull()
     expect(at.speed).toBeNull()
+  })
+})
+
+
+describe('the stat formatters', () => {
+  it('prints a real zero rather than nothing', () => {
+    // A treadmill run: 0 m covered, 0 s elapsed is impossible but 0 kcal and 0 m climb happen.
+    expect(formatDistance(0)).toBe('0 m')
+    expect(formatDuration(0)).toBe('0 min')
+  })
+
+  it('returns null only for an absent value, which is what hides a row', () => {
+    expect(formatDistance(null)).toBeNull()
+    expect(formatDistance(undefined)).toBeNull()
+    expect(formatDuration(null)).toBeNull()
+    expect(formatDuration(undefined)).toBeNull()
+  })
+
+  it('prints the units the screen uses', () => {
+    expect(formatDistance(7295.12)).toBe('7.30 km')
+    expect(formatDistance(295)).toBe('295 m')
+    expect(formatDuration(2800)).toBe('46 min')
+    expect(formatDuration(4320)).toBe('1 h 12 min')
   })
 })
