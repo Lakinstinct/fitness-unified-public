@@ -130,7 +130,9 @@ export default function TrackMap({ points, height = 220, follow = false, markers
   return (
     <div
       className="fu-track"
-      style={{ position: 'relative', height, borderRadius: 16, overflow: 'hidden', marginBottom: 16 }}
+      // isolation keeps Leaflet's panes (z-index 200-700) inside this box. Without it they
+      // escape into the page's stacking order and paint over a sheet opened on top of the map.
+      style={{ position: 'relative', isolation: 'isolate', height, borderRadius: 16, overflow: 'hidden', marginBottom: 16 }}
     >
       <div ref={host} style={{ height: '100%', width: '100%' }} role="img" aria-label={t('The track this activity covered')} />
     </div>

@@ -38,9 +38,12 @@ export const visibilityLabel = value => (VISIBILITY().find(v => v.value === Stri
 
 /** The sports the activity's own type field carries, in the order Endurain lists them. */
 export const TYPES = () => [
-  'run', 'trail_run', 'walk', 'hike', 'ride', 'mountain_bike_ride', 'indoor_ride', 'swim',
-  'strength_training', 'rowing', 'elliptical', 'other',
-].map(id => ({ value: id, label: t(id.replace(/_/g, ' ')) }))
+  ['running', 'Run'], ['walking', 'Walk'], ['hiking', 'Hike'], ['cycling', 'Ride'],
+  ['swimming', 'Swim'], ['strength_training', 'Strength'], ['other', 'Activity'],
+].map(([value, label]) => ({ value, label: t(label) }))
+
+/** The same words the activity screen prints, so a sport reads "Run" here and in the header. */
+export const typeLabel = value => (TYPES().find(tp => tp.value === value) || TYPES()[6]).label
 
 /** Name, type and visibility, in one sheet. */
 export function EditActivitySheet({ activity, close, onSaved }) {
@@ -77,7 +80,7 @@ export function EditActivitySheet({ activity, close, onSaved }) {
       <label className="lbl2">{t('Name')}</label>
       <TextField value={name} onChange={e => setName(e.target.value)} maxLength={80} placeholder={t('Morning loop')} />
       <div style={{ height: 12 }} />
-      <Row title={t('Sport')} value={t(type.replace(/_/g, ' '))} onClick={() => openSelectSheet({
+      <Row title={t('Sport')} value={typeLabel(type)} onClick={() => openSelectSheet({
         title: t('Sport'), options: TYPES(), value: type, onChange: setType,
       })} />
       <Row title={t('Who can see it')} value={visibilityLabel(visibility)} onClick={() => openSelectSheet({

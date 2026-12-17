@@ -471,6 +471,77 @@ def test_gpx_import(client):
     assert stream["sample_count"] == 3
 
 
+def test_gpx_metadata_name_is_used(client):
+    """A <metadata><name> is the activity name; the filename only fills in when there is none."""
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    named = GPX.replace("<trk>", "<metadata><name>Morning loop</name></metadata><trk>", 1).encode()
+
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("export-2026-12-14.gpx", named, "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(response.headers["content-location"], headers=headers).json()
+    detail = client.get(f"/api/v1/activities/{job['activity_id']}", headers=headers).json()
+    assert detail["name"] == "Morning loop", detail["name"]
+
+
+def test_gpx_type_becomes_the_sport(client):
+    """A GPX that declares its sport imports as that sport, not as "other"."""
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    typed = GPX.replace("<trk>", "<trk><type>running</type>", 1).encode()
+
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", typed, "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(response.headers["content-location"], headers=headers).json()
+    assert job["status"] == "done", job
+    detail = client.get(f"/api/v1/activities/{job['activity_id']}", headers=headers).json()
+    assert detail["activity_type"] == "running"
+
+
+def test_gpx_name_beats_the_filename(client):
+    """The <metadata><name> in the file is the activity name, not the filename."""
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    named = GPX.replace("<name>", "<name>Sunday hills ", 1).encode() if "<name>" in GPX else GPX.encode()
+
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("export-2026-12-14.gpx", named, "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(response.headers["content-location"], headers=headers).json()
+    detail = client.get(f"/api/v1/activities/{job['activity_id']}", headers=headers).json()
+    # The fixture names the track; a real export usually names the metadata. Either is the
+    # declared name, and the filename is never used while one is present.
+    assert detail["name"].startswith("Sunday hills"), detail["name"]
+    assert "export" not in detail["name"].lower(), detail["name"]
+
+
+def test_gpx_without_a_type_stays_other(client):
+    """No <type> in the file: the sport stays "other", which is the fallback."""
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", GPX.encode(), "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(response.headers["content-location"], headers=headers).json()
+    detail = client.get(f"/api/v1/activities/{job['activity_id']}", headers=headers).json()
+    assert detail["activity_type"] == "other"
+
+
 def test_tcx_import(client):
     register(client)
     token = web_login(client)

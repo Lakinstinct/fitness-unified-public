@@ -12,6 +12,47 @@ from app.modules.activities.parsers.base import ParseError, ParsedActivity, Pars
 
 _EARTH_RADIUS_M = 6371008.8
 
+# What recorders write into a track's <type>. Garmin uses the words, Strava and phones often use
+# their own labels, and some exporters write a number, so the common spellings all land on the
+# activity types the app already draws. Anything unrecognised stays "other" and the sport picker
+# opens on it, which is what happened to every GPX before this.
+_GPX_TYPE_ALIASES = {
+    "run": "running",
+    "running": "running",
+    "jog": "running",
+    "jogging": "running",
+    "trail running": "running",
+    "treadmill": "running",
+    "1": "running",
+    "ride": "cycling",
+    "cycling": "cycling",
+    "bike": "cycling",
+    "biking": "cycling",
+    "bicycle": "cycling",
+    "road cycling": "cycling",
+    "mountain biking": "cycling",
+    "2": "cycling",
+    "swim": "swimming",
+    "swimming": "swimming",
+    "pool swim": "swimming",
+    "5": "swimming",
+    "walk": "walking",
+    "walking": "walking",
+    "hike": "hiking",
+    "hiking": "hiking",
+    "3": "hiking",
+}
+
+
+def _type_from(gpx) -> str:
+    """The activity type a GPX declares, in the app's own words."""
+
+    for track in getattr(gpx, "tracks", []) or []:
+        declared = (getattr(track, "type", None) or "").strip().lower()
+        if declared in _GPX_TYPE_ALIASES:
+            return _GPX_TYPE_ALIASES[declared]
+    return "other"
+
 
 def _haversine(a: tuple[float, float], b: tuple[float, float]) -> float:
     lat1, lon1 = math.radians(a[0]), math.radians(a[1])
@@ -46,7 +87,17 @@ def parse(data: bytes) -> ParsedActivity:
     if not points:
         raise ParseError("the GPX file has no track points")
 
-    activity = ParsedActivity(source="gpx", activity_type="other")
+    activity = ParsedActivity(source="gpx", activity_type=_type_from(gpx))
+    # The name the recorder wrote beats the filename, which is often just the date or "export".
+    metadata = getattr(gpx, "metadata", None)
+    declared_name = ((getattr(metadata, "name", None) or "") or (getattr(gpx, "name", None) or "")).strip()
+    if not declared_name:
+        for track in getattr(gpx, "tracks", []) or []:
+            declared_name = (getattr(track, "name", None) or "").strip()
+            if declared_name:
+                break
+    if declared_name:
+        activity.name = declared_name[:120]
     times: list[int] = []
     latlng: list[list[float]] = []
     altitude: list[float] = []
