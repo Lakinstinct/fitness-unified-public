@@ -161,7 +161,7 @@ def parse(data: bytes) -> ParsedActivity:
         )
     # The climb comes from the shared rule, the same one the GPX reader calls, so the two formats
     # agree on the same hills. Which rule runs is a setting; see app/modules/activities/climb.py.
-    gain, loss = climb.compute(altitude, climb.from_settings())
+    gain, loss = climb.compute(altitude, climb.from_settings(), times)
     if gain or loss:
         activity.elevation_gain_m = Decimal(str(round(gain, 2)))
         activity.elevation_loss_m = Decimal(str(round(loss, 2)))

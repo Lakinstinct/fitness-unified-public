@@ -146,7 +146,7 @@ def parse(data: bytes) -> ParsedActivity:
     activity.total_timer_time_s = activity.total_elapsed_time_s
     activity.distance_m = Decimal(str(round(total, 2)))
     # The climb comes from the shared rule, so GPX and TCX answer the same question the same way.
-    gain, loss = climb.compute(altitude, climb.from_settings())
+    gain, loss = climb.compute(altitude, climb.from_settings(), times)
     activity.elevation_gain_m = Decimal(str(round(gain, 2)))
     activity.elevation_loss_m = Decimal(str(round(loss, 2)))
     if activity.total_elapsed_time_s and activity.total_elapsed_time_s > 0:
