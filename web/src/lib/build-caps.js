@@ -19,7 +19,16 @@ export const OFFLINE_OFF_MODULES = ['coach', 'integrations', 'community']
 // opennutrition: the sister-app link (lib/sister-nutrition.js, gm-hooks) talks to another server.
 export const OFFLINE_OFF_CARDS = ['hevy', 'strava', 'webdav', 'calendar', 'webhook', 'coach', 'mcp', 'opennutrition']
 
+// The modules this server does not implement at all. The merge serves no /api/integrations* and no
+// /api/watch* routes, so those switches, cards and Settings rows would open screens whose every
+// control answers 404. They are marked unavailable instead, the same way the offline build marks
+// what it cannot do, which hides them everywhere and takes them out of Settings → Modules.
+// This belongs in a capability list the server publishes (/api/config); until it does, it is here,
+// and docs/WIRING.md says so.
+export const SERVER_MISSING_MODULES = ['integrations', 'watch']
+
 let offline = false
+let serverMissing = []
 const subs = new Set()
 
 /** Whether this is openGym Offline, the build without the INTERNET permission. */
@@ -32,8 +41,18 @@ export function setOfflineBuild(v) {
   v = !!v
   if (v === offline) return
   offline = v
-  setUnavailableModules(v ? OFFLINE_OFF_MODULES : [])
+  applyUnavailable()
   subs.forEach(fn => { try { fn() } catch { /* a listener's own trouble */ } })
+}
+
+/** Mark the modules this server cannot serve as unavailable, on top of the build's own limits. */
+export function setServerMissingModules(ids) {
+  serverMissing = Array.isArray(ids) ? ids : []
+  applyUnavailable()
+}
+
+function applyUnavailable() {
+  setUnavailableModules([...(offline ? OFFLINE_OFF_MODULES : []), ...serverMissing])
 }
 
 export function subscribeBuildCaps(fn) {

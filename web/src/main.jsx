@@ -14,6 +14,7 @@ import './index.css'
 import { hideBoot, handOverFromLaunchScreen } from './lib/boot.js'
 import { guardFocusZoom } from './lib/viewport-zoom.js'
 import { initBuildCaps } from './lib/channel.js'
+import { setServerMissingModules, SERVER_MISSING_MODULES } from './lib/build-caps.js'
 import { startNetLog } from './lib/net-log.js'
 import { applyDisplay } from './lib/display-prefs.js'
 
@@ -32,6 +33,10 @@ applyDisplay()
 
 // Settings → About → Network log (lib/net-log.js): from the very first request on.
 if (MOBILE) startNetLog()
+
+// What this server does not serve is hidden before the first frame, so no control that would
+// answer 404 is ever drawn (lib/build-caps.js, SERVER_MISSING_MODULES).
+setServerMissingModules(SERVER_MISSING_MODULES)
 
 const render = () => createRoot(document.getElementById('root')).render(
   <StrictMode><App /></StrictMode>
