@@ -105,3 +105,16 @@ def test_push_routes_need_a_session(client):
     assert client.post("/api/push/subscribe", json={"subscription": SUB}).status_code == 401
     assert client.post("/api/push/unsubscribe", json={"endpoint": SUB["endpoint"]}).status_code == 401
     assert client.post("/api/push/test").status_code == 401
+
+
+def test_status_says_whether_this_endpoint_is_subscribed_and_which_device(client):
+    """openGym's client asks before it subscribes again: it needs both answers to file the row."""
+
+    sign_up(client)
+    empty = client.get("/api/push/status", params={"endpoint": SUB["endpoint"]}).json()
+    assert empty["subscribed"] is False
+    assert empty["deviceId"] is None
+
+    assert client.post("/api/push/subscribe", json={"subscription": SUB, "deviceId": "dev-1"}).status_code == 200
+    now = client.get("/api/push/status", params={"endpoint": SUB["endpoint"]}).json()
+    assert now == {"subscribed": True, "deviceId": "dev-1", "devices": 1}

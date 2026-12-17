@@ -263,3 +263,14 @@ def test_the_watch_relay_says_nothing_is_paired(client):
 
     client.cookies.clear()
     assert client.get("/api/watch/events").status_code == 401
+
+
+def test_sign_out_everywhere_ends_every_session_and_the_cookie(client):
+    """Settings → Account → sign out everywhere: the route openGym's client calls."""
+
+    sign_up(client)
+    assert client.get("/api/me").status_code == 200
+    out = client.post("/api/logout/all", json={})
+    assert out.status_code == 200
+    assert out.json()["ended"] >= 1
+    assert client.get("/api/me").status_code == 401

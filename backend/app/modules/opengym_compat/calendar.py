@@ -130,6 +130,15 @@ def revoke_calendar(
     return {"ok": True, "on": False}
 
 
+@router.post("/calendar/revoke")
+def revoke_calendar_post(
+    request: Request, response: Response, db: Annotated[DbSession, Depends(get_db)]
+) -> dict[str, Any]:
+    """The same switch as DELETE /calendar: openGym's client asks for it with a POST and no body."""
+
+    return revoke_calendar(request, response, db)
+
+
 def _ics_time(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 

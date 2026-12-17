@@ -212,6 +212,37 @@ def logout(
     return {"ok": True}
 
 
+@router.post("/logout/all")
+def logout_all(
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """End every session this account has, the one asking included: "sign out everywhere".
+
+    openGym's Settings offers it after a password change. Each session is marked ended rather
+    than deleted, so the record of it survives the sign-out, and the cookie goes as well.
+    """
+
+    user = _current(request, db)
+    if user is None:
+        response.status_code = 401
+        return {"error": "not signed in", "code": "unauthorized"}
+    ended = 0
+    for session in db.scalars(
+        select(AuthSession).where(
+            AuthSession.user_id == user.id, AuthSession.ended_at.is_(None)
+        )
+    ).all():
+        session.ended_at = utcnow()
+        session.state = "ended"
+        db.add(session)
+        ended += 1
+    db.commit()
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return {"ok": True, "ended": ended}
+
+
 @router.get("/me")
 def me(request: Request, response: Response, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
     """Who is signed in."""

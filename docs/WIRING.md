@@ -19,6 +19,13 @@ route. Nothing is mocked.
 
 ## Fixed here
 
+- **Sign out everywhere was a 404.** `POST /api/logout/all` now ends every session the account has
+  and drops the cookie (`store/useStore.js` `signOutAll`). Test: the session is dead afterwards.
+- **The push check the client makes before subscribing was a 404.** `GET /api/push/status` answers
+  `{subscribed, deviceId, devices}` for one endpoint, so a row filed under another device is sent
+  again instead of the rest-timer alert going to every device on the account.
+- **Turning the calendar feed off was a 404.** Settings sends `POST /api/calendar/revoke`; only
+  `DELETE /api/calendar` was served. Both now answer, with a test.
 - **The activity map drew nothing.** `TrackMap` created the Leaflet map in an effect that runs
   once, and drew from the `points` of the render that started it. Leaflet loads asynchronously,
   so when the track arrived first — the usual case against a local API — the map was created
@@ -47,17 +54,15 @@ it would take, cheapest first.
 - none left after the trainer fix; the rest below are missing outright.
 
 **A small backend route, model already present:**
-- `/api/logout/all` — Settings → Account → sign out everywhere (`store/useStore.js:2214` region).
-- `/api/push/status`, `/api/push/rest-timer`, `/api/push/rest-timer/cancel` — push delivery state
-  and the rest-timer notification (`lib/push.js`, `store/useUI.js`). `public-key`, `subscribe`,
-  `unsubscribe` and `test` are served; these three are not.
-- `/api/calendar/revoke` — turning the calendar feed off (`lib/api-tokens.js:48`); `/api/calendar`
-  is served, the revoke path is not.
+- `/api/push/rest-timer`, `/api/push/rest-timer/cancel` — the rest-timer notification itself. It
+  needs a delayed send that survives a restart, so it is a job, not a route.
 - `/api/account/delete` — a member deleting their own account (`store/useStore.js:2214`).
-  `/api/admin/user/delete` exists for an admin deleting someone else.
-- `/api/login/password-reset` — the sign-in screen's reset link (`lib/api.js:527`).
+  `/api/admin/user/delete` exists for an admin deleting someone else; the self-delete has to
+  decide what happens to an owner account and to shared media, which is why it was left.
+- `/api/login/password-reset` — the sign-in screen's reset link (`lib/api.js:527`). Needs a way to
+  send the code: this instance has no mail transport configured.
 - `/api/pair/create`, `/api/pair/redeem` — pairing the phone to the server
-  (`components/Passkeys.jsx`, `lib/api.js`).
+  (`components/Passkeys.jsx`, `lib/api.js`). The mobile shell's half is not built yet.
 
 **A feature that is not started, so the entry point should not look alive:**
 - `/api/shared*`, `/api/shared/media/*` — sharing, the inbox and what a connection sees
@@ -76,9 +81,9 @@ it would take, cheapest first.
 
 ## Not yet verified
 
-- The warm-up flow renders all eight Lottie moves and holds 60 fps with no jank frame over a 5 s
-  sample, but a first-run sheet ("How much app do you want?") covers the screen on a fresh
-  account and the harness's click landed on that sheet, so the play action itself is not yet
-  proven. Dismiss the sheet, then click a move and re-measure.
-- No screenshot of the map or the elevation at 820 and 1440 px has been looked at yet; the
-  390 px one has.
+- The warm-up flow plays: with the first-run sheet cleared, tapping "Jumping jacks" sets the card
+  to playing, the Lottie player draws inside it, and over a 5 s sample the page held 60 fps
+  (mean 16.67 ms, p95 16.7 ms, worst 16.8 ms, no frame over 34 ms). Screenshot at 390 px.
+- The activity page was inspected at 390 and 1440 px; 820 px is captured but not yet looked at.
+- `scripts/dev-warmup.mjs` is the harness for the first point: it clears the sheet, taps a move,
+  and measures the frames.

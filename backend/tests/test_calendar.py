@@ -97,3 +97,14 @@ def test_the_feed_needs_a_session_to_be_changed(client):
     client.cookies.clear()
     assert client.get("/api/calendar").status_code == 401
     assert client.post("/api/calendar", json={}).status_code == 401
+
+
+def test_the_switch_off_answers_a_post_as_well_as_a_delete(client):
+    """Settings → Integrations turns the feed off with a POST, which used to be a 404."""
+
+    sign_up(client)
+    assert client.post("/api/calendar", json={"done": True}).json()["on"] is True
+    off = client.post("/api/calendar/revoke", json={})
+    assert off.status_code == 200
+    assert off.json() == {"ok": True, "on": False}
+    assert client.get("/api/calendar").json() == {"on": False}

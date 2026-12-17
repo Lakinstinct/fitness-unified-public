@@ -163,6 +163,35 @@ def _count(db: DbSession, user: User) -> int:
     return len(db.scalars(select(OpenGymPushSub).where(OpenGymPushSub.user_id == user.id)).all())
 
 
+@router.get("/status")
+def subscription_status(
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+    endpoint: str | None = None,
+) -> dict[str, Any]:
+    """Whether this browser's endpoint is still subscribed, and which device it is filed as.
+
+    openGym's client asks before it subscribes again: a row the server has no device id for,
+    or has under another one, is sent again with this browser's id, so the rest-timer alert
+    reaches the browser that asked for it and not every device on the account.
+    """
+
+    user = _current(request, db)
+    if user is None:
+        return _fail(response, 401, "not signed in")
+    row = db.scalar(
+        select(OpenGymPushSub).where(
+            OpenGymPushSub.user_id == user.id, OpenGymPushSub.endpoint == (endpoint or "")
+        )
+    )
+    return {
+        "subscribed": row is not None,
+        "deviceId": row.device_id if row is not None else None,
+        "devices": _count(db, user),
+    }
+
+
 @router.post("/unsubscribe")
 def unsubscribe(
     payload: EndpointIn,
