@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from xml.etree import ElementTree
 
+from app.modules.activities import climb
 from app.modules.activities.parsers.base import ParseError, ParsedActivity, ParsedLap
 
 _SPORT = {
@@ -158,23 +159,9 @@ def parse(data: bytes) -> ParsedActivity:
         activity.average_speed_mps = Decimal(
             str(round(float(activity.distance_m) / float(activity.total_elapsed_time_s), 4))
         )
-    # The climb and the descent, from the same altitude samples the profile is drawn from. TCX
-    # carries one altitude per trackpoint and Garmin's schema has no summary of it, so it has to
-    # be worked out here; before this a TCX import showed no climb at all. The rule is the one the
-    # GPX reader uses today, a step counts once it clears half a metre, so the two formats agree
-    # on the same hills until the rule changes in both places together.
-    gain = 0.0
-    loss = 0.0
-    if len(altitude) > 1:
-        previous = altitude[0]
-        for value in altitude[1:]:
-            delta = value - previous
-            if delta > 0.5:
-                gain += delta
-                previous = value
-            elif delta < -0.5:
-                loss += -delta
-                previous = value
+    # The climb comes from the shared rule, the same one the GPX reader calls, so the two formats
+    # agree on the same hills. Which rule runs is a setting; see app/modules/activities/climb.py.
+    gain, loss = climb.compute(altitude, climb.from_settings())
     if gain or loss:
         activity.elevation_gain_m = Decimal(str(round(gain, 2)))
         activity.elevation_loss_m = Decimal(str(round(loss, 2)))

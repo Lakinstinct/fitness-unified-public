@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     session_absolute_hours: int = 720
 
     issuer: str = "http://localhost:8080"
+    # How an imported file's climb is measured. "per_step" is the rule the GPX reader has always
+    # used (a single sample has to clear climb_threshold); "hysteresis" counts a climb once it
+    # clears the threshold from the last counted point. The default is deliberately today's
+    # behaviour: changing it changes every new import, so it waits for a decision.
+    climb_rule: str = "per_step"
+    climb_threshold: float | None = None
+
 
     # Capacitor's Android WebView origin is https://localhost. The Vite dev
     # server is listed so the SPA can be developed against a live API.

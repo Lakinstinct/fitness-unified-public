@@ -8,6 +8,7 @@ from decimal import Decimal
 
 import gpxpy
 
+from app.modules.activities import climb
 from app.modules.activities.parsers.base import ParseError, ParsedActivity, ParsedLap
 
 _EARTH_RADIUS_M = 6371008.8
@@ -106,8 +107,6 @@ def parse(data: bytes) -> ParsedActivity:
     speed: list[float] = []
 
     total = 0.0
-    gain = 0.0
-    loss = 0.0
     previous: tuple[float, float] | None = None
     previous_alt: float | None = None
     previous_time: datetime | None = None
@@ -127,13 +126,6 @@ def parse(data: bytes) -> ParsedActivity:
         previous = current
 
         alt = point.elevation or 0.0
-        if previous_alt is not None:
-            delta = alt - previous_alt
-            if delta > 0.5:
-                gain += delta
-            elif delta < -0.5:
-                loss += -delta
-        previous_alt = alt
 
         if previous_time is not None:
             seconds = max((stamp - previous_time).total_seconds(), 0.0)
@@ -153,6 +145,8 @@ def parse(data: bytes) -> ParsedActivity:
     activity.total_elapsed_time_s = Decimal(str(times[-1] - times[0]))
     activity.total_timer_time_s = activity.total_elapsed_time_s
     activity.distance_m = Decimal(str(round(total, 2)))
+    # The climb comes from the shared rule, so GPX and TCX answer the same question the same way.
+    gain, loss = climb.compute(altitude, climb.from_settings())
     activity.elevation_gain_m = Decimal(str(round(gain, 2)))
     activity.elevation_loss_m = Decimal(str(round(loss, 2)))
     if activity.total_elapsed_time_s and activity.total_elapsed_time_s > 0:
