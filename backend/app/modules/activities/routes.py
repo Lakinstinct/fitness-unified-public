@@ -94,6 +94,7 @@ async def import_activity(
         raise HTTPException(status_code=413, detail={"type": "urn:fu:error:file-too-large"})
 
     try:
+        data = registry.decompress(data, file.filename)
         kind = registry.detect(file.filename, file.content_type, data)
     except ParseError as exc:
         raise HTTPException(

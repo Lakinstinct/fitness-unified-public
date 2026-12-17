@@ -22,31 +22,35 @@ function PaceChart({ splits, fastestIndex, unit }) {
   const fastest = Math.min(...paces)
   const span = Math.max(slowest - fastest, 1)
   const barHeight = 56
-  const gap = 6
-  // The box is as wide as the bars need, so a wide screen does not stretch them into slabs and
-  // the two axis labels stay under their own ends.
-  const slot = 34
-  const width = Math.max(splits.length * slot, 120)
-  const barWidth = slot - gap
   return (
-    <svg viewBox={`0 0 ${width} ${barHeight + 16}`} width={width} height={barHeight + 16}
-      role="img" aria-label={t('Pace for each split')} style={{ maxWidth: '100%' }}>
-      {splits.map((row, i) => {
-        const pace = Number(row.pace_s_per_km) || 0
-        // A faster split draws taller: the bar is the pace inverted against the range.
-        const height = slowest === fastest
-          ? barHeight * 0.7
-          : 10 + ((slowest - pace) / span) * (barHeight - 10)
-        const x = i * slot + (slot - barWidth) / 2
-        const isFastest = fastestIndex != null && row.index === fastestIndex
-        return (
-          <rect key={row.index} x={x} y={barHeight - height} width={barWidth} height={height}
-            rx={3} fill={isFastest ? 'var(--acc)' : 'var(--fill-ter, rgba(255,255,255,.22))'} />
-        )
-      })}
-      <text x={0} y={barHeight + 13} fill="var(--label-2)" fontSize="9">{clock(fastest)} {paceUnit(unit)}</text>
-      <text x={width} y={barHeight + 13} fill="var(--label-2)" fontSize="9" textAnchor="end">{clock(slowest)} {paceUnit(unit)}</text>
-    </svg>
+    <div role="img" aria-label={t('Pace for each split')} style={{ marginBottom: 4 }}>
+      {/* The chart spans its container: one flex column per split, each bar capped at a width a
+          thumb can read, so a wide screen shows a wide chart rather than a small one hugging the
+          left edge. A faster split draws taller. */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: barHeight, width: '100%' }}>
+        {splits.map(row => {
+          const pace = Number(row.pace_s_per_km) || 0
+          const height = slowest === fastest
+            ? 70
+            : 14 + ((slowest - pace) / span) * (100 - 14)
+          const isFastest = fastestIndex != null && row.index === fastestIndex
+          return (
+            <div key={row.index} style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'flex-end', height: '100%' }}>
+              <div style={{
+                width: 'min(100%, 26px)',
+                height: `${height}%`,
+                borderRadius: 3,
+                background: isFastest ? 'var(--acc)' : 'var(--fill-ter, rgba(255,255,255,.22))',
+              }} />
+            </div>
+          )
+        })}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
+        <span className="small muted">{clock(fastest)} {paceUnit(unit)}</span>
+        <span className="small muted">{clock(slowest)} {paceUnit(unit)}</span>
+      </div>
+    </div>
   )
 }
 

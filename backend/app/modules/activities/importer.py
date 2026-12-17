@@ -213,6 +213,7 @@ def process_job(job_id: uuid.UUID) -> None:
                 session.commit()
                 return
 
+            data = registry.decompress(data, job.filename)
             kind = job.detail.get("format") or registry.detect(job.filename, job.content_type, data)
             parsed = registry.parse(kind, data)
             if not parsed.name:
