@@ -13,6 +13,8 @@ import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import LineChart from '../components/LineChart.jsx'
 import TrackMap, { trackOf } from '../components/TrackMap.jsx'
+import { unitMarkers, splits as splitsOf, elevationSeries, climb, atDistance } from '../lib/activity-geo.js'
+import { useUI } from '../store/useUI.js'
 
 async function apiGet(path) {
   // lib/mobile-session.js: a cookie in the browser, a bearer token on the phone.
@@ -154,6 +156,10 @@ export function ActivityDetail() {
   const [error, setError] = useState(null)
   const [series, setSeries] = useState([])
   const [track, setTrack] = useState([])
+  // The other streams the route screen needs: distance, height, speed and heart rate at each
+  // sample. Whatever the file did not carry stays absent, and the screen says nothing about it.
+  const [geo, setGeo] = useState({})
+  const [scrub, setScrub] = useState(null)
   const [candidates, setCandidates] = useState(null)
   const [linkError, setLinkError] = useState(null)
   const [photos, setPhotos] = useState([])
@@ -261,6 +267,7 @@ export function ActivityDetail() {
   // (gpx.py and fit.py both), so that is what is read; a file with no positions —
   // a strength session, a treadmill run — has no track and the map does not appear.
   useEffect(() => {
+    if (!activity?.streams?.latlng) return undefined
     let gone = false
     apiGet(`/api/v1/activities/${id}/streams/latlng`)
       .then(answer => {
@@ -271,7 +278,24 @@ export function ActivityDetail() {
     return () => {
       gone = true
     }
-  }, [id])
+  }, [activity, id])
+
+  // Everything the route screen needs beside the line: distance, height, speed and heart
+  // rate at each sample. Only the streams this activity actually carries are asked for, so a
+  // file without a heart rate does not send the page looking for one.
+  useEffect(() => {
+    if (!activity) return undefined
+    const have = activity.streams || {}
+    let gone = false
+    const one = name => (have[name]
+      ? apiGet(`/api/v1/activities/${id}/streams/${name}`).then(answer => answer?.values || null).catch(() => null)
+      : Promise.resolve(null))
+    Promise.all(['time', 'distance', 'altitude', 'speed', 'heart_rate'].map(one)).then(([time, distanceStream, altitude, speed, heart_rate]) => {
+      if (gone) return
+      setGeo({ time, distance: distanceStream, altitude, speed, heart_rate })
+    })
+    return () => { gone = true }
+  }, [activity, id])
 
   // A heart-rate curve, drawn with openGym's own chart: the streams are stored per
   // sample, so the points are just (timestamp, value) pairs.
@@ -295,6 +319,28 @@ export function ActivityDetail() {
   if (error) return <div className="hdr"><button className="iconbtn" onClick={() => nav('/activities')} aria-label={t('Back')}><Icon name="chevronLeft" /></button><div className="sub">{error}</div></div>
   if (!activity) return null
 
+  // The numbers the route screen reads, all of them from the stored samples: a marker on the
+  // fix where each kilometre was passed, the splits those markers cut the run into, the
+  // elevation profile, and what the streams held at the point the scrub sits on.
+  const routeStreams = { latlng: track, distance: geo.distance, time: geo.time, speed: geo.speed, heart_rate: geo.heart_rate }
+  const markers = unitMarkers(routeStreams)
+  const kmSplits = splitsOf(routeStreams)
+  const profile = elevationSeries({ latlng: track, distance: geo.distance, altitude: geo.altitude })
+  const hills = (activity.elevation_gain_m != null || activity.elevation_loss_m != null)
+    ? { up: Math.round(activity.elevation_gain_m || 0), down: Math.round(activity.elevation_loss_m || 0) }
+    : climb({ altitude: geo.altitude })
+  const scrubbed = scrub == null ? null : atDistance(routeStreams, scrub)
+  const fastest = kmSplits.length > 1 ? Math.min(...kmSplits.map(part => part.pace)) : null
+  const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
+  const heights = profile.map(([, value]) => value)
+  const low = heights.length ? Math.min(...heights) : 0
+  const high = heights.length ? Math.max(...heights) : 0
+  const maxX = profile.length ? profile[profile.length - 1][0] || 1 : 1
+  const spanY = high - low || 1
+  const profilePath = profile
+    .map(([metres, value], i) => `${i ? 'L' : 'M'}${((metres / maxX) * 300).toFixed(1)} ${(86 - ((value - low) / spanY) * 80).toFixed(1)}`)
+    .join(' ')
+
   const active = (activity.sets || []).filter((item) => item.set_type !== 'rest')
   const volume = active.reduce((total, item) => total + (item.weight_kg || 0) * (item.repetitions || 0), 0)
 
@@ -312,9 +358,62 @@ export function ActivityDetail() {
       {activity.distance_m ? <Row icon="mapPin" title={t('Distance')} value={distance(activity.distance_m)} /> : null}
       {activity.average_hr ? <Row icon="heart" title={t('Heart rate')} value={`${activity.average_hr} / ${activity.max_hr || activity.average_hr}`} /> : null}
       {activity.calories ? <Row icon="flame" title={t('Calories')} value={String(activity.calories)} /> : null}
+      {hills ? <Row icon="stairs" title={t('Climb')} value={`${hills.up} m up · ${hills.down} m down`} /> : null}
     </div>
 
-    <TrackMap points={track} />
+    {track.length > 1 && <>
+      <div className="row between" style={{ marginBottom: 8 }}>
+        <h2 style={{ margin: 0 }}>{t('Route')}</h2>
+        <Button size="sm" icon="expand" onClick={() => useUI.getState().openSheet(close => (
+          <div>
+            <h3>{t('The route')}</h3>
+            <TrackMap points={track} markers={markers} focus={scrubbed?.point || null} height={Math.round((typeof window !== 'undefined' ? window.innerHeight : 700) * 0.62)} />
+            <div className="small muted">{t('{0} markers, one per kilometre', markers.length)}</div>
+            <div style={{ height: 12 }} />
+            <Button onClick={close}>{t('Close')}</Button>
+          </div>
+        ), { wide: true })}>{t('Expand')}</Button>
+      </div>
+      <TrackMap points={track} markers={markers} focus={scrubbed?.point || null} />
+    </>}
+
+    {profile.length > 1 && <div className="list" style={{ marginBottom: 16 }}>
+      <Row icon="chartLine" title={t('Elevation')} value={t('{0} m to {1} m', Math.round(low), Math.round(high))} />
+      <div style={{ padding: '0 12px 12px' }}>
+        {/* The profile as it is stored: distance along, height up. No smoothing, and the
+            x axis is the route's own metres rather than a date axis. */}
+        <svg viewBox="0 0 300 90" width="100%" height="90" role="img" aria-label={t('Elevation profile')} preserveAspectRatio="none">
+          <path d={`${profilePath} L300 90 L0 90 Z`} fill="var(--acc)" opacity="0.18" />
+          <path d={profilePath} fill="none" stroke="var(--acc)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <div className="row between small muted">
+          <span>0 km</span>
+          <span>{t('{0} m to {1} m', Math.round(low), Math.round(high))}</span>
+          <span>{(profile[profile.length - 1][0] / 1000).toFixed(1)} km</span>
+        </div>
+      </div>
+    </div>}
+
+    {kmSplits.length > 0 && <div className="list" style={{ marginBottom: 16 }}>
+      <div className="hdr" style={{ paddingInline: 0 }}><h2 style={{ margin: 0 }}>{t('Splits')}</h2></div>
+      {kmSplits.map(part => <Row key={part.label + part.metres}
+        icon={fastest != null && part.pace === fastest ? 'bolt' : 'clock'}
+        title={part.label === '+' ? t('Last {0} m', Math.round(part.metres)) : t('{0} km', part.label)}
+        value={`${clock(part.pace)} /km · ${clock(part.seconds)}`} />)}
+    </div>}
+
+    {geo.distance && geo.time && <div className="list" style={{ marginBottom: 16, padding: 12 }}>
+      <div className="small muted">{t('Scrub the route')}</div>
+      <input type="range" min={0} max={Math.round(geo.distance[geo.distance.length - 1] || 0)} step={10}
+        value={scrub ?? 0} aria-label={t('Scrub the route')}
+        onChange={event => setScrub(Number(event.target.value))} style={{ width: '100%' }} />
+      {scrubbed && <div className="small">
+        {t('At {0} km', (scrubbed.at / 1000).toFixed(2))}
+        {scrubbed.speed != null ? ` · ${(scrubbed.speed * 3.6).toFixed(1)} km/h` : ''}
+        {scrubbed.hr != null ? ` · ${scrubbed.hr} bpm` : ''}
+        {scrubbed.speed == null && scrubbed.hr == null ? ` · ${t('no speed or heart rate in this file')}` : ''}
+      </div>}
+    </div>}
 
     <div className="hdr" style={{ paddingInline: 0 }}>
       <h2 style={{ margin: 0 }}>{t('Photos')}</h2>

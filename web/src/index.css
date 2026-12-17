@@ -4981,3 +4981,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 :root:not([data-theme="light"]) .fu-track .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.7)}
 .fu-track .leaflet-control-attribution{font-size:.625rem;line-height:1.5;background:var(--surface);color:var(--label-2);opacity:.9;border-radius:8px 0 0 0;padding:1px 7px}
 .fu-track .leaflet-control-attribution a{color:var(--label)}
+/* A kilometre marker's number: a chip on the dot, not Leaflet's default white box, which at a
+   phone's width covered the line it was labelling. */
+.fu-track .km-tip{background:rgba(12,14,18,.82);border:0;border-radius:6px;box-shadow:none;color:#fff;font-size:.5625rem;font-weight:600;line-height:1;padding:2px 4px}
+.fu-track .km-tip::before{display:none}

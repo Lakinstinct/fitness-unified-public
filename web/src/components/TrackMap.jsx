@@ -47,9 +47,14 @@ const usable = ([lat, lon]) =>
   Math.abs(lon) <= 180 &&
   !(lat === 0 && lon === 0)
 
-export default function TrackMap({ points, height = 220, follow = false }) {
+export default function TrackMap({ points, height = 220, follow = false, markers = [], focus = null }) {
   const host = useRef(null)
   const drawn = useRef(null)
+  // The first paint has to use the newest props, not the ones this render closed over.
+  // The map is created in an effect that runs once, and Leaflet arrives asynchronously:
+  // on a local API the track is often in hand before the import resolves, and drawing
+  // from the first render's empty `points` left a blank card that never filled in.
+  const paint = useRef(() => {})
 
   // The map is made once. A track that grows (a recording in progress) updates the
   // line in place, so the view does not jump back to the start every few seconds.
@@ -63,14 +68,17 @@ export default function TrackMap({ points, height = 220, follow = false }) {
       if (!offlineBuild()) {
         L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, attribution: TILES.attribution, className: 'gym-tiles' }).addTo(map)
       }
-      const line = L.polyline([], { weight: 4, color: '#39d353', opacity: 0.95 }).addTo(map)
+      // smoothFactor 0: every stored point is drawn. Leaflet's default of 1 thins the line
+      // to what fits a pixel, which on a short track dropped half the fixes and made the
+      // drawn line not quite the one in the file.
+      const line = L.polyline([], { weight: 4, color: '#39d353', opacity: 0.95, smoothFactor: 0 }).addTo(map)
       const start = L.circleMarker([0, 0], { radius: 5, color: '#39d353', fillOpacity: 1 })
       const end = L.circleMarker([0, 0], { radius: 5, color: '#ffffff', fillOpacity: 1 })
-      drawn.current = { L, map, line, start, end, placed: false }
+      drawn.current = { L, map, line, start, end, placed: false, marks: [], focus: null }
       // Leaflet measures its container when it is created; a card that was laid out
       // a frame later would otherwise draw half a map.
-      setTimeout(() => map && map.invalidateSize(), 60)
-      draw()
+      setTimeout(() => { if (map) { map.invalidateSize(); paint.current() } }, 60)
+      paint.current()
     })
     return () => {
       gone = true
@@ -89,6 +97,18 @@ export default function TrackMap({ points, height = 220, follow = false }) {
     line.setLatLngs(points)
     start.setLatLng(points[0]).addTo(map)
     end.setLatLng(points[points.length - 1]).addTo(map)
+    // The kilometre (or mile) markers, each on the fix it was measured at, and the point the
+    // scrub is on. Both are layers of their own so a redraw replaces them rather than piling up.
+    for (const layer of state.marks || []) map.removeLayer(layer)
+    state.marks = (markers || []).slice(0, 80).map(mark => L.circleMarker(mark.point, {
+      radius: 3, color: '#0c0e12', weight: 1, fillColor: '#ffffff', fillOpacity: 1,
+    }).addTo(map).bindTooltip(mark.label, { permanent: true, direction: 'top', className: 'km-tip' }))
+    if (focus) {
+      if (!state.focus) state.focus = L.circleMarker(focus, { radius: 7, color: '#0c0e12', weight: 2, fillColor: '#f97316', fillOpacity: 1 })
+      state.focus.setLatLng(focus).addTo(map)
+    } else if (state.focus) {
+      map.removeLayer(state.focus)
+    }
     if (!state.placed || !follow) {
       map.fitBounds(line.getBounds(), { padding: [16, 16] })
       state.placed = true
@@ -99,7 +119,8 @@ export default function TrackMap({ points, height = 220, follow = false }) {
     }
   }
 
-  useEffect(draw, [points])
+  paint.current = draw
+  useEffect(draw, [points, markers, focus])
 
   if (!points || points.length < 2) return null
 

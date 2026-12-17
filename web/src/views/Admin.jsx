@@ -223,7 +223,7 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
 function TrainerRoles({ id, name, roles, grants, onChanged, close }) {
   useLang()
   const toast = useUI(s => s.toast)
-  const setFree = free => api('/api/admin/user/trainer', { method: 'POST', body: JSON.stringify({ id, free }) })
+  const setFree = free => api('/api/admin/users/trainer', { method: 'POST', body: JSON.stringify({ id, free }) })
     .then(() => { toast(free ? adminT("{0} can train people now", name) : adminT("{0} is no longer a free trainer", name)); onChanged(); close() })
     .catch(e => toast(e.message))
   return <>
