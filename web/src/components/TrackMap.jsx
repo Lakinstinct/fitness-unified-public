@@ -47,7 +47,7 @@ const usable = ([lat, lon]) =>
   Math.abs(lon) <= 180 &&
   !(lat === 0 && lon === 0)
 
-export default function TrackMap({ points, height = 220, follow = false, markers = [], focus = null }) {
+export default function TrackMap({ points, height = 220, follow = false, markers = [], focus = null, zoom = false }) {
   const host = useRef(null)
   const drawn = useRef(null)
   // The first paint has to use the newest props, not the ones this render closed over.
@@ -63,7 +63,10 @@ export default function TrackMap({ points, height = 220, follow = false, markers
     Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]).then(([mod]) => {
       const L = mod.default || mod
       if (gone || !host.current || drawn.current) return
-      const map = L.map(host.current, { zoomControl: false, attributionControl: true, dragging: true, scrollWheelZoom: false })
+      // `zoom` gives the buttons and the wheel, which the expanded sheet and the activity page
+      // ask for (Endurain's map has both); the live recording keeps them off so a scrolling page
+      // cannot zoom the map under a thumb.
+      const map = L.map(host.current, { zoomControl: zoom, attributionControl: true, dragging: true, scrollWheelZoom: zoom })
       map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>')
       if (!offlineBuild()) {
         L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, attribution: TILES.attribution, className: 'gym-tiles' }).addTo(map)

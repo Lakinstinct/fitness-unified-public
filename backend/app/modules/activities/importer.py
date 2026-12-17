@@ -8,7 +8,7 @@ import uuid
 from datetime import timezone
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.config import get_settings
@@ -47,6 +47,18 @@ def _resolve_exercise(db: DbSession, name: str | None) -> str | None:
 
 def persist(db: DbSession, user_id: uuid.UUID, parsed: ParsedActivity, dedup_key: str) -> Activity:
     """Write a parsed file into the database."""
+
+    # (user_id, dedup_key) is unique across every row, deleted ones included. A deleted activity
+    # keeps its row, so hand the key back before writing the re-import.
+    db.execute(
+        update(Activity)
+        .where(
+            Activity.user_id == user_id,
+            Activity.dedup_key == dedup_key,
+            Activity.deleted_at.is_not(None),
+        )
+        .values(dedup_key=None)
+    )
 
     activity = Activity(
         user_id=user_id,
@@ -184,10 +196,13 @@ def process_job(job_id: uuid.UUID) -> None:
                 raise ParseError("the uploaded file is no longer on disk")
             data = path.read_bytes()
 
+            # Same rule as the route's duplicate check: a deleted activity is gone for dedupe
+            # purposes, so a file imported again after a delete is parsed and stored afresh.
             existing = session.scalar(
                 select(Activity).where(
                     Activity.user_id == job.user_id,
                     Activity.dedup_key == job.detail.get("dedup_key"),
+                    Activity.deleted_at.is_(None),
                 )
             )
             if existing is not None:

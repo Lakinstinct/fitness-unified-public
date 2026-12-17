@@ -15,6 +15,7 @@ import LineChart from '../components/LineChart.jsx'
 import TrackMap, { trackOf } from '../components/TrackMap.jsx'
 import { unitMarkers, splits as splitsOf, elevationSeries, climb, atDistance } from '../lib/activity-geo.js'
 import { useUI } from '../store/useUI.js'
+import { EditActivitySheet, GearSheet, DeleteActivitySheet, visibilityLabel } from '../components/ActivitySheets.jsx'
 
 async function apiGet(path) {
   // lib/mobile-session.js: a cookie in the browser, a bearer token on the phone.
@@ -341,6 +342,17 @@ export function ActivityDetail() {
     .map(([metres, value], i) => `${i ? 'L' : 'M'}${((metres / maxX) * 300).toFixed(1)} ${(86 - ((value - low) / spanY) * 80).toFixed(1)}`)
     .join(' ')
 
+  // Average pace, the headline Endurain leads with: the stored average speed when the file
+  // carried one, otherwise distance over time. Shown only when there is a distance to pace.
+  const paceSecondsPerKm = (() => {
+    const metres = activity.distance_m || 0
+    if (metres <= 0) return null
+    if (activity.average_speed_mps > 0) return 1000 / activity.average_speed_mps
+    if (activity.total_elapsed_time_s > 0) return activity.total_elapsed_time_s / (metres / 1000)
+    return null
+  })()
+  const pace = paceSecondsPerKm == null ? null : `${clock(paceSecondsPerKm)} /km`
+
   const active = (activity.sets || []).filter((item) => item.set_type !== 'rest')
   const volume = active.reduce((total, item) => total + (item.weight_kg || 0) * (item.repetitions || 0), 0)
 
@@ -349,8 +361,17 @@ export function ActivityDetail() {
       <button className="iconbtn" onClick={() => nav('/activities')} aria-label={t('Activities')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}>
         <h1>{activity.name || t('Activity')}</h1>
-        <div className="sub">{new Date(activity.start_time).toLocaleString()} · {TYPE_LABEL[activity.activity_type] ? t(TYPE_LABEL[activity.activity_type]) : activity.activity_type}</div>
+        <div className="sub">
+          {new Date(activity.start_time).toLocaleString()} · {TYPE_LABEL[activity.activity_type] ? t(TYPE_LABEL[activity.activity_type]) : activity.activity_type}
+          {' · '}{visibilityLabel(activity.visibility)}
+        </div>
       </div>
+      <button className="iconbtn" aria-label={t('Edit this activity')} onClick={() => useUI.getState().openSheet(close => (
+        <EditActivitySheet activity={activity} close={close} onSaved={setActivity} />
+      ))}><Icon name="pencil" /></button>
+      <button className="iconbtn" aria-label={t('Delete this activity')} onClick={() => useUI.getState().openSheet(close => (
+        <DeleteActivitySheet activity={activity} close={close} onDeleted={() => nav('/activities')} />
+      ))}><Icon name="trash" /></button>
     </div>
 
     <div className="list" style={{ marginBottom: 16 }}>
@@ -359,6 +380,15 @@ export function ActivityDetail() {
       {activity.average_hr ? <Row icon="heart" title={t('Heart rate')} value={`${activity.average_hr} / ${activity.max_hr || activity.average_hr}`} /> : null}
       {activity.calories ? <Row icon="flame" title={t('Calories')} value={String(activity.calories)} /> : null}
       {hills ? <Row icon="stairs" title={t('Climb')} value={`${hills.up} m up · ${hills.down} m down`} /> : null}
+      {pace ? <Row icon="stopwatch" title={t('Average pace')} value={pace} /> : null}
+      <Row
+        icon="bike"
+        title={t('Gear')}
+        value={(activity.gear || []).map(g => g.name).join(', ') || t('None')}
+        onClick={() => useUI.getState().openSheet(close => (
+          <GearSheet activity={activity} close={close} onSaved={setActivity} />
+        ))}
+      />
     </div>
 
     {track.length > 1 && <>
@@ -367,14 +397,14 @@ export function ActivityDetail() {
         <Button size="sm" icon="expand" onClick={() => useUI.getState().openSheet(close => (
           <div>
             <h3>{t('The route')}</h3>
-            <TrackMap points={track} markers={markers} focus={scrubbed?.point || null} height={Math.round((typeof window !== 'undefined' ? window.innerHeight : 700) * 0.62)} />
+            <TrackMap points={track} markers={markers} focus={scrubbed?.point || null} zoom height={Math.round((typeof window !== 'undefined' ? window.innerHeight : 700) * 0.62)} />
             <div className="small muted">{t('{0} markers, one per kilometre', markers.length)}</div>
             <div style={{ height: 12 }} />
             <Button onClick={close}>{t('Close')}</Button>
           </div>
         ), { wide: true })}>{t('Expand')}</Button>
       </div>
-      <TrackMap points={track} markers={markers} focus={scrubbed?.point || null} />
+      <TrackMap points={track} markers={markers} focus={scrubbed?.point || null} zoom />
     </>}
 
     {profile.length > 1 && <div className="list" style={{ marginBottom: 16 }}>

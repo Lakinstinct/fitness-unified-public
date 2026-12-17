@@ -102,8 +102,14 @@ async def import_activity(
         ) from exc
 
     dedup_key = content_key(data)
+    # A deleted activity keeps its row (soft delete) so it must not answer here: the same file
+    # imported again after a delete has to come back, not point at an activity that is gone.
     duplicate = db.scalar(
-        select(Activity).where(Activity.user_id == user.id, Activity.dedup_key == dedup_key)
+        select(Activity).where(
+            Activity.user_id == user.id,
+            Activity.dedup_key == dedup_key,
+            Activity.deleted_at.is_(None),
+        )
     )
     if duplicate is not None:
         job = ImportJob(
@@ -238,6 +244,9 @@ class ActivityDetail(ActivitySummary):
     laps: list[LapDetail]
     sets: list[SetDetail]
     streams: dict[str, int]
+    # The gear this activity was done with, if any: the activity screen shows it and offers the
+    # ones it does not have (docs/PARITY-PLAN.md, stage 1).
+    gear: list[dict] = []
 
 
 def _summary(row: Activity) -> ActivitySummary:
@@ -260,6 +269,19 @@ def _summary(row: Activity) -> ActivitySummary:
         updated_at=row.updated_at.isoformat(),
         deleted_at=row.deleted_at.isoformat() if row.deleted_at else None,
     )
+
+
+def _gear_of(db: DbSession, activity_id) -> list[dict]:
+    """The gear attributed to one activity, as id and name."""
+
+    from app.modules.gear.models import ActivityGear, Gear
+
+    rows = db.execute(
+        select(Gear.id, Gear.name).join(ActivityGear, ActivityGear.gear_id == Gear.id).where(
+            ActivityGear.activity_id == activity_id
+        )
+    ).all()
+    return [{"id": str(gid), "name": name} for gid, name in rows]
 
 
 def _detail(row: Activity) -> ActivityDetail:
@@ -358,7 +380,9 @@ def get_activity(
     if row is None or row.deleted_at is not None:
         raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
     response.headers["ETag"] = etag_for(row)
-    return _detail(row)
+    detail = _detail(row)
+    detail.gear = _gear_of(db, row.id)
+    return detail
 
 
 @router.get("/{activity_id}/streams/{stream_type}", response_model=dict)
@@ -414,7 +438,9 @@ def patch_activity(
     db.add(row)
     db.commit()
     db.refresh(row)
-    return _detail(row)
+    detail = _detail(row)
+    detail.gear = _gear_of(db, row.id)
+    return detail
 
 
 class MediaIn(BaseModel):

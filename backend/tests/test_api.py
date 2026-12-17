@@ -412,6 +412,40 @@ def test_the_same_file_twice_is_one_activity(client, catalogue, tmp_path):
     assert listing["count"] == 1
 
 
+def test_reimport_after_delete_comes_back(client):
+    """Deleting an activity and importing the same file again has to produce an activity.
+
+    The row is soft-deleted, so the duplicate check used to find it and hand back an id for
+    an activity that no longer exists: the import said done and nothing appeared.
+    """
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    first = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", GPX.encode(), "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(first.headers["content-location"], headers=headers).json()
+    assert job["status"] == "done", job
+    assert client.delete(f"/api/v1/activities/{job['activity_id']}", headers=headers).status_code == 204
+    assert client.get("/api/v1/activities", headers=headers).json()["count"] == 0
+
+    again = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", GPX.encode(), "application/gpx+xml")},
+        headers={**headers, "Idempotency-Key": '"second-import"'},
+    )
+    assert again.status_code == 202, again.text
+    second = client.get(again.headers["content-location"], headers=headers).json()
+    assert second["status"] == "done", second
+    assert second.get("detail", {}).get("deduplicated") is not True, second
+    assert second["activity_id"] != job["activity_id"]
+    listing = client.get("/api/v1/activities", headers=headers).json()
+    assert listing["count"] == 1
+
+
 def test_gpx_import(client):
     register(client)
     token = web_login(client)
