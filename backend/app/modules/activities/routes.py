@@ -207,6 +207,10 @@ class ActivitySummary(BaseModel):
     source: str
     start_time: str
     end_time: str | None
+    # "Bengaluru, India": reverse-geocoded once at import. Empty when the file has
+    # no positions or the geocoder could not answer, and the header then prints
+    # nothing rather than a wrong place.
+    place: str | None = None
     distance_m: float | None
     total_elapsed_time_s: float | None
     average_hr: int | None
@@ -248,6 +252,7 @@ def _summary(row: Activity) -> ActivitySummary:
         source=row.source,
         start_time=row.start_time.isoformat(),
         end_time=row.end_time.isoformat() if row.end_time else None,
+        place=row.place,
         distance_m=float(row.distance_m) if row.distance_m is not None else None,
         total_elapsed_time_s=(
             float(row.total_elapsed_time_s) if row.total_elapsed_time_s is not None else None

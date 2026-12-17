@@ -24,6 +24,7 @@ from app.modules.activities.models import (
 )
 from app.modules.activities.parsers import registry
 from app.modules.activities.parsers.base import ParseError, ParsedActivity
+from app.modules.activities.geocode import attach_place
 from app.modules.exercises.models import Exercise
 
 logger = logging.getLogger(__name__)
@@ -162,6 +163,15 @@ def persist(db: DbSession, user_id: uuid.UUID, parsed: ParsedActivity, dedup_key
 
     db.commit()
     db.refresh(activity)
+
+    # The place is a nicety, not part of the file: an import that worked must never
+    # fail because a geocoder was slow, throttled or down (docs/PARITY-PLAN.md,
+    # stage 3). One lookup per new rounded start point, cached from then on.
+    try:
+        attach_place(db, activity, parsed)
+    except Exception:  # the import is what matters here, not the lookup
+        logger.warning("place lookup failed for activity %s", activity.id, exc_info=True)
+
     return activity
 
 

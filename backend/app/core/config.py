@@ -68,6 +68,17 @@ class Settings(BaseSettings):
     data_dir: str = "/data"
     exercise_catalogue: str = ""
 
+    # The place an activity started from (docs/PARITY-PLAN.md, stage 3). Off means
+    # no lookups at all and every activity keeps an empty place.
+    geocode_enabled: bool = True
+    # Nominatim's usage policy asks for an identifying agent with a way to reach
+    # whoever runs the instance. Put a real contact here before a public deployment.
+    geocode_user_agent: str = "strivue/0.1 (+https://github.com/lakshanmodules/fitness-unified)"
+    # One request a second, as the policy asks, with a little on top so the gap is
+    # never under a second on the wire.
+    geocode_min_interval_s: float = 1.1
+    geocode_timeout_s: float = 5.0
+
     # Deliverable size limits, in bytes.
     max_upload_bytes: int = 50 * 1024 * 1024
 
