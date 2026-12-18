@@ -92,6 +92,12 @@ jobs:
     name: android unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Same group as the APK matrix in android.yml: Maven Central rate-limits a free runner's IP
+    # (429) when two Gradle builds fetch at once, so this job and the tiers take turns. The backend
+    # and web jobs are not in the group and run alongside as before.
+    concurrency:
+      group: gradle-maven-central
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

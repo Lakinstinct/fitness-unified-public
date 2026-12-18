@@ -18,6 +18,12 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Maven Central rate-limits a free runner's IP (429) when two Gradle builds fetch dependencies
+    # at once. The APK tiers and the ci workflow's android job share this group, so only the parts
+    # that touch Gradle take turns; nothing else in ci waits on it.
+    concurrency:
+      group: gradle-maven-central
+      cancel-in-progress: false
     permissions:
       contents: write
     strategy:
