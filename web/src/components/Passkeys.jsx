@@ -10,6 +10,7 @@ import { t, tn } from '../lib/i18n.js'
 import { dateLocale } from '../lib/i18n-core.ts'
 import { api, webauthnOK, createPasskey } from '../lib/api.js'
 import { copyText } from '../lib/clipboard.js'
+import { featureBuilt } from '../lib/build-caps.js'
 import { deviceLinkUrl, deviceLabel } from '../lib/device-link.js'
 import { askAddDeviceData } from '../sheets.jsx'
 import { passwordError, notReached, useAgainOnceReached, ProveOwner } from './PasswordAuth.jsx'
@@ -80,7 +81,9 @@ export function PasskeysRow({ state, changed }) {
 }
 
 export function DeviceLinkRow({ state }) {
-  if (!state) return null
+  // The server has no device-link routes here, so the row would open a sheet whose every action
+  // answers 404. Hidden rather than shown dead (lib/build-caps.js, featureBuilt).
+  if (!state || !featureBuilt('pairing')) return null
   return <Row icon="qr" iconTint="var(--blue)" title={t('Add another device')} accessory="chevron"
     subtitle={t('A one-time code lets your phone or another computer sign in with a passkey of its own.')}
     onClick={() => ui().openSheet(close => <DeviceLinkSheet close={close} />)} />

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
+import { setServerFeatures } from '../lib/build-caps.js'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.jsx'
@@ -76,6 +77,9 @@ beforeEach(() => {
   mocks.passkeyLogin.mockClear()
 })
 afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+
+// These suites are about the pairing controls themselves, so the server is taken to serve them.
+setServerFeatures({ pairing: true })
 
 describe('Settings with password sign-in', () => {
   it('a signed-in browser gets a Password row in Account — and none on an instance without it', async () => {

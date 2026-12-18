@@ -8,7 +8,7 @@
 import { t } from '../lib/i18n.js'
 import { ACCENT_NAMES } from '../lib/format.ts'
 import { MODULES } from '../lib/modules.js'
-import { OFFLINE_OFF_MODULES } from '../lib/build-caps.js'
+import { OFFLINE_OFF_MODULES, featureBuilt } from '../lib/build-caps.js'
 import { available, shownThemes } from '../lib/seasonal.js'
 import { hasMotion } from '../lib/shake.js'
 import { adventOpenable } from '../lib/advent.js'
@@ -381,8 +381,10 @@ export const SEARCH = [
   { page: 'live', title: 'Next exercise', icon: 'skipForward', tint: 'var(--blue)', kw: 'live widget lock screen dynamic island notification buttons next exercise skip' },
   { page: 'live', title: 'Pause', icon: 'pause', tint: 'var(--grey)', kw: 'live widget lock screen dynamic island notification buttons pause workout' },
   { page: 'live', title: 'Show a strip in the workout', icon: 'phoneScreen', tint: 'var(--green)', kw: 'live widget lock screen dynamic island notification strip card in app workout' },
-  { page: 'account', title: 'Add another device', net: true, icon: 'qr', tint: 'var(--blue)', kw: 'device link code phone computer', when: c => !!c.user && !c.demo },
-  { page: 'account', title: 'Pair the mobile app', icon: 'qr', tint: 'var(--blue)', kw: 'pair phone app android iphone', when: signedInWeb },
+  // Both need a server half this instance does not serve (/api/account/device-link,
+  // /api/device-link/*, /api/pair/*), so neither is offered here or found by search.
+  { page: 'account', title: 'Add another device', net: true, icon: 'qr', tint: 'var(--blue)', kw: 'device link code phone computer', when: c => !!c.user && !c.demo && featureBuilt('pairing') },
+  { page: 'account', title: 'Pair the mobile app', icon: 'qr', tint: 'var(--blue)', kw: 'pair phone app android iphone', when: c => signedInWeb(c) && featureBuilt('pairing') },
   { page: 'account', title: 'Password', icon: 'key', tint: 'var(--orange)', kw: 'password login', when: c => signedInWeb(c) && c.pwOn },
   { page: 'account', title: 'Sign out', icon: 'signOut', tint: 'var(--red)', kw: 'log out logout sign out', when: signedInWeb },
   { page: 'account', title: 'Sign out everywhere', icon: 'shield', tint: 'var(--red)', kw: 'log out all devices sessions', when: signedInWeb },

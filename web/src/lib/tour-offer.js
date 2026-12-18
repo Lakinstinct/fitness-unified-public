@@ -46,6 +46,12 @@ const dialogOpen = () => typeof document !== 'undefined' && !!document.querySele
 export function offerBlocked(touch, now = Date.now()) {
   if (tourState()) return 'tour'
   if (useStore.getState().S?.active || /^#\/workout/.test(globalThis.location?.hash || '')) return 'workout'
+  // The question is about the whole app and its first stop is Home's own Today card. Asked over a
+  // screen someone deliberately opened (an activity, a plan, the library) it covers the thing they
+  // came for: on an activity it sat on the title and the edit and delete buttons. It waits for Home,
+  // and an empty hash counts as Home, which is what the screen is before the router lands.
+  const route = (globalThis.location?.hash || '').replace(/^#/, '') || '/home'
+  if (!/^\/home(\/|$)/.test(route)) return 'elsewhere'
   if (useUI.getState().sheets.length) return 'sheet'
   if (dialogOpen()) return 'dialog'
   if (inField()) return 'field'
@@ -72,12 +78,16 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
   }
   const opts = { capture: true, passive: true }
   for (const ev of EVENTS) window.addEventListener(ev, stamp, opts)
+  // Back on Home: ask in the next moment rather than on the retry timer.
+  const onNav = () => again(80)
+  window.addEventListener('hashchange', onNav)
   // A sheet that opened or closed is something that just happened, whoever did it.
   const unsub = useUI.subscribe((s, prev) => { if (s.sheets !== prev.sheets) touch.at = Date.now() })
   const stop = () => {
     stopped = true
     clearTimeout(tm)
     for (const ev of EVENTS) window.removeEventListener(ev, stamp, opts)
+    window.removeEventListener('hashchange', onNav)
     unsub()
   }
   const again = ms => { tm = setTimeout(check, Math.max(50, ms)) }
@@ -86,6 +96,8 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
     const due = offerDue()
     if (!due) return             // nothing to ask (any more): the caller starts a new watch when the profile changes
     const why = offerBlocked(touch)
+    // 'elsewhere' waits for the navigation itself (the hashchange listener above), not a timer.
+    if (why === 'elsewhere') return
     if (why) { again(why === 'busy' ? touch.at + OFFER_QUIET_MS - Date.now() : OFFER_QUIET_MS); return }
     if (preload) {
       try { await preload() } catch { /* offline: the card shows when its chunk arrives */ }

@@ -1,7 +1,10 @@
-"""The climb rule: one module, two rules, and a default that changes nothing.
+"""The climb rule: one module, three rules, and a default that changes nothing.
 
-The two files used here are real: the GPX is the 7.3 km loop the activity screen was built
-against, and the TCX is Garmin's own published sample export.
+The TCX is Garmin's own published sample export. The GPX is committed beside it
+(fixtures/morning-run.gpx, written by fixtures/make_gpx.py): a 7.2 km closed loop of 1,260
+two-second fixes over two climbs. It replaces the run file this suite used to read from
+/tmp/run-morning.gpx, which existed on one machine and made every other checkout fail. The
+numbers below are this fixture's own; regenerate the file and they move with it.
 """
 
 from __future__ import annotations
@@ -12,7 +15,7 @@ from app.modules.activities import climb
 from app.modules.activities.parsers import gpx, tcx
 
 FIXTURES = Path(__file__).parent / "fixtures"
-GPX_FILE = Path("/tmp/run-morning.gpx")
+GPX_FILE = FIXTURES / "morning-run.gpx"
 TCX_FILE = FIXTURES / "garmin-sample.tcx"
 
 
@@ -31,18 +34,27 @@ def test_the_default_rule_is_todays_behaviour():
     assert climb.Rule().threshold_for() == 0.5
 
 
-def test_per_step_reproduces_the_stored_gpx_figure():
-    """The 7.3 km loop has read 28.8 m up and 27.7 m down since it was first imported."""
+def test_per_step_under_reads_the_loop():
+    """A smooth two-second recording: 7.8 m up and 8.4 m down out of a loop that climbs 200 m.
+
+    Almost every step between two fixes is smaller than the 0.5 m threshold, so the rule that
+    counts a step only when it clears the threshold sees almost none of the hill.
+    """
 
     gain, loss = climb.per_step(gpx_heights())
-    assert (gain, loss) == (28.8, 27.7)
+    assert (gain, loss) == (7.8, 8.4)
 
 
-def test_hysteresis_on_the_same_loop_is_balanced():
-    """The number the elevation doc measured: 57.3 up and 57.3 down, because a loop closes."""
+def test_hysteresis_on_the_same_loop_is_near_balanced():
+    """200.8 up and 205.5 down on a loop that closes: 4.7 m apart, against per-step's 0.6.
+
+    Not exactly equal, and the residual is the point of measuring it: the last few metres of the
+    descent never clear the 5 m threshold from the point the rule last counted at, so a closed
+    loop always reads a little more down than up.
+    """
 
     gain, loss = climb.hysteresis(gpx_heights(), 5.0)
-    assert (gain, loss) == (57.3, 57.3)
+    assert (gain, loss) == (200.8, 205.5)
 
 
 def test_a_steady_climb_in_small_steps_is_missed_by_per_step():
@@ -65,8 +77,9 @@ def test_noise_under_the_threshold_is_not_a_climb():
 def test_hysteresis_is_far_less_sensitive_to_sampling_than_per_step():
     """The reason the rule matters: per-step reads the same file differently at each rate.
 
-    Downsampling the GPX by ten takes the per-step figure from 28.8 m to 79.9 m, nearly three
-    times as much climbing from the same hill. The hysteresis figure moves by a few metres.
+    Downsampling the GPX by ten takes the per-step figure from 7.8 m to 202.7 m, twenty-six times
+    as much climbing from the same hill, because ten seconds of a real climb clears the threshold
+    every time. The hysteresis figure moves by 3.4 m.
     """
 
     heights = gpx_heights()
@@ -88,7 +101,7 @@ def test_both_parsers_ask_the_shared_module(monkeypatch):
     monkeypatch.setattr(settings, "climb_threshold", 5.0, raising=False)
 
     gpx_activity = gpx.parse(GPX_FILE.read_bytes())
-    assert float(gpx_activity.elevation_gain_m) == 57.3
+    assert float(gpx_activity.elevation_gain_m) == 200.8
     tcx_activity = tcx.parse(TCX_FILE.read_bytes())
     assert float(tcx_activity.elevation_gain_m) == 108.0
 
@@ -136,20 +149,20 @@ def test_the_smoothing_window_widens_on_a_sparse_file():
     assert climb.endurain(heights, times, 3.0) == (0.0, 0.0)
 
 
-def test_the_three_rules_disagree_on_his_run_and_only_one_balances():
-    """The 7.3 km loop under all three rules.
+def test_the_three_rules_disagree_on_the_same_file():
+    """One file, three rules, three answers.
 
-    A loop closes, so what went up comes back down. The upstream rule reads 55.0 up against
-    61.0 down here: six metres of descent that never happened. The 5 m hysteresis reads 57.3 and
-    57.3.
+    Per-step reads 7.8 m of climbing, the 5 m hysteresis 200.8 m, and upstream Endurain's rule
+    196.7 m. That is the whole argument for one shared module with a rule you can name, rather
+    than three importers each doing what its author did.
     """
 
     activity = gpx.parse(GPX_FILE.read_bytes())
     heights = activity.streams["altitude"]
     times = activity.streams["time"]
-    assert climb.per_step(heights) == (28.8, 27.7)
-    assert climb.hysteresis(heights, 5.0) == (57.3, 57.3)
-    assert climb.endurain(heights, times, 3.0) == (55.0, 61.0)
+    assert climb.per_step(heights) == (7.8, 8.4)
+    assert climb.hysteresis(heights, 5.0) == (200.8, 205.5)
+    assert climb.endurain(heights, times, 3.0) == (196.7, 202.2)
 
 
 def test_the_third_rule_can_be_selected(monkeypatch):

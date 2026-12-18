@@ -27,6 +27,35 @@ export const OFFLINE_OFF_CARDS = ['hevy', 'strava', 'webdav', 'calendar', 'webho
 // and docs/WIRING.md says so.
 export const SERVER_MISSING_MODULES = ['integrations', 'watch']
 
+// Things that are not modules: a single control whose server half does not exist here. Pairing a
+// second device needs /api/account/device-link and /api/device-link/{options,verify}, which this
+// server does not serve, so the sign-in screen's "Use a code from your other device" and
+// Settings -> Account -> "Add another device" are not drawn. The list comes from the server's own
+// GET /api/config `features` (see below), so a server that does serve them brings them back.
+export const SERVER_MISSING_FEATURES = ['pairing']
+
+let missingFeatures = new Set(SERVER_MISSING_FEATURES)
+
+/** Whether a single control whose server half is needed may be offered. */
+export function featureBuilt(id) {
+  return !missingFeatures.has(id)
+}
+
+/**
+ * Take the server's answer: GET /api/config `features` maps a capability to whether this server
+ * serves it. Absent keys keep the build's own default, so an older server cannot unhide anything.
+ */
+export function setServerFeatures(features) {
+  if (!features || typeof features !== 'object') return
+  const next = new Set(SERVER_MISSING_FEATURES)
+  for (const [id, served] of Object.entries(features)) {
+    if (served) next.delete(id)
+    else next.add(id)
+  }
+  missingFeatures = next
+  subs.forEach(fn => { try { fn() } catch { /* a listener's own trouble */ } })
+}
+
 let offline = false
 let serverMissing = []
 const subs = new Set()

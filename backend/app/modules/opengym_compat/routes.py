@@ -456,6 +456,23 @@ def config(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[
         # Present only when an identity provider is configured: openGym's client
         # shows its SSO button on this key alone.
         **({"oidc": _oidc_config} if (_oidc_config := _oidc_public()) else {}),
+        # What this server does not implement, so the app can leave out the controls that would
+        # answer 404 instead of drawing them. The client hides what is false here
+        # (web/src/lib/build-caps.js setServerFeatures); a key it does not know keeps the
+        # build's own default, so an older client cannot be told to show more than it has.
+        "features": {
+            # /api/integrations* (webhooks, Strava, WebDAV, Hevy) are not built.
+            "integrations": False,
+            # /api/watch* lives on another branch, not here.
+            "watch": False,
+            # /api/shared* (sharing, the inbox, what a connection sees) is not started.
+            "sharing": False,
+            # /api/admin/gyms* and /api/gym* (multi-gym administration) are not started.
+            "gyms": False,
+            # /api/account/device-link and /api/device-link/* are not served: the passkey
+            # ceremony that adds a second device has no server half yet.
+            "pairing": False,
+        },
         # Trainers and gyms (docs/TRAINERS.md): only to a session and only when on, so the
         # app shows no trace of the feature anywhere else. `roles` decides whether the
         # trainer dashboard appears; every trainer route checks the grant again anyway.

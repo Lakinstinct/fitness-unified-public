@@ -125,7 +125,7 @@ import { voiceShortcutsSheet, voiceRowTitle } from '../components/VoiceShortcuts
 import { readOrientation, setOrientation } from '../lib/orientation.js'
 import { AvatarFace, AvatarSection } from '../components/Avatar.jsx'
 import { useOfflineBuild } from '../lib/use-offline-build.js'
-import { offlineBuild } from '../lib/build-caps.js'
+import { offlineBuild, featureBuilt } from '../lib/build-caps.js'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import ReminderSounds from '../components/ReminderSounds.jsx'
 import DisplayRows from '../components/DisplayRows.jsx'
@@ -592,6 +592,17 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         }) },
       ],
     })} />
+
+  // A browser signed in with a password has a server session but no local profile in the store,
+  // so the store's user is null there. The server's own answer is what makes the account rows
+  // reachable; without it "Delete my account" was missing for exactly the people it is for.
+  const [serverAccount, setServerAccount] = useState(null)
+  useEffect(() => {
+    if (user || DEMO) { setServerAccount(null); return undefined }
+    let gone = false
+    api('/api/me').then(me => { if (!gone && me && me.user && me.user.id) setServerAccount(me.user) }).catch(() => {})
+    return () => { gone = true }
+  }, [user])
 
   const pages = {
     modules: () => <ModulesPage />,
@@ -1481,8 +1492,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <PasskeysRow state={passkeys.st} changed={credsChanged} />
           <OidcRow state={passkeys.st} changed={credsChanged} />
           <DeviceLinkRow state={passkeys.st} />
-          <Row icon="qr" iconTint="var(--blue)" title={t('Pair the mobile app')} subtitle={t('Connect the openGym app on your phone to this account.')} accessory="chevron"
-            onClick={() => useUI.getState().openSheet(close => <PairSheet close={close} />)} />
+          {/* Pairing needs /api/pair/* and /api/account/device-link, which this server does not
+              serve: the row is not drawn rather than opening a sheet whose every action 404s. */}
+          {featureBuilt('pairing') && <Row icon="qr" iconTint="var(--blue)" title={t('Pair the mobile app')} subtitle={t('Connect the openGym app on your phone to this account.')} accessory="chevron"
+            onClick={() => useUI.getState().openSheet(close => <PairSheet close={close} />)} />}
           {pwOn && <PasswordRow version={credsV} />}
           <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={signOutHere} />
           <Row icon="shield" iconTint="var(--red)" title={t('Sign out everywhere')} subtitle={t('Ends this profile’s sessions on all your devices.')} danger onClick={signOutEverywhere} />
@@ -1551,16 +1564,6 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
   const [q, setQ] = useState(() => (key && lastQuery.key === key ? lastQuery.q : ''))
   const set = v => { lastQuery = { q: v, key }; setQ(v) }
   const hits = q.trim() ? searchSettings(q, ctx) : null
-  // A browser signed in with a password has a server session but no local profile in the store,
-  // so the store's user is null there. The server's own answer is what makes the account rows
-  // reachable; without it "Delete my account" was missing for exactly the people it is for.
-  const [serverAccount, setServerAccount] = useState(null)
-  useEffect(() => {
-    if (user || DEMO) { setServerAccount(null); return undefined }
-    let gone = false
-    api('/api/me').then(me => { if (!gone && me && me.user && me.user.id) setServerAccount(me.user) }).catch(() => {})
-    return () => { gone = true }
-  }, [user])
 
   // The account card: who this is, and the one line that matters about it.
   const acct = DEMO ? { title: t('Demo'), sub: t('Example data, only in this browser.') }

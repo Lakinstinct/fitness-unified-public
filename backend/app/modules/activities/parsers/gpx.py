@@ -81,21 +81,20 @@ def _activity_type(gpx) -> str:
 def _track_name(gpx) -> str | None:
     """The name the recording carried.
 
-    gpxpy puts it on each track, and some exporters only fill the file's own name.
-    The activity column holds 250 characters, so a longer name is cut rather than
-    refused: a file that parses must not fail on its title.
+    gpxpy exposes <metadata><name> as the file's own name and keeps the track's name on the
+    track. The file's name wins, because that is the title the recorder wrote; some exporters
+    fill only one of the two, so both are read. The activity column holds 250 characters, so a
+    longer name is cut rather than refused: a file that parses must not fail on its title.
     """
 
-    metadata = getattr(gpx, "metadata", None)
-    declared = (getattr(metadata, "name", None) or "").strip()
+    declared = (getattr(gpx, "name", None) or "").strip()
     if declared:
         return declared[:250]
     for track in gpx.tracks:
         name = (track.name or "").strip()
         if name:
             return name[:250]
-    name = (gpx.name or "").strip()
-    return name[:250] if name else None
+    return None
 
 
 def parse(data: bytes) -> ParsedActivity:
