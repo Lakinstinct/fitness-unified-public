@@ -89,7 +89,10 @@ describe('Admin without ADMIN_DATA_VIEW', () => {
     const allow = [...sheet.querySelectorAll('button')].find(b => b.textContent === 'Allow as free trainer')
     act(() => allow.click())
     await settle()
-    expect(mocks.posts).toContainEqual(['/api/admin/user/trainer', { id: 'u1', free: true }])
+    // Plural: the route is @router.post("/api/admin/users/trainer") in
+    // backend/app/modules/sharing/routes.py, and Admin.jsx posts that. This expected the singular
+    // and was testing a path that no server here answers.
+    expect(mocks.posts).toContainEqual(['/api/admin/users/trainer', { id: 'u1', free: true }])
   })
 })
 
