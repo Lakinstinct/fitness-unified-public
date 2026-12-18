@@ -3,13 +3,14 @@
  "generated_by": "mobile/permissions/disclosure.py merge",
  "source": {
   "mode": "reproduced",
+  "complete": true,
   "application_id": "app.fitnessunified",
   "project_manifest": "mobile/android/app/src/main/AndroidManifest.xml",
   "inputs": [
    {
     "kind": "project",
     "id": "mobile/android/app/src/main/AndroidManifest.xml",
-    "path": "/tmp/strivue/mobile/android/app/src/main/AndroidManifest.xml"
+    "path": "mobile/android/app/src/main/AndroidManifest.xml"
    },
    {
     "kind": "capacitor-plugin",
@@ -172,7 +173,8 @@
     "path": "repo1.maven.org"
    }
   ],
-  "missing": []
+  "missing": [],
+  "carried": []
  },
  "count": 42,
  "permissions": [

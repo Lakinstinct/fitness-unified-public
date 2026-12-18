@@ -44,9 +44,26 @@ python3 mobile/permissions/disclosure.py generate
 python3 mobile/permissions/disclosure.py merge --fetch-npm --resolve-maven
 ```
 
-`generate` writes the four surfaces. `check` writes nothing and exits 1 when the built manifest and
-the committed disclosure disagree, when a permission has no catalog entry, or when a catalog entry
-names a permission the app no longer declares.
+`generate` writes the four surfaces. `check` writes nothing and exits 1 when the manifest and the
+committed disclosure disagree, when a permission has no catalog entry, or when a catalog entry names
+a permission the app no longer declares. It has two modes, and the difference matters:
+
+- **`--merged-manifest PATH` (authoritative, what CI runs).** Gradle's own merged manifest is the list
+  that ships. Both directions are enforced, so a permission the app gained and one it lost are both
+  caught.
+- **No build (a bare checkout).** The committed `merged-manifest.json` is what the four surfaces were
+  generated from, so that is what they are checked against, and `check` says so. Pass `--resolve-maven`
+  or `--gradle-cache` as well and it also compares the snapshot against a fresh merge of the app.
+
+## A merge that cannot see everything
+
+`merge` in a bare checkout can see the project manifest, the Capacitor packages if `node_modules`
+exists, and nothing from the AAR layer. A run like that cannot prove a permission absent, so it
+**carries forward** every permission the previous snapshot says a dependency declared, marks it
+`carried: true`, and prints what it carried. That is what stops a bare `merge` from quietly deleting
+`androidx.core`'s permission and leaving the catalogue looking stale. The authoritative CI run still
+decides: if Gradle's merged manifest stops listing it, `check` fails on the catalogue entry and the
+entry goes.
 
 ## The two ways a person meets this
 

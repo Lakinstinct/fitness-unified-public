@@ -105,6 +105,14 @@ def read_manifest_permissions(source, label, kind):
     return out
 
 
+def rel(path):
+    """Repo-relative where it can be, so a committed snapshot is the same on every machine."""
+    try:
+        return str(Path(path).resolve().relative_to(REPO))
+    except (ValueError, OSError):
+        return str(path)
+
+
 def application_id():
     txt = APP_GRADLE.read_text()
     m = re.search(r'applicationId\s+"([^"]+)"', txt) or re.search(r"applicationId\s+'([^']+)'", txt)
@@ -154,7 +162,7 @@ def capacitor_plugin_manifests(npm_dir, fetch):
             found = sorted(glob.glob(str(Path(npm_dir) / name / "android" / "**" / "AndroidManifest.xml"), recursive=True))
             for path in found:
                 entries += read_manifest_permissions(path, f"{name}@{version}", "capacitor-plugin")
-                inputs.append({"kind": "capacitor-plugin", "id": f"{name}@{version}", "path": str(path)})
+                inputs.append({"kind": "capacitor-plugin", "id": f"{name}@{version}", "path": rel(path)})
             continue
         if fetch:
             raw = _npm_android_manifests(name, version)
@@ -191,7 +199,7 @@ def aar_manifests_from_cache(cache_dir):
             continue
         label = Path(path).name[:-4]
         entries += read_manifest_permissions(data, label, "maven-aar")
-        inputs.append({"kind": "maven-aar", "id": label, "path": path})
+        inputs.append({"kind": "maven-aar", "id": label, "path": label})
     return entries, inputs
 
 
@@ -305,14 +313,18 @@ def build_merged(args):
     app_id = application_id()
     missing = []
     inputs = []
+    aar_entries, aar_inputs = [], []
+    plugin_entries, plugin_inputs = [], []
 
     if args.merged_manifest:
         entries = read_manifest_permissions(args.merged_manifest, "gradle merged manifest", "gradle-merged-manifest")
-        inputs.append({"kind": "gradle-merged-manifest", "id": "Gradle output", "path": str(args.merged_manifest)})
+        inputs.append({"kind": "gradle-merged-manifest", "id": "Gradle output", "path": rel(args.merged_manifest)})
         mode = "gradle-merged-manifest"
+        complete = True
     else:
+        mode = "reproduced"
         entries = read_manifest_permissions(PROJECT_MANIFEST, str(PROJECT_MANIFEST.relative_to(REPO)), "project")
-        inputs.append({"kind": "project", "id": str(PROJECT_MANIFEST.relative_to(REPO)), "path": str(PROJECT_MANIFEST)})
+        inputs.append({"kind": "project", "id": str(PROJECT_MANIFEST.relative_to(REPO)), "path": str(PROJECT_MANIFEST.relative_to(REPO))})
         npm_dir = Path(args.npm_dir) if args.npm_dir else (REPO / "mobile" / "node_modules")
         if not npm_dir.exists():
             npm_dir = None
@@ -322,7 +334,6 @@ def build_merged(args):
         if npm_dir is None and not args.fetch_npm:
             missing.append("Capacitor plugin packages (no mobile/node_modules; pass --fetch-npm)")
         cache = Path(args.gradle_cache) if args.gradle_cache else Path.home() / ".gradle" / "caches" / "modules-2" / "files-2.1"
-        aar_entries, aar_inputs = [], []
         if args.resolve_maven:
             aar_entries, aar_inputs = maven_entries(Path(args.maven_cache or "/tmp/fu-maven-cache"))
             if not aar_entries:
@@ -336,18 +347,37 @@ def build_merged(args):
                            "adds would be missing here, so the APK build in CI is the check that matters)")
         entries += aar_entries
         inputs += aar_inputs
-        mode = "reproduced"
+        # A run that never looked at the AAR layer cannot prove a permission absent. Without this, merging in
+        # a bare checkout silently dropped the one permission androidx.core contributes, and the check then
+        # failed on a catalogue entry the app really does declare. So anything the previous snapshot says an
+        # AAR declared is carried forward, marked as such, and the authoritative run in CI removes it the
+        # moment Gradle's merged manifest stops listing it.
+        complete = bool(plugin_inputs) and bool(aar_entries)
 
     perms = merge_permissions(entries, app_id)
+    carried = []
+    if not complete and MERGED.exists():
+        previous = json.loads(MERGED.read_text())
+        have = {p["name"] for p in perms}
+        for p in previous.get("permissions", []):
+            if p["name"] in have:
+                continue
+            if any(src.get("kind") == "maven-aar" for src in p.get("declared_by", [])):
+                perms.append({**p, "carried": True})
+                carried.append(p["name"])
+        perms.sort(key=lambda p: p["name"])
+
     return {
         "schema": 1,
         "generated_by": "mobile/permissions/disclosure.py merge",
         "source": {
             "mode": mode,
+            "complete": complete,
             "application_id": app_id,
             "project_manifest": str(PROJECT_MANIFEST.relative_to(REPO)),
             "inputs": inputs,
             "missing": missing,
+            "carried": carried,
         },
         "count": len(perms),
         "permissions": perms,
@@ -362,6 +392,10 @@ def cmd_merge(args):
           f"({data['source']['mode']})")
     for m in data["source"]["missing"]:
         print(f"  missing: {m}")
+    for name in data["source"].get("carried", []):
+        print(f"  carried forward from the last snapshot: {name}")
+    if not data["source"].get("complete") and not data["source"].get("carried"):
+        print("  this run could not see the AAR layer, so a permission a dependency declares may be missing here")
     return 0
 
 
@@ -603,37 +637,91 @@ def cmd_generate(args):
     return 0
 
 
-def cmd_check(args):
-    merged = build_merged(args)
-    catalog = json.loads(CATALOG.read_text())
+def reconcile(merged, catalog, reference):
+    """The two directions that keep the list and its reasons in step."""
     problems = []
-
     declared = {p["name"] for p in merged["permissions"]}
     catalogued = set(catalog["permissions"])
     for name in sorted(declared - catalogued):
-        problems.append(f"{name} is in the built manifest with no catalog entry: add one to mobile/permissions/catalog.json")
+        problems.append(f"{name} is in {reference} with no catalog entry: add one to mobile/permissions/catalog.json")
     for name in sorted(catalogued - declared):
-        problems.append(f"{name} has a catalog entry but the built manifest does not declare it: remove the entry, "
+        problems.append(f"{name} has a catalog entry but {reference} does not declare it: remove the entry, "
                         f"or the disclosure would claim a permission the app does not have")
+    return problems
 
-    payload = build_payload(merged, catalog)
+
+def stale_files(payload, merged):
+    problems = []
     for rel, content in build_outputs(payload, merged).items():
         path = REPO / rel
         current = path.read_text() if path.exists() else ""
         if current != content:
             problems.append(f"{rel} is out of date: run `python3 mobile/permissions/disclosure.py generate` "
                             f"(and commit the result)")
+    return problems
+
+
+def cmd_check(args):
+    catalog = json.loads(CATALOG.read_text())
+    notes = []
+
+    if args.merged_manifest:
+        # Authoritative: Gradle's own merged manifest, which is the list that ships.
+        merged = build_merged(args)
+        reference = "the built manifest"
+        problems = reconcile(merged, catalog, reference)
+    else:
+        # No build here. The committed snapshot is what the surfaces were generated from, so it is what
+        # they are checked against; the app side is re-verified only when this run can see the whole
+        # dependency graph.
+        if not MERGED.exists():
+            print("no mobile/permissions/merged-manifest.json: run `disclosure.py merge` first", file=sys.stderr)
+            return 1
+        merged = json.loads(MERGED.read_text())
+        reference = "the committed merged-manifest.json"
+        problems = reconcile(merged, catalog, reference)
+        if args.resolve_maven or args.gradle_cache:
+            fresh = build_merged(args)
+            if fresh["source"]["complete"]:
+                have = {p["name"] for p in merged["permissions"]}
+                now = {p["name"] for p in fresh["permissions"]}
+                for name in sorted(have - now):
+                    problems.append(f"{name} is in the committed snapshot but this merge of the app does not "
+                                    f"declare it: run `disclosure.py merge` and commit the result")
+                for name in sorted(now - have):
+                    problems.append(f"{name} is declared by the app but missing from the committed snapshot: "
+                                    f"run `disclosure.py merge` and commit the result")
+            else:
+                notes.append("the app side was not re-verified: this run has no complete AAR layer, so a "
+                             "permission that only a dependency declares cannot be seen here. The APK build "
+                             "in CI checks it against Gradle's merged manifest.")
+        else:
+            notes.append("the app side was not re-verified: pass --merged-manifest (a build) or --resolve-maven "
+                         "to compare this snapshot against the app itself")
+
+    try:
+        payload = build_payload(merged, catalog)
+    except SystemExit as e:  # a permission with no reason: a problem to report, not a crash
+        msg = str(e)
+        # The same gap is already reported above as "X is in the built manifest with no catalog entry".
+        if not any(msg.split(".")[0] in p for p in problems):
+            problems.append(msg)
+        payload = None
+    if payload:
+        problems += stale_files(payload, merged)
 
     if problems:
-        print("the permission disclosure does not match the built manifest:", file=sys.stderr)
+        print("the permission disclosure does not match " + reference + ":", file=sys.stderr)
         for p in problems:
             print(f"  - {p}", file=sys.stderr)
+        for n in notes:
+            print(f"note: {n}", file=sys.stderr)
         return 1
     c = payload["counts"]
-    print(f"permission disclosure matches the manifest: {c['total']} permissions "
+    print(f"permission disclosure matches {reference}: {c['total']} permissions "
           f"({c['asked']} asked, {c['internal']} internal) via {merged['source']['mode']}")
-    if merged["source"]["missing"]:
-        print("note: this run did not cover " + "; ".join(merged["source"]["missing"]), file=sys.stderr)
+    for n in notes:
+        print(f"note: {n}", file=sys.stderr)
     return 0
 
 
