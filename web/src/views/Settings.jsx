@@ -600,7 +600,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   useEffect(() => {
     if (user || DEMO) { setServerAccount(null); return undefined }
     let gone = false
-    api('/api/me').then(me => { if (!gone && me && me.user && me.user.id) setServerAccount(me.user) }).catch(() => {})
+    // Promise.resolve: a caller that answers nothing (a test's stub, a build without the route)
+    // must not throw on .then.
+    Promise.resolve(api('/api/me')).then(me => { if (!gone && me && me.user && me.user.id) setServerAccount(me.user) }).catch(() => {})
     return () => { gone = true }
   }, [user])
 
