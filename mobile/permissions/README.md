@@ -34,7 +34,7 @@ would have missed it, and would go on missing the next one.
 ```sh
 # After a build: the authoritative path. This is what CI does.
 python3 mobile/permissions/disclosure.py check \
-  --merged-manifest mobile/android/app/build/intermediates/merged_manifest/debug/AndroidManifest.xml
+  --merged-manifest mobile/android/app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
 
 # No build yet: merge the project manifest with the Capacitor packages and the AARs in the Gradle cache.
 python3 mobile/permissions/disclosure.py merge
@@ -79,6 +79,21 @@ fails if either half is missing.
 once, with its README, its test and a render of it. It was built first and kept as an idea after he
 chose the openGym flow. Its data is the same file the screens read, so reviving it needs only the
 screen and its two doors.
+
+## Generating from the manifest Gradle merged
+
+```sh
+# the same source the CI check uses, so the surfaces and the check cannot disagree
+python3 mobile/permissions/disclosure.py generate \
+  --merged-manifest mobile/android/app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
+```
+
+This is safe to do anywhere the manifest exists, because the four generated files hold only facts that
+are the same either way: the permission set, each permission's `maxSdkVersion`, and the words from the
+catalogue. Provenance (which library declared what, whether a run could see the AAR layer) lives in
+`merged-manifest.json` alone, so it can never make the surfaces depend on how they were generated.
+Generating from the snapshot and from Gradle's merged manifest produces byte-identical files when the
+two agree on the set, which is what lets `check --merged-manifest` mean something.
 
 ## Adding a permission
 

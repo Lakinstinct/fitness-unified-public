@@ -132,15 +132,7 @@ The words for notifications, appleHealth live in `web/src/views/PermissionSteps.
 
 ## Where this list comes from
 
-Application id: `app.fitnessunified`. Merged from the project manifest, the Capacitor packages and the Maven dependencies; the APK build re-checks it against the manifest Gradle itself merges.
-
-Inputs:
-
-- project manifest: `mobile/android/app/src/main/AndroidManifest.xml`
-- Capacitor packages with a manifest: 8
-- Maven dependencies with a manifest: 24
-
-The full list, with the source that declared each permission, is in `mobile/permissions/merged-manifest.json`.
+The Android manifest of this build, merged the way Gradle merges it: the project's own `mobile/android/app/src/main/AndroidManifest.xml` plus every library that adds a permission to it. Application id `app.fitnessunified`. `mobile/permissions/merged-manifest.json` records which source declared each permission, and `mobile/permissions/disclosure.py` regenerates this file from that manifest.
 
 Android version limits:
 

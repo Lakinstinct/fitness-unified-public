@@ -124,7 +124,7 @@ slot for it rather than treat it as dropped.
 
 `GET /api/v1/permissions` returns the app's permission disclosure, generated from the built Android manifest. No authentication: it describes the app, not the account.
 
-42 permissions, 41 of them ones Android can ask a person about. Each entry carries `why` (plain English), `need` (`required` or `optional`), `if_refused`, `feature`, `group`, `prompts` (whether Android ever shows a dialog) and `audience` (`you`, or `internal` for a permission the app defines for itself).
+42 permissions, 41 of them ones Android can ask a person about. Each entry carries `why` (plain English), `need` (`required` or `optional`), `if_refused`, `feature`, `group`, `prompts` (whether Android ever shows a dialog) and `audience` (`you`, or `internal` for a permission the app defines for itself). Which library declared a permission is in `mobile/permissions/merged-manifest.json`, not here: the payload says the same thing whether it was built from that snapshot or from Gradle's merged manifest, so the two can be compared byte for byte.
 
 ```
 GET /api/v1/permissions
@@ -133,7 +133,7 @@ GET /api/v1/permissions
      "groups": [{"id": "location", "title": "Location", "items": [
         {"id": "android.permission.ACCESS_FINE_LOCATION", "short": "Precise location",
          "why": "…", "need": "optional", "if_refused": "…", "feature": "…",
-         "prompts": true, "audience": "you", "declared_by": ["project"]}]}],
+         "prompts": true, "audience": "you"}]}],
      "first_start": [{"id": "location", "permissions": ["…"], "title": "…"}],
      "permissions": [ … every permission, flat … ]
    }

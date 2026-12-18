@@ -437,7 +437,6 @@ def build_payload(merged, catalog):
             "prompts": entry.get("prompts", True),
             "audience": entry.get("audience", "you"),
             "android_note": entry.get("android_note"),
-            "declared_by": [s["id"] for s in p["declared_by"]],
             "max_sdk": p["max_sdk"],
         })
     groups = []
@@ -469,11 +468,6 @@ def build_payload(merged, catalog):
         "schema": 1,
         "generated_by": "mobile/permissions/disclosure.py generate",
         "application_id": merged["source"]["application_id"],
-        "source": {
-            "mode": merged["source"]["mode"],
-            "missing": merged["source"]["missing"],
-            "inputs": [i["id"] for i in merged["source"]["inputs"]],
-        },
         "counts": {
             "total": len(perms),
             "asked": len(asked),
@@ -540,23 +534,11 @@ def render_docs(payload, merged):
     for entry in merged["source"]["inputs"]:
         by_kind.setdefault(entry["kind"], []).append(entry["id"])
     lines += ["## Where this list comes from", "",
-              f"Application id: `{payload['application_id']}`. "
-              + ("Read from the manifest Gradle merged, so it is the list that ships." if merged["source"]["mode"] == "gradle-merged-manifest"
-                 else "Merged from the project manifest, the Capacitor packages and the Maven dependencies; "
-                      "the APK build re-checks it against the manifest Gradle itself merges."), ""]
-    if merged["source"]["missing"]:
-        lines += ["Not covered by this run:", ""] + [f"- {m}" for m in merged["source"]["missing"]] + [""]
-    labels = {"project": "project manifest", "capacitor-plugin": "Capacitor packages with a manifest",
-              "maven-aar": "Maven dependencies with a manifest", "gradle-merged-manifest": "Gradle merged manifest"}
-    lines += ["Inputs:", ""]
-    for kind, ids in by_kind.items():
-        if kind == "project":
-            lines.append(f"- project manifest: `{ids[0]}`")
-        else:
-            lines.append(f"- {labels.get(kind, kind)}: {len(ids)}")
-    lines.append("")
-    lines += ["The full list, with the source that declared each permission, is in "
-              "`mobile/permissions/merged-manifest.json`.", ""]
+              "The Android manifest of this build, merged the way Gradle merges it: the project's own "
+              "`mobile/android/app/src/main/AndroidManifest.xml` plus every library that adds a permission "
+              f"to it. Application id `{payload['application_id']}`. "
+              "`mobile/permissions/merged-manifest.json` records which source declared each permission, and "
+              "`mobile/permissions/disclosure.py` regenerates this file from that manifest.", ""]
     extra = [p for p in payload["permissions"] if p["max_sdk"]]
     if extra:
         lines += ["Android version limits:", ""] + [
@@ -584,7 +566,10 @@ def render_contract(payload):
              f"{c['total']} permissions, {c['asked']} of them ones Android can ask a person about. "
              "Each entry carries `why` (plain English), `need` (`required` or `optional`), `if_refused`, "
              "`feature`, `group`, `prompts` (whether Android ever shows a dialog) and `audience` "
-             "(`you`, or `internal` for a permission the app defines for itself).", "",
+             "(`you`, or `internal` for a permission the app defines for itself). Which library "
+             "declared a permission is in `mobile/permissions/merged-manifest.json`, not here: the "
+             "payload says the same thing whether it was built from that snapshot or from Gradle's "
+             "merged manifest, so the two can be compared byte for byte.", "",
              "```",
              "GET /api/v1/permissions",
              "-> 200 {",
@@ -593,7 +578,7 @@ def render_contract(payload):
              '     "groups": [{"id": "location", "title": "Location", "items": [',
              '        {"id": "android.permission.ACCESS_FINE_LOCATION", "short": "Precise location",',
              '         "why": "…", "need": "optional", "if_refused": "…", "feature": "…",',
-             '         "prompts": true, "audience": "you", "declared_by": ["project"]}]}],',
+             '         "prompts": true, "audience": "you"}]}],',
              '     "first_start": [{"id": "location", "permissions": ["…"], "title": "…"}],',
              '     "permissions": [ … every permission, flat … ]',
              "   }",
@@ -622,7 +607,10 @@ def build_outputs(payload, merged):
 
 
 def cmd_generate(args):
-    merged = json.loads(Path(args.merged or MERGED).read_text())
+    if getattr(args, "merged_manifest", None):
+        merged = build_merged(args)
+    else:
+        merged = json.loads(Path(args.merged or MERGED).read_text())
     catalog = json.loads(CATALOG.read_text())
     payload = build_payload(merged, catalog)
     outputs = build_outputs(payload, merged)
@@ -743,7 +731,8 @@ def main(argv=None):
     p.set_defaults(func=cmd_merge)
 
     p = sub.add_parser("generate", help="write the four surfaces from the merged manifest")
-    p.add_argument("--merged")
+    common(p)
+    p.add_argument("--merged", help="read this snapshot instead of mobile/permissions/merged-manifest.json")
     p.set_defaults(func=cmd_generate)
 
     p = sub.add_parser("check", help="fail if the built manifest and the disclosure disagree")
