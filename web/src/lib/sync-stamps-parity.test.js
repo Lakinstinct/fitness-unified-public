@@ -2,13 +2,19 @@
    PUT /api/data. The two must agree; and what the server stamps for a writer that does not stamp
    its own changes (an older app, an API planner) must hold in this side's merge. */
 import { describe, expect, it } from 'vitest'
-import * as S from '../../../api/sync-stamps.js'
+import { existsSync } from 'node:fs'
+
+// The server module below is openGym's, and it is not in this repository.
+// Loaded only when it is there, through a variable so the bundler does not resolve the absent path.
+const STAMPS_MOD = '../../../api/sync-stamps.js'
+const HAS_STAMPS = existsSync(new URL(STAMPS_MOD, import.meta.url))
+const S = HAS_STAMPS ? await import(STAMPS_MOD) : {}
 import { highestStamp, mergeDeletions, mergeEdits, mergeStates, stampChange, stampEntry, stampEdits, stampRestore } from './sync-merge.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296 } }
 
-describe('api/sync-stamps.js matches sync-merge.js', () => {
+describe.skipIf(!HAS_STAMPS)('api/sync-stamps.js matches sync-merge.js', () => {
   it('on random records and entries', () => {
     for (let seed = 1; seed < 300; seed++) {
       const R = rng(seed)
@@ -27,7 +33,7 @@ describe('api/sync-stamps.js matches sync-merge.js', () => {
   })
 })
 
-describe('a removal and an add-back with the same stamp', () => {
+describe.skipIf(!HAS_STAMPS)('a removal and an add-back with the same stamp', () => {
   // QA round 2 (2026-10-06): two phones lifted their clocks from one highest stamp, so one's Undo
   // (-H-2) and the other's removal (+H-2) tied, and the first argument won: the device (local
   // first) and the server (stored first) kept opposite records.
@@ -51,7 +57,7 @@ describe('a removal and an add-back with the same stamp', () => {
   })
 })
 
-describe('what the server stamps holds in the merge', () => {
+describe.skipIf(!HAS_STAMPS)('what the server stamps holds in the merge', () => {
   const T = 1_800_000_000_000
   const change = (prev, wall, mut) => { const n = clone(prev); mut(n); n._ts = stampChange(prev, n, wall); return n }
   const doc0 = () => ({ _ts: T, restSec: 90, queue: { label: 'US W1' }, edited: { queue: T },
@@ -141,7 +147,7 @@ describe('what the server stamps holds in the merge', () => {
   })
 })
 
-describe('the write ids are no setting', () => {
+describe.skipIf(!HAS_STAMPS)('the write ids are no setting', () => {
   it('neither a change nor a restored backup stamps them', () => {
     const prev = { _ts: 1, _wid: 'a', _wids: ['x'], restSec: 90 }
     const next = { ...clone(prev), _wid: 'b', _wids: ['x', 'a'] }
