@@ -10,8 +10,16 @@ import { _setDetails } from './i18n-core.ts'
 import { EXDB } from './exercises-data.js'
 import { printShell } from './print-doc.js'
 import fa from '../locales/fa.js'
-import persianCatalogue from '../../../catalogue/i18n/fa.json'
-import arabicCatalogue from '../../../catalogue/i18n/ar.json'
+import { existsSync, readFileSync } from 'node:fs'
+
+// The translated catalogue (catalogue/i18n/) is openGym's own data and is not in this repository.
+// The two files are read only if they are there, and the suite that compares against them is
+// skipped with that reason; the Persian language-selection tests above still run.
+const FA_URL = new URL('../../../catalogue/i18n/fa.json', import.meta.url)
+const AR_URL = new URL('../../../catalogue/i18n/ar.json', import.meta.url)
+const HAS_CATALOGUE = existsSync(FA_URL) && existsSync(AR_URL)
+const persianCatalogue = HAS_CATALOGUE ? JSON.parse(readFileSync(FA_URL, 'utf8')) : {}
+const arabicCatalogue = HAS_CATALOGUE ? JSON.parse(readFileSync(AR_URL, 'utf8')) : {}
 import names from '../exercise-names/fa.js'
 import steps from '../instr/fa.js'
 import englishSteps from '../instr/en.js'
@@ -83,7 +91,7 @@ describe('Persian language selection', () => {
   })
 })
 
-describe('Persian exercise catalogue', () => {
+describe.skipIf(!HAS_CATALOGUE)('Persian exercise catalogue', () => {
   it('matches Arabic name and instruction coverage and generates the source text faithfully', () => {
     const source = persianCatalogue, arabic = arabicCatalogue
     expect(EXERCISE_NAME_LANGS).toContain('fa')
