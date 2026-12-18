@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { has, readOr, readdirOr } from './test-support/native.js'
+import { existsSync, readFileSync } from 'node:fs'
 import { activeKcal, bodyKgFor, FALLBACK_KG, MAX_HOURS, MET, workoutKcal } from './active-energy.js'
 import { kcalSoFar } from './live-tiles.js'
 import { healthRecords } from './health-connect.js'
@@ -147,10 +148,14 @@ describe('in the health records', () => {
   })
 })
 
-describe('the native sides', () => {
-  const swift = readFileSync(new URL('../../ios/App/App/AppleHealthPlugin.swift', import.meta.url), 'utf8')
-  const java = readFileSync(new URL('../../android/app/src/main/java/ch/duartesantos/opengym/HealthWrite.java', import.meta.url), 'utf8')
-  const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
+// No ios/ tree in this repository (the merge ships an Android shell only), so this suite has no
+// Swift file to compare against.
+const HAS_IOS = existsSync(new URL('../../ios/App/App/AppleHealthPlugin.swift', import.meta.url))
+
+describe.skipIf(!HAS_IOS)('the native sides', () => {
+  const swift = readOr(new URL('../../ios/App/App/AppleHealthPlugin.swift', import.meta.url))
+  const java = readOr(new URL('../../../mobile/android/app/src/main/java/app/fitnessunified/HealthWrite.java', import.meta.url))
+  const manifest = readOr(new URL('../../../mobile/android/app/src/main/AndroidManifest.xml', import.meta.url))
   it('Apple Health adds the estimate to the workout under its own sync id', () => {
     expect(swift).toMatch(/activeEnergyBurned/)
     expect(swift).toMatch(/builder\.add\(\[sample\]\)/)

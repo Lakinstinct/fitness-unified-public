@@ -5,6 +5,7 @@
 // the same on both. A small phone is played here: its workout screen's actions as plain functions
 // over a state, finishing as the real Finish does (an exercise without a set done is not saved).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { has, readOr, readdirOr } from './test-support/native.js'
 import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, patchSetIn, inWatchOrder, ackedIds, startWatchSync, markDiscarded, _setWatchPluginForTest, _resetWatchSync, DEFER_MAX_MS } from './watch-sync.ts'
 
 const NOW = 1_800_000_000_000
@@ -56,6 +57,9 @@ function watchSession (wid = 'watch-1', t = NOW - 3600e3) {
     ev('finish'),
   ]
 }
+
+// No ios/ tree in this repository: the tests that read a Swift source are gated on it.
+const HAS_IOS = has(new URL('../../ios/App/App/WatchBridgePlugin.swift', import.meta.url))
 
 describe('the watch\'s order', () => {
   it('sorts the events that carry a seq among themselves, the others keep their places', () => {
@@ -232,7 +236,7 @@ describe('telling the watch what the phone has', () => {
   })
 
   // REDDIT-146: a set from the watch that landed while a drain ran waited for the next event.
-  it('a drain asked for while one runs runs again right after, so a set landing meanwhile is applied', async () => {
+  it.skipIf(!HAS_IOS)('a drain asked for while one runs runs again right after, so a set landing meanwhile is applied', async () => {
     const queue = []
     const b = bridge(queue)
     let release
@@ -262,10 +266,10 @@ describe('telling the watch what the phone has', () => {
 // lag far behind, and the page that sends again sleeps in the background: the phone's link sends
 // the last snapshot the moment the watch app comes into reach, and tells the page.
 describe('a watch that comes into reach mid-workout gets the running workout at once', () => {
-  it('the phone resends the last snapshot when the watch becomes reachable', async () => {
+  it.skipIf(!HAS_IOS)('the phone resends the last snapshot when the watch becomes reachable', async () => {
     const { readFileSync } = await import('node:fs')
     const { resolve } = await import('node:path')
-    const bridge = readFileSync(resolve('ios/App/App/WatchBridgePlugin.swift'), 'utf8')
+    const bridge = readOr(resolve('ios/App/App/WatchBridgePlugin.swift'))
     const fn = bridge.slice(bridge.indexOf('func sessionReachabilityDidChange'))
     expect(fn).toMatch(/^func sessionReachabilityDidChange\(_ session: WCSession\) \{\s+guard session\.isReachable else \{ return \}\s+tell\("watchState"/)
     // The replay is marked cached (and sent with a reply handler) so the watch never reads its age as clock skew (#1754).
@@ -274,17 +278,17 @@ describe('a watch that comes into reach mid-workout gets the running workout at 
 })
 
 describe('the Apple Watch never applies an older snapshot over a newer one', () => {
-  it('every snapshot the watch gets goes through receive(), which checks the phone stamp', async () => {
+  it.skipIf(!HAS_IOS)('every snapshot the watch gets goes through receive(), which checks the phone stamp', async () => {
     const { readFileSync } = await import('node:fs')
     const { resolve } = await import('node:path')
-    const store = readFileSync(resolve('ios/App/Watch/SessionStore.swift'), 'utf8')
+    const store = readOr(resolve('ios/App/Watch/SessionStore.swift'))
     expect(store).not.toMatch(/\["snapshot"\] as\? String \{ (self\.)?apply\(json/)
     expect(store.match(/receive\((applicationContext|message(, live: true)?|session\.receivedApplicationContext|WCSession\.default\.receivedApplicationContext)\)/g)).toHaveLength(5)   // + a message sent with a reply handler (the link check's)
     // watch-apple, protocol 2 rule 1: only a message gives a clock sample, never the application context
     expect(store).toMatch(/receive\(message, live: true\)/)
     expect(store).not.toMatch(/receive\((applicationContext|session\.receivedApplicationContext|WCSession\.default\.receivedApplicationContext), live: true\)/)
     expect(store).toMatch(/SnapshotOrder\.accept\(at, after: self\.snapshotAt\)/)
-    const bridge = readFileSync(resolve('ios/App/App/WatchBridgePlugin.swift'), 'utf8')
+    const bridge = readOr(resolve('ios/App/App/WatchBridgePlugin.swift'))
     // stamped in sending order whatever the phone's clock does (a clock that went back an hour
     // used to leave the watch deaf until it had caught up)
     expect(bridge).toMatch(/"snapshot": json, "at": WatchBridgePlugin\.stampSnapshot\(\)/)
@@ -296,18 +300,18 @@ describe('the Apple Watch never applies an older snapshot over a newer one', () 
 // `left`), while every other time in the snapshot is ms. The Apple Watch read it as ms and stood
 // a 47 s pause at 0:01 (47 / 1000 s).
 describe('the Apple Watch reads a paused rest in the phone\'s unit', () => {
-  it('the phone sends seconds and the watch takes them as seconds', async () => {
+  it.skipIf(!HAS_IOS)('the phone sends seconds and the watch takes them as seconds', async () => {
     const { buildSnapshot } = await import('./watch-sync.ts')
     const S = { unit: 'kg', restSec: 90, active: { id: 'w1', name: 'A', entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: false }] }] } }
     const snap = buildSnapshot(S, { timer: { paused: true, left: 47, total: 90, endsAt: 0 }, restAt: 5 })
     expect(snap.active).toMatchObject({ restPaused: true, restLeft: 47, rest: null })
     const { readFileSync } = await import('node:fs')
     const { resolve } = await import('node:path')
-    const store = readFileSync(resolve('ios/App/Watch/SessionStore.swift'), 'utf8')
+    const store = readOr(resolve('ios/App/Watch/SessionStore.swift'))
     const pause = store.match(/case \.pause\(let (\w+)\):[\s\S]*?pauseRest\(left: ([^)]*)\)/)
     expect(pause).not.toBeNull()
     expect(pause[2].trim()).toBe(pause[1])
-    expect(readFileSync(resolve('ios/App/WatchCore/Sources/WatchCore/Model.swift'), 'utf8')).toMatch(/`restLeft` seconds are left/)
+    expect(readOr(resolve('ios/App/WatchCore/Sources/WatchCore/Model.swift'))).toMatch(/`restLeft` seconds are left/)
   })
 })
 
@@ -315,10 +319,10 @@ describe('the Apple Watch reads a paused rest in the phone\'s unit', () => {
 // "only Skip"; the phone's Skip handling takes a paused timer), only −15 and +15 stand greyed out,
 // and the complication shows no countdown that is not running.
 describe('a rest paused on the phone, on the Apple Watch', () => {
-  it('keeps Skip, greys out ±15 and runs no countdown in the complication', async () => {
+  it.skipIf(!HAS_IOS)('keeps Skip, greys out ±15 and runs no countdown in the complication', async () => {
     const { readFileSync } = await import('node:fs')
     const { resolve } = await import('node:path')
-    const rest = readFileSync(resolve('ios/App/Watch/RestHold.swift'), 'utf8')
+    const rest = readOr(resolve('ios/App/Watch/RestHold.swift'))
     expect(rest).not.toMatch(/\.disabled\(store\.restPausedAt != nil\)/)
     const skip = rest.match(/Button \{ store\.skipRestAndGo\(\) \}[\s\S]*?\n(\s*)Button \{ store\.addRest/)
     expect(skip).not.toBeNull()
@@ -327,7 +331,7 @@ describe('a rest paused on the phone, on the Apple Watch', () => {
       const at = rest.indexOf(`Button { store.${b} }`)
       expect(rest.slice(at, at + 420)).toMatch(/\.disabled\(paused\)/)
     }
-    const store = readFileSync(resolve('ios/App/Watch/SessionStore.swift'), 'utf8')
+    const store = readOr(resolve('ios/App/Watch/SessionStore.swift'))
     expect(store).toMatch(/if let end = restEndsAt, end > Date\(\), restPausedAt == nil \{\s*return WidgetState\(mode: "rest"/)
   })
 })

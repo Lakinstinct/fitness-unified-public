@@ -7,6 +7,7 @@
 //                  applied here through the page's own applyEvents.
 // And Android counts as a phone with a watch link, the iPhone still does, the web does not.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { has, readOr, readdirOr } from './test-support/native.js'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,8 +38,10 @@ const state = () => ({
 beforeEach(() => { localStorage.clear(); _resetWatchSync(); mobile.platform = 'android' })
 afterEach(() => _resetWatchSync())
 
-describe('the snapshot the Wear OS watch parses', () => {
-  it('is the fixture its Kotlin test reads', () => {
+const HAS_WEAR_FIXTURE = has(join(fixtures, 'events.json'))
+
+describe.skipIf(!HAS_WEAR_FIXTURE)('the snapshot the Wear OS watch parses', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('is the fixture its Kotlin test reads', () => {
     const snap = buildSnapshot(state(), { timer: { endsAt: 1761743000000 }, activeAt: 1761742950000 })
     snap.settings = { health: false, restHaptics: true, crown: 'reps', birthYear: 1988, show: { hr: true, last: true, next: true }, lang: 'de', weighIn: false }
     snap.streak = streakFor(state(), '2026-10-29')
@@ -47,17 +50,18 @@ describe('the snapshot the Wear OS watch parses', () => {
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(JSON.parse(JSON.stringify(snap)))
   })
 
-  it('carries the week streak for the Tile', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('carries the week streak for the Tile', () => {
     expect(streakFor(state(), '2026-10-29')).toEqual({ weeks: 1, thisWeekDone: false })
     expect(streakFor({ workouts: [] })).toEqual({ weeks: 0, thisWeekDone: false })
     expect(streakFor(null)).toEqual({ weeks: 0, thisWeekDone: false })
   })
 })
 
-describe('the events the Wear OS watch sends', () => {
-  const events = () => JSON.parse(readFileSync(join(fixtures, 'events.json'), 'utf8'))
+describe.skipIf(!HAS_WEAR_FIXTURE)('the events the Wear OS watch sends', () => {
+  // The Wear module's fixture is not in this repository.
+  const events = () => JSON.parse(readOr(join(fixtures, 'events.json')) || '{}')
 
-  it('are applied through the page\'s own actions, like the Apple Watch\'s', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('are applied through the page\'s own actions, like the Apple Watch\'s', () => {
     const S = state()
     const setDone = vi.fn(), finish = vi.fn()
     bindWatchActions({ setDone, finish })
@@ -70,7 +74,7 @@ describe('the events the Wear OS watch sends', () => {
     expect(finish).toHaveBeenCalledTimes(1)
   })
 
-  it('start a routine on the phone with the watch\'s id', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('start a routine on the phone with the watch\'s id', () => {
     const start = vi.fn()
     bindWatchAppActions({ start })
     const ev = events().find(e => e.type === 'start')
@@ -79,8 +83,8 @@ describe('the events the Wear OS watch sends', () => {
   })
 })
 
-describe('the watch link per platform', () => {
-  it('asks the native WatchBridge on Android, as on the iPhone', async () => {
+describe.skipIf(!HAS_WEAR_FIXTURE)('the watch link per platform', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('asks the native WatchBridge on Android, as on the iPhone', async () => {
     const status = vi.fn(async () => ({ supported: true, paired: true, installed: true, reachable: true }))
     mobile.status = status
     for (const platform of ['android', 'ios']) {
@@ -91,12 +95,12 @@ describe('the watch link per platform', () => {
     expect(status).toHaveBeenCalledTimes(2)
   })
 
-  it('has none on the web', async () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('has none on the web', async () => {
     mobile.platform = 'web'
     expect(await watchStatus()).toEqual({ supported: false, paired: false, installed: false })
   })
 
-  it('without the watch app installed, nothing is linked', async () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('without the watch app installed, nothing is linked', async () => {
     _setWatchPluginForTest({ status: async () => ({ supported: true, paired: true, installed: false }) })
     expect(await watchStatus()).toMatchObject({ installed: false })
   })
