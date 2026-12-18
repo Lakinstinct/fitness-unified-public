@@ -56,3 +56,4 @@ for (const route of ROUTES) {
 }
 await browser.close()
 console.log(JSON.stringify(report, null, 1))
+

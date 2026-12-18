@@ -17,6 +17,7 @@ import { unitMarkers, splits as splitsOf, elevationSeries, climb, atDistance, fo
 import { useUI } from '../store/useUI.js'
 import { EditActivitySheet, GearSheet, DeleteActivitySheet, visibilityLabel } from '../components/ActivitySheets.jsx'
 import SplitsTable from '../components/SplitsTable.jsx'
+import ActivityRoute from '../components/ActivityRoute.jsx'
 
 async function apiGet(path) {
   // lib/mobile-session.js: a cookie in the browser, a bearer token on the phone.
@@ -465,6 +466,10 @@ export function ActivityDetail() {
         {scrubbed.speed == null && scrubbed.hr == null ? ` · ${t('no speed or heart rate in this file')}` : ''}
       </div>}
     </div>}
+
+    {/* The same track, drawn rather than mapped: no tiles, no request, and
+        it follows the theme on its own. */}
+    <ActivityRoute points={track} />
 
     <div className="hdr" style={{ paddingInline: 0 }}>
       <h2 style={{ margin: 0 }}>{t('Photos')}</h2>

@@ -13,48 +13,6 @@ from app.modules.activities.parsers.base import ParseError, ParsedActivity, Pars
 
 _EARTH_RADIUS_M = 6371008.8
 
-# What recorders write into a track's <type>. Garmin uses the words, Strava and phones often use
-# their own labels, and some exporters write a number, so the common spellings all land on the
-# activity types the app already draws. Anything unrecognised stays "other" and the sport picker
-# opens on it, which is what happened to every GPX before this.
-_GPX_TYPE_ALIASES = {
-    "run": "running",
-    "running": "running",
-    "jog": "running",
-    "jogging": "running",
-    "trail running": "running",
-    "treadmill": "running",
-    "1": "running",
-    "ride": "cycling",
-    "cycling": "cycling",
-    "bike": "cycling",
-    "biking": "cycling",
-    "bicycle": "cycling",
-    "road cycling": "cycling",
-    "mountain biking": "cycling",
-    "2": "cycling",
-    "swim": "swimming",
-    "swimming": "swimming",
-    "pool swim": "swimming",
-    "5": "swimming",
-    "walk": "walking",
-    "walking": "walking",
-    "hike": "hiking",
-    "hiking": "hiking",
-    "3": "hiking",
-}
-
-
-def _type_from(gpx) -> str:
-    """The activity type a GPX declares, in the app's own words."""
-
-    for track in getattr(gpx, "tracks", []) or []:
-        declared = (getattr(track, "type", None) or "").strip().lower()
-        if declared in _GPX_TYPE_ALIASES:
-            return _GPX_TYPE_ALIASES[declared]
-    return "other"
-
-
 def _haversine(a: tuple[float, float], b: tuple[float, float]) -> float:
     lat1, lon1 = math.radians(a[0]), math.radians(a[1])
     lat2, lon2 = math.radians(b[0]), math.radians(b[1])
@@ -74,6 +32,72 @@ def _hr_from_extensions(point) -> int:
     return 0
 
 
+# The app stores six activity types. A GPX ``<type>`` is free text, so this is a
+# table rather than a parser: anything not named here stays "other", because a
+# wrong label is worse than a missing one.
+_ACTIVITY_TYPES = {
+    "running": "running",
+    "run": "running",
+    "trail_running": "running",
+    "treadmill_running": "running",
+    "track_running": "running",
+    "cycling": "cycling",
+    "ride": "cycling",
+    "bike": "cycling",
+    "biking": "cycling",
+    "road_cycling": "cycling",
+    "mountain_biking": "cycling",
+    "gravel_cycling": "cycling",
+    "e_bike": "cycling",
+    "ebike": "cycling",
+    "swimming": "swimming",
+    "swim": "swimming",
+    "open_water_swimming": "swimming",
+    "walking": "walking",
+    "walk": "walking",
+    "hiking": "walking",
+    "hike": "walking",
+    "trail_walking": "walking",
+    "strength_training": "strength_training",
+    "weight_training": "strength_training",
+    # Some exporters write the number Garmin uses instead of a word.
+    "1": "running",
+    "2": "cycling",
+    "3": "walking",
+    "5": "swimming",
+}
+
+
+def _activity_type(gpx) -> str:
+    """The sport the file names, in the app's own six values."""
+
+    for track in gpx.tracks:
+        raw = (track.type or "").strip().lower().replace("-", "_").replace(" ", "_")
+        if raw:
+            return _ACTIVITY_TYPES.get(raw, "other")
+    return "other"
+
+
+def _track_name(gpx) -> str | None:
+    """The name the recording carried.
+
+    gpxpy puts it on each track, and some exporters only fill the file's own name.
+    The activity column holds 250 characters, so a longer name is cut rather than
+    refused: a file that parses must not fail on its title.
+    """
+
+    metadata = getattr(gpx, "metadata", None)
+    declared = (getattr(metadata, "name", None) or "").strip()
+    if declared:
+        return declared[:250]
+    for track in gpx.tracks:
+        name = (track.name or "").strip()
+        if name:
+            return name[:250]
+    name = (gpx.name or "").strip()
+    return name[:250] if name else None
+
+
 def parse(data: bytes) -> ParsedActivity:
     """Parse a GPX file."""
 
@@ -88,17 +112,9 @@ def parse(data: bytes) -> ParsedActivity:
     if not points:
         raise ParseError("the GPX file has no track points")
 
-    activity = ParsedActivity(source="gpx", activity_type=_type_from(gpx))
-    # The name the recorder wrote beats the filename, which is often just the date or "export".
-    metadata = getattr(gpx, "metadata", None)
-    declared_name = ((getattr(metadata, "name", None) or "") or (getattr(gpx, "name", None) or "")).strip()
-    if not declared_name:
-        for track in getattr(gpx, "tracks", []) or []:
-            declared_name = (getattr(track, "name", None) or "").strip()
-            if declared_name:
-                break
-    if declared_name:
-        activity.name = declared_name[:120]
+    activity = ParsedActivity(
+        source="gpx", activity_type=_activity_type(gpx), name=_track_name(gpx)
+    )
     times: list[int] = []
     latlng: list[list[float]] = []
     altitude: list[float] = []
@@ -181,3 +197,4 @@ def parse(data: bytes) -> ParsedActivity:
         )
     )
     return activity
+

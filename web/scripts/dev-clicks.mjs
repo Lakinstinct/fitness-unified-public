@@ -27,6 +27,7 @@ const list = async page => page.evaluate(() => {
   })
 })
 
+await ctx.addInitScript(() => { try { localStorage.setItem('gym_tour_v1', JSON.stringify({ offered: 1, done: 1, at: 1, resumeAsked: 1, tutorials: {} })) } catch {} })
 const first = await ctx.newPage()
 await first.goto(BASE + '#' + ROUTE, { waitUntil: 'domcontentloaded' })
 await first.waitForTimeout(2200)
@@ -78,3 +79,4 @@ for (const c of controls) {
 }
 await browser.close()
 console.log(JSON.stringify({ route: ROUTE, total: controls.length, checked: out.length, inert: out.filter(o => o.verdict === 'INERT'), all: out }, null, 1))
+

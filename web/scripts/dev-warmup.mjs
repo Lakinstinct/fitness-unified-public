@@ -82,3 +82,4 @@ const stats = await page.evaluate(async () => {
 
 await browser.close()
 console.log(JSON.stringify({ sheetStillUp: sheet, sheetAtShot, cards, move: MOVE, ariaPressed: pressed, stats, errors: errors.slice(0, 5), shot: OUT }, null, 1))
+

@@ -77,3 +77,4 @@ await page.screenshot({ path: OUT })
 const text = await page.evaluate(() => document.body.innerText.replace(/\n+/g, ' | ').slice(0, 400))
 await browser.close()
 console.log(JSON.stringify({ route: ROUTE, click: CLICK, stats, errors: errors.slice(0, 4), text }, null, 1))
+
