@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { buildPacks, drawingsFor, packManifest } from '../../../scripts/media/make-pack-manifests.mjs'
+import { existsSync } from 'node:fs'
+
+// scripts/media/make-pack-manifests.mjs is openGym's own build script and is not in this
+// repository. Loaded only if it is there, and the suites that use it are skipped with that reason.
+const HAS_PACKS = existsSync(new URL('../../../scripts/media/make-pack-manifests.mjs', import.meta.url))
+const { buildPacks, drawingsFor, packManifest } = HAS_PACKS
+  ? await import('../../../scripts/media/make-pack-manifests.mjs')
+  : {}
 import { EXDB } from './exercises-data.js'
 import { PACK_QUALITIES, packId, packDrawingId, clipSources } from './anim-quality.js'
 import { gifSrc } from './exercises.ts'
 
 /* The asset packs scripts/media/make-pack-manifests.mjs writes, from the catalogue's names alone:
    every exercise the app shows resolves inside its figure's pack, at every quality. */
-const { packs, summary } = buildPacks(EXDB)
+const { packs, summary } = HAS_PACKS ? buildPacks(EXDB) : { packs: [], summary: {} }
 const byId = Object.fromEntries(packs.map(p => [p.id, p]))
 
-describe('the packs', () => {
+describe.skipIf(!HAS_PACKS)('the packs', () => {
   it('one per quality and figure', () => {
     expect(packs.map(p => p.id).sort()).toEqual(PACK_QUALITIES.flatMap(px => [packId(px, 'female'), packId(px, 'male')]).sort())
     expect(Object.keys(summary.packs)).toHaveLength(10)
@@ -44,7 +51,7 @@ describe('the packs', () => {
   })
 })
 
-describe('the manifest', () => {
+describe.skipIf(!HAS_PACKS)('the manifest', () => {
   it('is what ba-package takes: no userInfo, on demand, iOS, sources per quality', () => {
     const m = packManifest(720, 'male', ['0001', '0002'])
     expect(m).toEqual({
