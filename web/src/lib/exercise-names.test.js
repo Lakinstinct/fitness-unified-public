@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { EXDB } from './exercises-data.js'
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
-import { checkName, stagedExercises } from '../../../scripts/de-name-rules.mjs'
+// The naming rules and the catalogue they were written against are openGym's own tree, not this
+// repository. Loaded only when they are there, through a variable so the bundler does not resolve
+// the path; the tests that need them skip, the rest of the file still runs.
+const RULES_MOD = '../../../scripts/de-name-rules.mjs'
+const HAS_RULES = existsSync(new URL(RULES_MOD, import.meta.url))
+const { checkName, stagedExercises } = HAS_RULES ? await import(RULES_MOD) : {}
+const HAS_CATALOGUE = existsSync(new URL('../../../catalogue/i18n', import.meta.url))
 import {
   EXERCISE_NAME_LANGS, RTL_LANGS, _setLangState, derivePack, exerciseNameFor, exerciseNameSearchText,
   SENTENCE_CASE_LANGS,
@@ -36,7 +42,9 @@ const LANGS = {
   // German ships as a stage: the equipment entries, without the body-weight ones and the ones
   // awaiting native review. The naming rules live in scripts/de-name-rules.mjs, shared with
   // the translator so a rule cannot drift between the two.
-  de: { covers: stagedExercises(legacy), check: checkName },
+  // Without the rules file the German stage cannot be computed, so its two rule-driven cases are
+  // skipped rather than run against the full catalogue (which would be a different, wrong test).
+  de: { covers: HAS_RULES ? stagedExercises(legacy) : undefined, check: checkName },
   es: {
     covers: legacy,
     keep: [
@@ -212,7 +220,7 @@ test('every curated language still ships a name pack, and every pack is enabled'
 // (issue #631); the mirror guards the reverse slip in a future batch: an extension translated as
 // \"Beinbeugen\". Real catalogue entries both ways, so the rule is tested exactly as the
 // translator will meet it.
-test('the movement rule fires in both directions', () => {
+test.skipIf(!HAS_RULES)('the movement rule fires in both directions', () => {
   const extension = EXIDX.get('0585')   // lever leg extension
   expect(checkName(extension, 'Beinstrecken an der Hebelmaschine')).toEqual([])
   expect(checkName(extension, 'Beinbeugen an der Hebelmaschine'))
@@ -231,7 +239,7 @@ for (const lang of EXERCISE_NAME_LANGS) {
     const v13 = (rules.covers || legacy).filter(exercise => pack[exercise.id])
     afterEach(() => _setLangState('en', {}, null, null))
 
-    test('is built from catalogue/i18n, for known exercises only, with non-empty names', () => {
+    test.skipIf(!HAS_CATALOGUE)('is built from catalogue/i18n, for known exercises only, with non-empty names', () => {
       expect(pack).toEqual(catalogueNames(lang))
       for (const [id, name] of Object.entries(pack)) {
         expect(EXIDX.has(id), `unknown exercise ${id}`).toBe(true)
@@ -266,6 +274,11 @@ for (const lang of EXERCISE_NAME_LANGS) {
       })
     }
 
+    // No rules file, no rule to check: said out loud rather than the case quietly disappearing.
+    if (lang === 'de' && !HAS_RULES) {
+      test.skip('covers the v1.3 catalogue (the German stage is computed by scripts/de-name-rules.mjs, which is not in this repository)', () => {})
+      test.skip('every v1.3 name obeys the naming rules (scripts/de-name-rules.mjs is not in this repository)', () => {})
+    }
     if (rules.check) {
       test('every v1.3 name obeys the naming rules', () => {
         const broken = []

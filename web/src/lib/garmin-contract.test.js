@@ -6,15 +6,32 @@
 // It also keeps garmin/test/watch-model.mjs (the watch as JavaScript, for the end-to-end tests in
 // garmin-link.e2e.test.js) honest against the Monkey C it is a port of.
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { EV_KEYS, BATCH, MAX, HARD, RETRY_UNSENT_MS, RETRY_UNACKED_MS, GIVE_UP_MS, HELLO_EVERY_MS, HEARD_RESEND_MS, QUIET_MAX, NEED_MS, PLACES, emptyState } from '../../garmin/test/watch-model.mjs'
+import { readOr } from './test-support/native.js'
+
+// This file holds the watch app's Monkey C, the phone's Java and Swift bridges and the watch model
+// to the page. None of those three trees is in this repository (no garmin/, no ios/, no
+// android/app/src/ciq/), so there is no source to read: every suite below skips with that reason
+// and starts running again the day the trees land. The model is loaded through a variable so the
+// bundler does not resolve the absent path while the file is being collected.
+const MODEL_MOD = '../../garmin/test/watch-model.mjs'
+const HAS_MODEL = existsSync(new URL(MODEL_MOD, import.meta.url))
+const HAS_WATCH = existsSync(new URL('../../garmin/source', import.meta.url))
+const HAS_SOURCES = HAS_MODEL && HAS_WATCH
+// The watch app and the page are here; the phone's two bridges are not (no ios/, no android/). The
+// assertions that read them are kept, in their own tests, so they start running the day they land.
+const HAS_BRIDGES = existsSync(new URL('../../ios', import.meta.url)) && existsSync(new URL('../../android', import.meta.url))
+const {
+  EV_KEYS, BATCH, MAX, HARD, RETRY_UNSENT_MS, RETRY_UNACKED_MS, GIVE_UP_MS, HELLO_EVERY_MS,
+  HEARD_RESEND_MS, QUIET_MAX, NEED_MS, PLACES, emptyState,
+} = HAS_MODEL ? await import(MODEL_MOD) : {}
 import { garminSnapshot, GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { GARMIN_STORE_ID } from './garmin-view.js'
 
 const frontend = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const read = (...p) => readFileSync(join(frontend, ...p), 'utf8')
+const read = (...p) => readOr(join(frontend, ...p))
 // Monkey C without its comments (a key named in a comment is not read by the watch)
 const mc = f => read('garmin', 'source', f).replace(/\/\/.*$/gm, '')
 const core = mc('Core.mc')
@@ -29,7 +46,7 @@ const manifest = read('garmin', 'manifest.xml')
 // (a plain yes or no, so a failure names the line here instead of printing a whole source file)
 const has = (text, re) => re.test(text)
 
-describe('the watch model is the Monkey C', () => {
+describe.skipIf(!HAS_SOURCES)('the watch model is the Monkey C', () => {
   it('packs events in the same order', () => {
     const m = core.match(/const EV_KEYS = \[([^\]]+)\]/)
     expect(m[1].split(',').map(s => s.trim().replace(/"/g, ''))).toEqual(EV_KEYS)
@@ -71,7 +88,7 @@ describe('the watch model is the Monkey C', () => {
   })
 })
 
-describe('watch → phone: the events', () => {
+describe.skipIf(!HAS_SOURCES)('watch → phone: the events', () => {
   // every dictionary literal with a "type" in the watch's sources is an event
   const literals = [...watchSources.matchAll(/\{[^{}]*"type" => [^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g)].map(m => m[0])
   const typeOf = l => (l.match(/"type" => (?:discard \? )?"(\w+)"/) || [])[1]
@@ -100,21 +117,27 @@ describe('watch → phone: the events', () => {
     expect(['start', 'setDone', 'finish', 'discard', 'stillHere', 'rest'].filter(t => !watchSync.includes(`ev.type === '${t}'`))).toEqual([])
     // hello never reaches the page: both bridges answer it themselves with the last snapshot
     expect(watchSync.includes("'hello'")).toBe(false)
+  })
+
+  it.skipIf(!HAS_BRIDGES)('hello never reaches the page: both bridges answer it themselves (the phone bridges are not in this repository)', () => {
     expect(has(javaMessages, /"hello"\.equals\(new JSONObject\(eventJson\)\.optString\("type"\)\)/)).toBe(true)
     expect(has(swift, /\(ev\["type"\] as\? String\) == "hello"/)).toBe(true)
   })
 
   it('goes out as { events: [...] } and both bridges read exactly that', () => {
     expect(app.match(/Communications\.transmit\(\{ "events" => /g)).toHaveLength(2)
-    expect(has(javaMessages, /\.get\("events"\)/)).toBe(true)
-    expect(has(swift, /dict\["events"\] as\? \[Any\]/)).toBe(true)
     // times are whole milliseconds as a Long (a Float would lose the seconds)
     expect(has(core, /Time\.now\(\)\.value\(\)\.toLong\(\) \* 1000l/)).toBe(true)
+  })
+
+  it.skipIf(!HAS_BRIDGES)('both bridges read exactly { events: [...] } (the phone bridges are not in this repository)', () => {
+    expect(has(javaMessages, /\.get\("events"\)/)).toBe(true)
+    expect(has(swift, /dict\["events"\] as\? \[Any\]/)).toBe(true)
     expect(has(javaMessages, /optLong\("at", 0\)/)).toBe(true)
   })
 })
 
-describe('phone → watch: the snapshot', () => {
+describe.skipIf(!HAS_SOURCES)('phone → watch: the snapshot', () => {
   const stateKeys = [...Object.keys(emptyState()), 'of']
   // what the watch makes itself: its summary, its events, a heart rate pair, a side
   const own = ['dur', 'vol', 'ended', 'avg', 'max', 'type', 'side', 'L', 'R', 'routineIds']
@@ -137,8 +160,6 @@ describe('phone → watch: the snapshot', () => {
   })
 
   it('arrives as a dictionary: both bridges turn the JSON into maps and lists, nulls left out', () => {
-    expect(has(javaMessages, /if \(v != null\) out\.put\(k, v\)/)).toBe(true)
-    expect(has(swift, /if v is NSNull \{ return nil \}/)).toBe(true)
     // the watch reads a missing key as null everywhere: no key is required by hasKey
     expect(watchSources.match(/snap\.hasKey|nx\.hasKey|row\.hasKey/g)).toBe(null)
     // a yes may arrive as the number 1 (NSNumber on the iPhone): the watch takes both
@@ -148,6 +169,11 @@ describe('phone → watch: the snapshot', () => {
     expect(has(app, /getValue\("recordGc"\);\s*return v == null \|\| v == true;/)).toBe(true)
   })
 
+  it.skipIf(!HAS_BRIDGES)('both bridges leave nulls out of the dictionary (the phone bridges are not in this repository)', () => {
+    expect(has(javaMessages, /if \(v != null\) out\.put\(k, v\)/)).toBe(true)
+    expect(has(swift, /if v is NSNull \{ return nil \}/)).toBe(true)
+  })
+
   it('stays under what a watch and Garmin Connect take', () => {
     // 4 KB of JSON from the page; the Android SDK refuses a message over 16384 bytes serialized
     expect(GARMIN_MAX_BYTES).toBeLessThanOrEqual(4096)
@@ -155,7 +181,7 @@ describe('phone → watch: the snapshot', () => {
   })
 })
 
-describe('protocol 2 (docs/WATCH_SYNC.md): the clocks, one rest, set ids', () => {
+describe.skipIf(!HAS_SOURCES)('protocol 2 (docs/WATCH_SYNC.md): the clocks, one rest, set ids', () => {
   const actions = mc('Actions.mc')
   it('a hold keeps its set, logs that one, and ends unlogged when the phone logged it first (#1403), as the model does', () => {
     // the 3-2-1 (and a hold begun without one) remembers the set up then
@@ -176,7 +202,10 @@ describe('protocol 2 (docs/WATCH_SYNC.md): the clocks, one rest, set ids', () =>
     expect(has(core, new RegExp(`d > ${REST_SLACK_MS} \\|\\| d < -${REST_SLACK_MS}`))).toBe(true)
     // samples come from every snapshot (a Garmin gets each as a message, never as a context)
     expect(has(core, /noteClock\(s, toMs\(snap\["now"\]\)\)/)).toBe(true)
-    // and the bridges stamp `now` as the snapshot leaves (they send the kept one again later)
+  })
+
+  it.skipIf(!HAS_BRIDGES)('the bridges stamp `now` as the snapshot leaves (the phone bridges are not in this repository)', () => {
+    // they send the kept one again later
     expect(has(java, /GarminMessages\.stamped\(snap, System\.currentTimeMillis\(\)\)/)).toBe(true)
     expect(has(swift, /ciq\.sendMessage\(GarminLink\.stamped\(snap, now: Date\(\)\)/)).toBe(true)
   })
@@ -210,20 +239,27 @@ describe('protocol 2 (docs/WATCH_SYNC.md): the clocks, one rest, set ids', () =>
   })
 })
 
-describe('the ids both ends find each other by', () => {
-  const appId = manifest.match(/<iq:application id="([0-9a-f]{32})"/)[1]
+describe.skipIf(!HAS_SOURCES)('the ids both ends find each other by', () => {
+  // A describe body runs even when it is skipped, so a read of a tree that is not here has to
+  // answer undefined rather than throw while the file is being collected.
+  const appId = (manifest.match(/<iq:application id="([0-9a-f]{32})"/) || [])[1]
 
-  it('the watch app id is the same in the manifest, the Android bridge and the iPhone bridge', () => {
+  it.skipIf(!HAS_BRIDGES)('the watch app id is the same in the manifest, the Android bridge and the iPhone bridge', () => {
     expect(has(java, new RegExp(`APP_ID = "${appId}"`))).toBe(true)
     const dashed = swift.match(/appId = UUID\(uuidString: "([0-9a-fA-F-]{36})"\)/)[1]
     expect(dashed.replace(/-/g, '').toLowerCase()).toBe(appId)
   })
 
-  it('the store id is the same wherever "Get openGym for Garmin" goes', () => {
+  it('the store id is a store id', () => {
     expect(GARMIN_STORE_ID).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
+  })
+
+  // The rest of "wherever it goes" is docs/GARMIN.md and the two bridges, none of which this
+  // repository carries.
+  it.skipIf(!HAS_BRIDGES || !existsSync(new URL('../../docs/GARMIN.md', import.meta.url)))('the store id is the same wherever "Get openGym for Garmin" goes (docs/GARMIN.md and the phone bridges are not in this repository)', () => {
+    expect(read('..', 'docs', 'GARMIN.md')).toContain(GARMIN_STORE_ID)
     expect(has(java, new RegExp(`STORE_ID = "${GARMIN_STORE_ID}"`))).toBe(true)
     expect(has(swift, new RegExp(`storeId: UUID\\? = UUID\\(uuidString: "${GARMIN_STORE_ID}"\\)`))).toBe(true)
-    expect(read('..', 'docs', 'GARMIN.md')).toContain(GARMIN_STORE_ID)
   })
 
   it('the watch app asks for what it uses', () => {
@@ -234,7 +270,7 @@ describe('the ids both ends find each other by', () => {
 
 // Battery: nothing Monkey C can run here, so these read the source for the three places that kept
 // the heart-rate sensor, the recording or the redraw running with no workout on the watch.
-describe('the watch rests when there is no workout', () => {
+describe.skipIf(!HAS_SOURCES)('the watch rests when there is no workout', () => {
   const actions = mc('Actions.mc')
   const body = (src, name) => src.match(new RegExp(`function ${name}\\([^)]*\\)[^{]*\\{([\\s\\S]*?)\\n    \\}`))[1]
 
@@ -262,9 +298,9 @@ describe('the watch rests when there is no workout', () => {
   })
 })
 
-describe('the iPhone app is set up for Garmin Connect', () => {
+describe.skipIf(!HAS_BRIDGES)('the iPhone app is set up for Garmin Connect', () => {
   const plist = read('ios', 'App', 'App', 'Info.plist')
-  const scheme = swift.match(/static let urlScheme = "([a-z-]+)"/)[1]
+  const scheme = (swift.match(/static let urlScheme = "([a-z-]+)"/) || [])[1]
 
   it('Garmin Connect can come back with the picked watches', () => {
     expect(has(plist, new RegExp(`<key>CFBundleURLSchemes</key>\\s*<array>\\s*<string>${scheme}</string>`))).toBe(true)
@@ -290,7 +326,7 @@ describe('the iPhone app is set up for Garmin Connect', () => {
   })
 })
 
-describe('the Android app is set up for Garmin Connect', () => {
+describe.skipIf(!HAS_BRIDGES)('the Android app is set up for Garmin Connect', () => {
   const gradle = read('android', 'app', 'build.gradle')
 
   it('the SDK is in the APK and Play builds only, and the F-Droid build says it has none', () => {

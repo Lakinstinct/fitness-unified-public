@@ -1,9 +1,16 @@
-import fs from 'node:fs'
+import fs, { existsSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { planPacks, splitParts, moduleName, packIndex, moduleGradle, write, clean, PART_MAX_BYTES } from '../../../scripts/android/make-asset-packs.mjs'
-import { buildPacks } from '../../../scripts/media/make-pack-manifests.mjs'
+// Both generators this file tests are openGym's release-machine scripts, not in this repository.
+// Loaded only when they are there, through variables so the bundler does not resolve the paths.
+const PACKS_MOD = '../../../scripts/android/make-asset-packs.mjs'
+const MANIFESTS_MOD = '../../../scripts/media/make-pack-manifests.mjs'
+const HAS_PACKS = existsSync(new URL(PACKS_MOD, import.meta.url))
+const HAS_MANIFESTS = existsSync(new URL(MANIFESTS_MOD, import.meta.url))
+const { planPacks, splitParts, moduleName, packIndex, moduleGradle, write, clean, PART_MAX_BYTES } = HAS_PACKS ? await import(PACKS_MOD) : {}
+const { buildPacks } = HAS_MANIFESTS ? await import(MANIFESTS_MOD) : {}
+const HAS_SCRIPTS = HAS_PACKS && HAS_MANIFESTS
 import { EXDB } from './exercises-data.js'
 import { packDrawingId } from './anim-quality.js'
 
@@ -13,7 +20,7 @@ import { packDrawingId } from './anim-quality.js'
 const sizeOf = () => 100_000
 const srcFor = px => `/media/${px}`
 
-describe('Play asset packs', () => {
+describe.skipIf(!HAS_SCRIPTS)('Play asset packs', () => {
   it('hold exactly the drawings of the iPhone packs, at <packId>/<drawing>.webp', () => {
     const plan = planPacks({ qualities: [480], srcFor, sizeOf })
     const ios = Object.fromEntries(buildPacks(EXDB, { qualities: [480] }).packs.map(p => [p.id, p.ids]))

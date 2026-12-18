@@ -6,9 +6,18 @@ import { dayPick, dayPickList, dayPicks, setDayPick, tidyDayPlanIds } from './da
 import { effectiveRoutineIds, dayOverridden, nextTrainingDay } from './history.ts'
 import { queueNext, queueView } from './queue.ts'
 import { mergeStates, stampEdits, localExtras } from './sync-merge.ts'
-import * as Server from '../../../api/sync-stamps.js'
-import { dayPick as serverDayPick, effectiveRoutineId as serverFirst } from '../../../api/queue.js'
-import { dayRoutines } from '../../../api/integrations/calendar.js'
+import { existsSync } from 'node:fs'
+
+// The three server modules below are openGym's own API, which is not in this repository. The page's
+// own behaviour is tested here without them; the tests that compare it against the server skip with
+// that reason, loaded through variables so the bundler does not resolve the absent paths.
+const STAMPS_MOD = '../../../api/sync-stamps.js'
+const QUEUE_MOD = '../../../api/queue.js'
+const CALENDAR_MOD = '../../../api/integrations/calendar.js'
+const HAS_SERVER = [STAMPS_MOD, QUEUE_MOD, CALENDAR_MOD].every(m => existsSync(new URL(m, import.meta.url)))
+const Server = HAS_SERVER ? await import(STAMPS_MOD) : {}
+const { dayPick: serverDayPick, effectiveRoutineId: serverFirst } = HAS_SERVER ? await import(QUEUE_MOD) : {}
+const { dayRoutines } = HAS_SERVER ? await import(CALENDAR_MOD) : {}
 import { deleteRoutine, restoreRoutine, routineSnapshot } from './routines.ts'
 import { stopPass } from './rotation.js'
 import { isoOf, todayISO } from './format.ts'
@@ -28,12 +37,18 @@ describe('the first-id rule, both ways', () => {
     const S = state({ dayPlan: { [DAY]: 'a' }, dayPlanIds: { [DAY]: ['a', 'c'] } })
     expect(dayPick(S, DAY)).toEqual(['a', 'c'])
     expect(effectiveRoutineIds(S, DAY)).toEqual(['a', 'c'])
+  })
+  it.skipIf(!HAS_SERVER)('the server reads the same list (api/ is not in this repository)', () => {
+    const S = state({ dayPlan: { [DAY]: 'a' }, dayPlanIds: { [DAY]: ['a', 'c'] } })
     expect(serverDayPick(S, DAY)).toEqual(['a', 'c'])
   })
   it('an older app changed dayPlan alone: the list is stale and ignored', () => {
     const S = state({ dayPlan: { [DAY]: 'b' }, dayPlanIds: { [DAY]: ['a', 'c'] } })
     expect(dayPickList(S, DAY)).toBeNull()
     expect(effectiveRoutineIds(S, DAY)).toEqual(['b'])
+  })
+  it.skipIf(!HAS_SERVER)('the server ignores the stale list too (api/ is not in this repository)', () => {
+    const S = state({ dayPlan: { [DAY]: 'b' }, dayPlanIds: { [DAY]: ['a', 'c'] } })
     expect(serverDayPick(S, DAY)).toEqual(['b'])
   })
   it('an older app cleared the day or set it to rest: the list goes with it', () => {
@@ -101,7 +116,7 @@ describe('sync: both fields per date', () => {
       expect(m.restSec).toBe(60)
     }
   })
-  it('an older app\'s later change of dayPlan wins it, and the first-id rule retires the list', () => {
+  it.skipIf(!HAS_SERVER)('an older app\'s later change of dayPlan wins it, and the first-id rule retires the list', () => {
     const base = { ...state(), _ts: 100 }
     const phone = clone(base); setDayPick(phone, DAY, ['a', 'b']); stampEdits(base, phone, 2000); phone._ts = 2000
     // 1.4.6 knows only dayPlan; the server stamped its change (stampPut, a writer that does not stamp).
@@ -113,7 +128,7 @@ describe('sync: both fields per date', () => {
     expect(m.dayPlan[DAY]).toBe('c')
     expect(effectiveRoutineIds(m, DAY)).toEqual(['c'])
   })
-  it('the server stamps dayPlanIds per date too (PER_KEY on both sides)', () => {
+  it.skipIf(!HAS_SERVER)('the server stamps dayPlanIds per date too (PER_KEY on both sides)', () => {
     const cur = { ...state(), _ts: 100, edited: {} }
     const next = clone(cur); setDayPick(next, DAY, ['a', 'b'])
     const out = Server.stampPut(clone(cur), next, { overRead: true, now: 5000 })
@@ -142,6 +157,9 @@ describe('queue pins in a combined pick', () => {
     expect(queueNext(S, todayISO(), todayISO())).toBe('b')
     expect(queueView(S, todayISO()).items.find(i => i.id === 'a')).toMatchObject({ state: 'pinned', on: DAY })
     expect(effectiveRoutineIds(S, DAY)).toEqual(['c', 'a'])
+  })
+  it.skipIf(!HAS_SERVER)('the server takes the first id of the pick (api/ is not in this repository)', () => {
+    const S = state({ queue: q, dayPlan: { [DAY]: 'c' }, dayPlanIds: { [DAY]: ['c', 'a'] } })
     expect(serverFirst({ ...S, reminder: {} }, DAY, todayISO())).toBe('c')
   })
   it('a done session drops out of the day; a pick with nothing left reads as unpinned', () => {
@@ -179,7 +197,7 @@ describe('deleting a routine on a combined date', () => {
 })
 
 describe('the calendar feed', () => {
-  it('lists every routine of a combined date', () => {
+  it.skipIf(!HAS_SERVER)('lists every routine of a combined date', () => {
     const S = state({ dayPlan: { [DAY]: 'a' }, dayPlanIds: { [DAY]: ['a', 'c'] } })
     expect(dayRoutines(S, DAY, todayISO())).toEqual(['a', 'c'])
     expect(dayRoutines({ ...S, dayPlan: { [DAY]: 'b' } }, DAY, todayISO())).toEqual(['b'])
