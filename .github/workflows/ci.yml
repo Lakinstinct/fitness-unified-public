@@ -61,10 +61,21 @@ jobs:
         # openGym's own cross-repo parity tests import ../../../api/..., which is
         # openGym's server tree and is not in this repository, so they are not run
         # here. The whole web suite is a follow-up (issue #8).
-        run: npx vitest run src/lib/cardio.test.js src/lib/mobile-session.test.js \
-          src/lib/recorder-settings.test.js src/views/RecorderSettings.test.jsx \
-          src/views/settings-pages.test.jsx \
-          src/lib/location.test.js src/lib/location-prompt.test.js
+        # One path per line, each ending in a backslash: on a folded run: line the
+        # continuation becomes an escaped space, so every path after the first
+        # arrives as one argument with a leading space and vitest silently drops a
+        # filter that matches no file. That is why only four of the seven listed
+        # files had ever run here.
+        run: |
+          npx vitest run \
+            src/lib/cardio.test.js \
+            src/lib/mobile-session.test.js \
+            src/lib/recorder-settings.test.js \
+            src/views/RecorderSettings.test.jsx \
+            src/views/settings-pages.test.jsx \
+            src/lib/location.test.js \
+            src/lib/location-prompt.test.js \
+            src/lib/route-graphic.test.js
       - name: Build the web app
         working-directory: web
         run: npx vite build
@@ -81,6 +92,12 @@ jobs:
     name: android unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Same group as the APK matrix in android.yml: Maven Central rate-limits a free runner's IP
+    # (429) when two Gradle builds fetch at once, so this job and the tiers take turns. The backend
+    # and web jobs are not in the group and run alongside as before.
+    concurrency:
+      group: gradle-maven-central
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

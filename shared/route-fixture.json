@@ -1,0 +1,50 @@
+{
+  "_comment": "The case both renderers must agree on: backend/app/modules/visualisations/track.py and web/src/lib/route-graphic.js. Asserted by backend/tests/test_route_geometry.py and web/src/lib/route-graphic.test.js.",
+  "points": [
+    [
+      12.9716,
+      77.5946
+    ],
+    [
+      12.9726,
+      77.5956
+    ],
+    [
+      12.9736,
+      77.5966
+    ],
+    [
+      12.9936,
+      77.6166
+    ],
+    [
+      12.9946,
+      77.6176
+    ]
+  ],
+  "width": 1000,
+  "padding": 8.0,
+  "min_height": 120.0,
+  "max_height": 1200.0,
+  "max_gap_m": 1000.0,
+  "expected": {
+    "paths": [
+      "M 8.0 1018.0 L 50.8 974.1 L 93.6 930.2",
+      "M 949.2 52.1 L 992.0 8.2"
+    ],
+    "view_box": "0 0 1000.0 1026.2",
+    "start_end": [
+      [
+        8.0,
+        1018.0
+      ],
+      [
+        992.0,
+        8.2
+      ]
+    ],
+    "point_count": 5,
+    "segment_count": 2,
+    "distance_m": 3570.9
+  }
+}
