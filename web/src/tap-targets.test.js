@@ -41,9 +41,14 @@ describe('tap targets of small controls', () => {
     expect(rulesFor('.sp-version').join(';')).toMatch(/z-index:0/)
     expect(rulesFor('.sp-version a>span').join(';')).toMatch(/position:relative;z-index:1/)
     const jsx = readFileSync(fileURLToPath(new URL('./views/Settings.jsx', import.meta.url)), 'utf8')
-    const block = jsx.slice(jsx.indexOf('sp-version'), jsx.indexOf('sp-version') + 1200)
+    // The whole block, not a fixed slice of it: it grew the licence attributions the merged app
+    // owes (Endurain, Everkinetic, Gym visual, NOTICE.md) and a 1200-character window stopped
+    // covering it. What matters is that EVERY link in it wraps its words in a span, so the count
+    // is a floor and the loop below is the check.
+    const start = jsx.indexOf('sp-version')
+    const block = jsx.slice(start, jsx.indexOf('</div>', start))
     const links = block.match(/<a [^>]*>(.*?)<\/a>/g) || []
-    expect(links.length).toBe(3)
+    expect(links.length).toBeGreaterThanOrEqual(3)
     for (const a of links) expect(a).toMatch(/><span>.*<\/span><\/a>$/)
   })
   it.each([
