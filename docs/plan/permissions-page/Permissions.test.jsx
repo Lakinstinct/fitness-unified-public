@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import DATA from '../permissions.generated.json'
+import DATA from '../../../web/src/permissions.generated.json'
 import Permissions from './Permissions.jsx'
 
 vi.mock('../lib/nav.js', () => ({ nav: vi.fn() }))

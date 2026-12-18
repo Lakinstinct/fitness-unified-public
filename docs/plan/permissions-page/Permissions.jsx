@@ -1,3 +1,6 @@
+// PARKED, not shipped: see README.md in this folder. This is the full-list page, kept as an idea
+// after he chose openGym's one-screen-per-permission flow at first start instead.
+//
 // What the app asks your phone for, on one page, in plain words.
 //
 // The list is not written here. `mobile/permissions/disclosure.py` reads the permission set out of
@@ -8,10 +11,10 @@
 //
 // Reachable without signing in, because the question "what does this ask my phone for" belongs to
 // someone deciding whether to install it. The login screen links here, and so does Settings → About.
-import { t } from '../lib/i18n.js'
-import Icon from '../components/Icon.jsx'
-import { nav } from '../lib/nav.js'
-import DATA from '../permissions.generated.json'
+import { t } from '../../../web/src/lib/i18n.js'
+import Icon from '../../../web/src/components/Icon.jsx'
+import { nav } from '../../../web/src/lib/nav.js'
+import DATA from '../../../web/src/permissions.generated.json'
 
 const need = p => (p.audience === 'internal'
   ? t('Not asked')

@@ -416,6 +416,21 @@ def build_payload(merged, catalog):
     if stray:
         raise SystemExit(f"catalog.json uses group ids that are not in GROUP_ORDER: {', '.join(stray)}")
     asked = [p for p in perms if p["audience"] == "you"]
+
+    # The first-start screens: one per ask, in order. Each names the permissions it covers, so a
+    # permission that loses its screen shows up here rather than going quiet.
+    declared = {p["id"] for p in perms}
+    first_start = []
+    for step in catalog.get("first_start", []):
+        unknown = [pid for pid in step.get("permissions", []) if pid not in declared]
+        if unknown:
+            raise SystemExit(f"first-start step {step['id']} covers permissions this build does not declare: "
+                             f"{', '.join(unknown)}")
+        if step.get("copy") != "component" and not (step.get("title") and step.get("body")):
+            raise SystemExit(f"first-start step {step['id']} has no words: give it title, body and lines in catalog.json")
+        first_start.append({k: step[k] for k in ("id", "permissions", "label", "icon", "title", "body", "lines", "foot", "copy")
+                            if k in step})
+
     return {
         "schema": 1,
         "generated_by": "mobile/permissions/disclosure.py generate",
@@ -433,6 +448,7 @@ def build_payload(merged, catalog):
             "optional": len([p for p in asked if p["need"] != "required"]),
         },
         "intro": catalog["intro"],
+        "first_start": first_start,
         "groups": groups,
         "permissions": perms,
     }
@@ -461,6 +477,22 @@ def render_docs(payload, merged):
         payload["intro"],
         "",
     ]
+    if payload.get("first_start"):
+        lines += ["## How the app asks", "",
+                  "On the phone, each ask gets its own screen the first time the app starts, with one "
+                  "Continue that leads to Android's own dialog. Nothing is listed up front. A screen is "
+                  "skipped when the answer is already given, and each is shown once.", "",
+                  "| Screen | Permissions it covers |", "| --- | --- |"]
+        for step in payload["first_start"]:
+            title = step.get("title") or step.get("label") or step["id"]
+            covers = ", ".join(f"`{pid.split('.')[-1]}`" for pid in step["permissions"]) or "Apple Health (iOS only)"
+            lines.append(f"| {_md_cell(title)} | {covers} |")
+        lines.append("")
+        component = [s["id"] for s in payload["first_start"] if s.get("copy") == "component"]
+        if component:
+            lines += [f"The words for {', '.join(component)} live in `web/src/views/PermissionSteps.jsx`, "
+                      "because they are translated there; the rest come from this file, so they cannot drift "
+                      "from the permission they describe.", ""]
     for g in payload["groups"]:
         lines += [f"## {g['title']}", "", "| Permission | What it is for | Needed? | If you say no |",
                   "| --- | --- | --- | --- |"]
@@ -528,11 +560,13 @@ def render_contract(payload):
              '        {"id": "android.permission.ACCESS_FINE_LOCATION", "short": "Precise location",',
              '         "why": "…", "need": "optional", "if_refused": "…", "feature": "…",',
              '         "prompts": true, "audience": "you", "declared_by": ["project"]}]}],',
+             '     "first_start": [{"id": "location", "permissions": ["…"], "title": "…"}],',
              '     "permissions": [ … every permission, flat … ]',
              "   }",
              "```", "",
-             "The same JSON is what the in-app screen at `#/permissions` and the web page at "
-             "`/permissions` render, so the three cannot drift apart.", "", CONTRACT_END]
+             "`first_start` is the order the phone asks in: one screen per ask on first start, each with "
+             "the permissions it covers. The app renders those screens from this file, so a new ask cannot "
+             "ship without a reason written for it.", "", CONTRACT_END]
     return "\n".join(lines)
 
 

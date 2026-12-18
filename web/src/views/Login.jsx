@@ -127,9 +127,6 @@ export default function Login() {
       <div className="muted" style={{ marginBottom: 34 }}>{t('Your workouts. Your weights. Your profile.')}</div>
       {ssoNote}
       {ssoButton}
-      {/* What the app asks the phone for: a question someone asks before they have an account, so it
-          is here in every browser, passkeys or not. */}
-      <Button variant="ghost" className="dim" icon="shield" onClick={() => { window.location.hash = '#/permissions' }}>{t('Permissions')}</Button>
       {canGuest && <Button variant="ghost" className="dim" onClick={() => setGuest(true)}>{t('Continue without account')}</Button>}
       <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>{t('This server signs everyone in with {0}. New here? Signing in makes your profile.', label)}</div>
       {/* The break-glass way: an admin's passkey still works when the provider is down. */}

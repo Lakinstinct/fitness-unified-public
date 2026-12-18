@@ -9,6 +9,20 @@ Of the 41 you can be asked about, 9 are needed for the app to work at all and 32
 
 Every permission is a separate switch, and each one buys you a feature. Android asks for them one at a time, when the feature is first used, never all at install. Refuse an optional one and the app carries on without that feature. Change your mind later in Android's settings, under Apps, Fitness Unified, Permissions.
 
+## How the app asks
+
+On the phone, each ask gets its own screen the first time the app starts, with one Continue that leads to Android's own dialog. Nothing is listed up front. A screen is skipped when the answer is already given, and each is shown once.
+
+| Screen | Permissions it covers |
+| --- | --- |
+| Rest timer and reminders | `POST_NOTIFICATIONS` |
+| A map for your runs and rides | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `FOREGROUND_SERVICE_LOCATION` |
+| Your workouts in Health Connect | `WRITE_EXERCISE`, `WRITE_WEIGHT`, `WRITE_ACTIVE_CALORIES_BURNED`, `READ_HEART_RATE`, `READ_WEIGHT`, `READ_HEALTH_DATA_HISTORY`, `READ_BODY_FAT`, `READ_LEAN_BODY_MASS`, `READ_BONE_MASS`, `READ_BODY_WATER_MASS`, `READ_BASAL_METABOLIC_RATE`, `READ_SLEEP`, `READ_RESTING_HEART_RATE`, `READ_HEART_RATE_VARIABILITY`, `READ_STEPS`, `READ_EXERCISE` |
+| Check in at the gym by scanning | `CAMERA` |
+| Apple Health (iPhone) | Apple Health (iOS only) |
+
+The words for notifications, appleHealth live in `web/src/views/PermissionSteps.jsx`, because they are translated there; the rest come from this file, so they cannot drift from the permission they describe.
+
 ## Location
 
 | Permission | What it is for | Needed? | If you say no |

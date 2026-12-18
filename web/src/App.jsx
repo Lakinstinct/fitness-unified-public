@@ -78,7 +78,6 @@ import { useAnimPacksBoot, useAnimOffer } from './components/Animations.jsx'
 import { useNfcTagLinks } from './components/Nfc.jsx'
 import { useRoutineLinks } from './components/RoutineShare.jsx'
 import Login from './views/Login.jsx'
-import Permissions from './views/Permissions.jsx'
 import MobileOnboarding from './views/MobileOnboarding.jsx'
 import PermissionSteps from './views/PermissionSteps.jsx'
 import Home from './views/Home.jsx'
@@ -396,13 +395,9 @@ function Shell() {
   // A friend's routine link (components/RoutineShare.jsx): the same wait for the setup.
   useRoutineLinks(setupDone)
   useTourOffer(setupDone, loadTour)
-  // The permission disclosure is a page for someone who has no account and may have no server to
-  // talk to (a static copy of the web app, a phone that cannot reach it yet), so it does not wait
-  // for the boot request: it renders from a file that ships with the app.
-  const standalone = loc.pathname === '/permissions'
   // The boot screen in index.html covers the start; it goes once there is something to show.
-  useEffect(() => { if (ready || authed || standalone) hideBoot() }, [ready, authed, standalone])
-  if (!ready && !authed && !standalone) return (
+  useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
+  if (!ready && !authed) return (
     <div id="app">
       <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center' }}>
         <BrandMark height={28} />
@@ -410,9 +405,7 @@ function Shell() {
     </div>
   )
 
-  // The permission disclosure answers a question someone asks before they have an account, so it
-  // stands ahead of the sign-in gate (views/Permissions.jsx).
-  const view = l => (l.pathname === '/permissions' ? <Permissions /> : !authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
+  const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
     <Routes location={l}>
       <Route path="/home" element={<Home />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the

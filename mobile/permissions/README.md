@@ -14,11 +14,11 @@ catalog.json  (the plain-English reasons, by hand) ─────────�
                                                                    │
         ┌──────────────────────┬──────────────────────┬────────────┴─────────┐
         ▼                      ▼                      ▼                      ▼
- docs/PERMISSIONS.md   web/src/               backend/…/permissions.json   docs/API-CONTRACT.md
-permissions.generated.json  (GET /api/v1/permissions)  (generated section)
+ docs/PERMISSIONS.md   web/src/permissions.  backend/…/permissions.json   docs/API-CONTRACT.md
+                       generated.json        (GET /api/v1/permissions)    (generated section)
                                  │
                                  ▼
-                    views/Permissions.jsx  →  the screen in the app and the page on the web
+              views/PermissionSteps.jsx  →  one screen per ask at first start
 ```
 
 ## Why the merged manifest and not the project's own
@@ -48,6 +48,21 @@ python3 mobile/permissions/disclosure.py merge --fetch-npm --resolve-maven
 the committed disclosure disagree, when a permission has no catalog entry, or when a catalog entry
 names a permission the app no longer declares.
 
+## The two ways a person meets this
+
+**First start, one screen per ask.** The phone shows a screen per permission the first time the app
+starts: an icon, the reason in one sentence, two or three ticks, one Continue that leads to Android's
+own dialog, and a footnote. Nothing is listed up front, and a screen is skipped when the answer is
+already given. The words come from `first_start` in `catalog.json` (except the two iPhone-era steps,
+whose copy stays in the component because it is translated there); the check and the request behind
+each screen live in `web/src/lib/onboarding-perms.js`, and `views/PermissionSteps.first-start.test.jsx`
+fails if either half is missing.
+
+**The full-list page, parked.** `docs/plan/permissions-page/` holds the page that lists everything at
+once, with its README, its test and a render of it. It was built first and kept as an idea after he
+chose the openGym flow. Its data is the same file the screens read, so reviving it needs only the
+screen and its two doors.
+
 ## Adding a permission
 
 1. Add it to the manifest (or add the dependency that adds it).
@@ -56,6 +71,11 @@ names a permission the app no longer declares.
    and `prompts` (whether Android ever shows a dialog). Keep `why` to one plain sentence about what
    it buys the person using the app.
 4. Run `generate` again and commit all five files.
+
+If it should also get a first-start screen, add it to `first_start` in the same file, list the
+permissions it covers, and add its `state`/`request` to `lib/onboarding-perms.js`. The generator
+refuses a screen that covers a permission the build does not declare, and the test refuses a screen
+with nothing behind it.
 
 Remove a permission and step 3 reverses: `check` fails until its catalog entry is gone too, so the
 disclosure cannot go on claiming access the app no longer has.

@@ -134,10 +134,11 @@ GET /api/v1/permissions
         {"id": "android.permission.ACCESS_FINE_LOCATION", "short": "Precise location",
          "why": "…", "need": "optional", "if_refused": "…", "feature": "…",
          "prompts": true, "audience": "you", "declared_by": ["project"]}]}],
+     "first_start": [{"id": "location", "permissions": ["…"], "title": "…"}],
      "permissions": [ … every permission, flat … ]
    }
 ```
 
-The same JSON is what the in-app screen at `#/permissions` and the web page at `/permissions` render, so the three cannot drift apart.
+`first_start` is the order the phone asks in: one screen per ask on first start, each with the permissions it covers. The app renders those screens from this file, so a new ask cannot ship without a reason written for it.
 
 <!-- END GENERATED: permissions -->
