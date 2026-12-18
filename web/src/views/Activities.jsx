@@ -13,6 +13,7 @@ import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import LineChart from '../components/LineChart.jsx'
 import TrackMap, { trackOf } from '../components/TrackMap.jsx'
+import ActivityRoute from '../components/ActivityRoute.jsx'
 
 async function apiGet(path) {
   // lib/mobile-session.js: a cookie in the browser, a bearer token on the phone.
@@ -315,6 +316,10 @@ export function ActivityDetail() {
     </div>
 
     <TrackMap points={track} />
+
+    {/* The same track, drawn rather than mapped: no tiles, no request, and
+        it follows the theme on its own. */}
+    <ActivityRoute points={track} />
 
     <div className="hdr" style={{ paddingInline: 0 }}>
       <h2 style={{ margin: 0 }}>{t('Photos')}</h2>
