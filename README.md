@@ -19,6 +19,12 @@ Nothing here is a mock. Every screen reads and writes a real PostgreSQL database
 through the real API, every activity shown was parsed from a real file, and every
 test runs against a real database rather than a fixture.
 
+## Install the Android app
+
+<a href="https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-18/fitness-unified-pro.apk"><img src=".github/assets/download-apk.svg" alt="Download APK" width="240" height="56"></a>
+
+Debug build, 749 MiB (785,367,494 bytes). Installs by sideloading, with unknown sources enabled. It will not update over a release-signed install of the same app.
+
 ## What runs today
 
 - **openGym's app**, whole: home, plan and routine editing, the workout screen
