@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
+import { setServerFeatures } from '../lib/build-caps.js'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -52,7 +53,8 @@ function mount(el) {
 }
 const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
 
-beforeEach(() => { mocks.webauthn = true; mocks.config = null; mocks.sheets.length = 0; mocks.MOBILE = false; mocks.redeem = null })
+// The order of the ways in only exists when the server serves pairing; the gate is covered below.
+beforeEach(() => { setServerFeatures({ pairing: true }); mocks.webauthn = true; mocks.config = null; mocks.sheets.length = 0; mocks.MOBILE = false; mocks.redeem = null })
 afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
 
 describe('Login: Lost access?', () => {
@@ -60,6 +62,16 @@ describe('Login: Lost access?', () => {
     const page = mount(<Login />)
     const all = [...page.querySelectorAll('button')].map(b => b.textContent.trim())
     expect(all.indexOf('Lost access?')).toBe(all.indexOf('Use a code from your other device') + 1)
+    act(() => button(page, 'Lost access?').click())
+    expect(mocks.sheets).toHaveLength(1)
+  })
+  it('is still there when the server cannot add a device, and the code button is not', () => {
+    // This server has no /api/device-link routes (lib/build-caps.js, GET /api/config features), so
+    // the code button is not drawn; Lost access? is the way back in and must stay.
+    setServerFeatures({ pairing: false })
+    const page = mount(<Login />)
+    expect(button(page, 'Use a code from your other device')).toBeUndefined()
+    expect(button(page, 'Lost access?')).toBeTruthy()
     act(() => button(page, 'Lost access?').click())
     expect(mocks.sheets).toHaveLength(1)
   })
