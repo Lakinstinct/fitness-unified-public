@@ -5,7 +5,6 @@
 **One self-hosted app for training and activity tracking.**
 openGym's training app and Endurain's activity tracker, in one web app and one Android app.
 
-[![AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-2ea44f)](LICENSE)
 [![FastAPI · PostgreSQL 16](https://img.shields.io/badge/backend-FastAPI%20%C2%B7%20PostgreSQL%2016-3776ab)](backend)
 [![React 19 · Vite](https://img.shields.io/badge/frontend-React%2019%20%C2%B7%20Vite-61dafb)](web)
 [![Capacitor 8 · Gradle](https://img.shields.io/badge/android-Capacitor%208%20%C2%B7%20Gradle-3ddc84)](mobile)
@@ -185,22 +184,6 @@ licence, an account or hardware would otherwise block.
 | [media/README.md](docs/media/README.md) | The exercise media, and its licences |
 | [mobile/](docs/mobile/) | The Android shell, sign-in modes, media tiers, device test plan |
 | [CHANGELOG.md](CHANGELOG.md) | What changed, newest first |
-
-## Licence and credits
-
-**AGPL-3.0-or-later**, because both upstreams are AGPL-3.0. Neither upstream's name or logo
-ships here.
-
-This app is a merge of two open-source projects, and it says so plainly:
-
-- **[openGym](https://github.com/DuarteSantos8/openGym)**, AGPL-3.0: the training app's front
-  end, its exercise catalogue, its Coach module and its account and admin contract.
-- **[Endurain](https://github.com/endurain-project/endurain)**, AGPL-3.0: the activity
-  tracker's data model, its FIT, GPX and TCX importers, and its API shape.
-
-Exercise media is not AGPL. The Gym visual stills and animations are used with openGym's
-author's written permission; the redistributable picture set is Everkinetic, CC BY-SA 4.0.
-Every attribution, and the reason for each, is in [NOTICE.md](NOTICE.md).
 
 ---
 
