@@ -6,7 +6,14 @@ import {
 } from './challenges.js'
 import { mergeStates } from './sync-merge.ts'
 import { convertStateUnit } from './units.js'
-import * as api from '../../../api/sync-stamps.js'
+import { existsSync } from 'node:fs'
+
+// api/sync-stamps.js is openGym's server module, which is not in this repository. Loaded only when
+// it is there, through a variable so the bundler does not resolve the absent path; the cases that
+// compare against the server skip with that reason, the page's own cases run.
+const STAMPS_MOD = '../../../api/sync-stamps.js'
+const HAS_STAMPS = existsSync(new URL(STAMPS_MOD, import.meta.url))
+const api = HAS_STAMPS ? await import(STAMPS_MOD) : {}
 
 // Catalogue ids: barbell bench press, full squat, curl, cable row, floor crunch, band shoulder
 // press, pull-up, chin-up, push-up, run.
@@ -283,7 +290,7 @@ describe('done, stored and merged', () => {
     }
   })
 
-  it('is merged the same on the server (api/sync-stamps.js), and a push never takes a badge back', () => {
+  it.skipIf(!HAS_STAMPS)('is merged the same on the server (api/sync-stamps.js), and a push never takes a badge back', () => {
     const R = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647) })()
     const ids = ['workouts', 'weeks', 'newex', 'muscles', 'prs']
     for (let i = 0; i < 200; i++) {
