@@ -543,7 +543,7 @@ export function ActivityDetail() {
             key={item.id}
             title={item.exercise_name || t('Unknown exercise')}
             subtitle={`${t('Set')} ${index + 1}${item.set_type && item.set_type !== 'active' ? ' · ' + item.set_type : ''}`}
-            value={`${item.weight_kg || 0} kg × ${item.repetitions ?? '—'}`}
+            value={`${item.weight_kg || 0} kg × ${item.repetitions ?? '–'}`}
           />
         ))}
       </div>

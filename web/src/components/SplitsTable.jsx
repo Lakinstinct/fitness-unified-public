@@ -88,7 +88,7 @@ export default function SplitsTable({ table }) {
         const gain = row.elevation_gain_m
         const loss = row.elevation_loss_m
         const climb = gain == null && loss == null
-          ? '—'
+          ? '–'
           : [gain ? `+${Math.round(gain)}` : null, loss ? `−${Math.round(loss)}` : null].filter(Boolean).join(' ') || '0'
         return (
           <div key={row.index} style={{ ...grid, paddingBlock: 8, borderBottom: 'var(--hair) solid var(--sep-op)' }}>
@@ -100,8 +100,8 @@ export default function SplitsTable({ table }) {
               {clock(row.pace_s_per_km)}
             </span>
             {hasClimb && <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--label-2)' }}>{climb}</span>}
-            {hasHr && <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--label-2)' }}>{row.average_hr ? `${row.average_hr}` : '—'}</span>}
-            {hasStrides && <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--label-2)' }}>{row.strides ?? '—'}</span>}
+            {hasHr && <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--label-2)' }}>{row.average_hr ? `${row.average_hr}` : '–'}</span>}
+            {hasStrides && <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: 'var(--label-2)' }}>{row.strides ?? '–'}</span>}
           </div>
         )
       })}

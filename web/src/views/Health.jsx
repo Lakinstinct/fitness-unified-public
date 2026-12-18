@@ -201,7 +201,7 @@ export default function Health() {
               title={t(kind.label)}
               // Three states, never blurred into one: off, allowed but empty, and a reading.
               subtitle={on ? (value ? null : t('Allowed, nothing recorded yet')) : t('Not allowed')}
-              value={on ? (value || '—') : t('Off')}
+              value={on ? (value || '–') : t('Off')}
             />
           )
         })}
