@@ -2,7 +2,14 @@
 // and kept by an older app that has never heard of them.
 import { describe, it, expect } from 'vitest'
 import { mergeStates, stampEdits, resetIdsOf, sinceReset } from './sync-merge.ts'
-import { stampPut } from '../../../api/sync-stamps.js'
+import { existsSync } from 'node:fs'
+
+// ../../../api/sync-stamps.js is openGym's server module, which is not in this repository. Loaded only when it
+// is there, through a variable so the bundler does not resolve the absent path; the cases
+// that compare against the server skip with that reason, the page's own cases run.
+const SERVER_MOD = '../../../api/sync-stamps.js'
+const HAS_STAMPS = existsSync(new URL(SERVER_MOD, import.meta.url))
+const { stampPut } = HAS_STAMPS ? await import(SERVER_MOD) : {}
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const T = 1_800_000_000_000
@@ -47,7 +54,7 @@ describe('programmes merge one at a time', () => {
 })
 
 describe('an older app that does not know them', () => {
-  it('keeps them through the server when it sends a document without them', () => {
+  it.skipIf(!HAS_STAMPS)('keeps them through the server when it sends a document without them', () => {
     const cur = stampEdits(null, base(), T)
     const old = clone(cur)
     delete old.programmes

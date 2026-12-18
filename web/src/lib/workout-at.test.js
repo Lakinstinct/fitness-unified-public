@@ -67,7 +67,9 @@ describe('nothing re-implements the rule', () => {
     const path = await import('node:path')
     const root = path.resolve(import.meta.dirname, '..')
     const mcp = path.resolve(root, '../../mcp/src')   // imports these helpers too
-    const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
+    // ../mcp is openGym's MCP server, which is not in this repository: the walk covers the page and
+    // skips a root that is not there instead of throwing ENOENT before asserting anything.
+    const walk = dir => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []).flatMap(e => {
       const p = path.join(dir, e.name)
       if (e.isDirectory()) return e.name === 'locales' ? [] : walk(p)
       return /\.(js|jsx|ts|tsx)$/.test(e.name) && !/\.test\.(js|jsx|ts|tsx)$/.test(e.name) ? [p] : []

@@ -4,7 +4,14 @@
 import { describe, expect, it } from 'vitest'
 import { sortMembers, flagText, changeText, changeLines, assignOutcome, assignResult, showsDashboard, trainerRoles, trainerError, initials, attentionOf } from './trainer-api.js'
 import { mergeStates } from './sync-merge.ts'
-import { applyOps, cleanOps } from '../../../api/trainers/ops.js'
+import { existsSync } from 'node:fs'
+
+// ../../../api/trainers/ops.js is openGym's server module, which is not in this repository. Loaded only when it
+// is there, through a variable so the bundler does not resolve the absent path; the cases
+// that compare against the server skip with that reason, the page's own cases run.
+const SERVER_MOD = '../../../api/trainers/ops.js'
+const HAS_OPS = existsSync(new URL(SERVER_MOD, import.meta.url))
+const { applyOps, cleanOps } = HAS_OPS ? await import(SERVER_MOD) : {}
 
 const m = (id, name, summary = {}, extra = {}) => ({ grantId: 'g' + id, member: { id, name }, summary: { flags: [], ...summary }, ...extra })
 
@@ -76,7 +83,7 @@ describe('showsDashboard', () => {
 })
 
 describe('a trainer change merges on the member’s device like a second device', () => {
-  it('keeps the routine with its _by label and the phone’s own offline edit of another field', () => {
+  it.skipIf(!HAS_OPS)('keeps the routine with its _by label and the phone’s own offline edit of another field', () => {
     const base = { unit: 'kg', routines: [{ id: 'r1', name: 'Push', ex: [{ id: 'bench' }], _ts: 10 }], week: {}, workouts: [], bodyweight: [] }
     const server = JSON.parse(JSON.stringify(base))
     applyOps(server, cleanOps([{ op: 'routine.put', id: 'r1', routine: { name: 'Push', ex: [{ id: 'bench' }, { id: 'dip' }] } }]), { by: { id: 'u_marco', name: 'Marco' }, t: 100 })

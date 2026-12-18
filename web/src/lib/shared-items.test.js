@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { existsSync } from 'node:fs'
 import { ownItems, applyImport, importedRefs, originOf, browseTypes, cardLine, bylineOf, originLine, hasCopy, newerThanCopy } from './shared-items.js'
 import { libraryOf, libraryOn, sharedError, LIBRARY_CONSENT } from './shared-api.js'
 
@@ -16,7 +17,9 @@ describe('the library gate', () => {
     expect(libraryOn(config, { id: 'u' })).toBe(true)
     expect(browseTypes(config.shared).map(x => x.id)).toEqual(['sound'])
   })
-  it('the consent text is the server\'s canonical one', async () => {
+  // api/consent.js is openGym's server module, which is not in this repository: the comparison
+  // against its canonical text skips, the rest of the gate's cases run.
+  it.skipIf(!existsSync(new URL('../../../api/consent.js', import.meta.url)))('the consent text is the server\'s canonical one', async () => {
     const { currentConsent } = await import('../../../api/consent.js')
     expect(currentConsent('library').text).toBe(LIBRARY_CONSENT)
     expect(LIBRARY_CONSENT).toMatch(/public to everyone on this server/)
