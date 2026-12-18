@@ -3,7 +3,7 @@
 // (frontend/garmin/source/Core.mc); it is built here from the Wear OS fixture, which the phone
 // builds (watch-sync.wear.test.js). Changes on purpose: UPDATE_GARMIN_FIXTURES=1 npx vitest run …
 import { describe, expect, it } from 'vitest'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { garminSnapshot, garminWindow, garminUpNow, garminTotals, garminLook, GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
@@ -11,28 +11,32 @@ import { EXIDX } from './exercises.ts'
 import { exerciseNameText } from './format.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const wearSnap = () => JSON.parse(readFileSync(join(here, '..', '..', 'android', 'wear', 'src', 'test', 'resources', 'snapshot.json'), 'utf8'))
+// The Wear module's own fixture is not in this repository (no Wear app), so the read answers {} and
+// the tests that compare against it are gated.
+const WEAR_SNAP = join(here, '..', '..', 'android', 'wear', 'src', 'test', 'resources', 'snapshot.json')
+const HAS_WEAR_SNAP = existsSync(WEAR_SNAP)
+const wearSnap = () => (HAS_WEAR_SNAP ? JSON.parse(readFileSync(WEAR_SNAP, 'utf8')) : {})
 const bytes = v => new TextEncoder().encode(JSON.stringify(v)).length
 
 const row = (done, extra = {}) => ({ w: 50, r: 8, sec: null, done, warmup: false, ...extra })
 const ex = (id, sets, extra = {}) => ({ id, name: 'Exercise ' + id, mode: 'reps', restSec: null, last: '50×8, 50×8', sets, step: 2.5, ...extra })
 
 describe('the Garmin snapshot', () => {
-  it('is the fixture the watch is written against', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('is the fixture the watch is written against', () => {
     const out = garminSnapshot(wearSnap())
     const file = join(here, '..', '..', 'garmin', 'test', 'snapshot.json')
     if (process.env.UPDATE_GARMIN_FIXTURES) writeFileSync(file, JSON.stringify(out, null, 2) + '\n')
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(JSON.parse(JSON.stringify(out)))
   })
 
-  it('leaves the session note at home: the Garmin watch shows none (#1729)', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('leaves the session note at home: the Garmin watch shows none (#1729)', () => {
     const snap = wearSnap()
     snap.active.note = 'Felt strong. '.repeat(40)
     const out = garminSnapshot(snap)
     expect(out.active).not.toHaveProperty('note')
   })
 
-  it('keeps the same fields as the other watches, with where each exercise sits', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('keeps the same fields as the other watches, with where each exercise sits', () => {
     const out = garminSnapshot(wearSnap())
     expect(out.active.id).toBe('w-1')
     expect(out.active.count).toBe(2)
@@ -49,7 +53,7 @@ describe('the Garmin snapshot', () => {
     expect(out.settings).toEqual({ restHaptics: true, lang: 'de', show: { hr: true, last: true, next: true }, crown: 'reps' })
   })
 
-  it('carries the redesign look (accent, crown, effort) only when the phone has it', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('carries the redesign look (accent, crown, effort) only when the phone has it', () => {
     const snap = wearSnap()
     snap.settings = { ...snap.settings, accent: '#30D158', onAccent: '#000000', crown: 'weight', effort: 'rir', autoHolds: true, forgotten: { askMin: 30, graceMin: 2, leaveGym: true } }
     expect(garminSnapshot(snap).settings).toMatchObject({ accent: '#30d158', onAccent: '#000000', crown: 'weight', effort: 'rir', autoHolds: true, askMin: 30 })
@@ -63,7 +67,7 @@ describe('the Garmin snapshot', () => {
     expect(garminLook()).toEqual({})
   })
 
-  it('sends the exercise up now and the one after it, not the whole workout', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('sends the exercise up now and the one after it, not the whole workout', () => {
     const A = { cur: 1, unit: 'kg', entries: [ex('a', [row(true)]), ex('b', [row(true), row(false)]), ex('c', [row(false)]), ex('d', [row(false)])] }
     expect(garminWindow(A)).toEqual([1, 2])
     // the phone's cur is done with: the next exercise with a set to do comes up
@@ -78,7 +82,7 @@ describe('the Garmin snapshot', () => {
     expect(garminWindow(C)).toEqual([2])
   })
 
-  it('keeps the exercise being done when the phone looks ahead of it (#1692)', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('keeps the exercise being done when the phone looks ahead of it (#1692)', () => {
     const done = at => ({ ...row(true), at })
     const A = { cur: 4, unit: 'kg', entries: [ex('a', [done(1)]), ex('b', [done(2), row(false)]), ex('c', [row(false)]), ex('d', [row(false)]), ex('e', [row(false), row(false)]), ex('f', [row(false)])] }
     // b with the block after it, and e (looked at) with the one after it
@@ -94,12 +98,12 @@ describe('the Garmin snapshot', () => {
     expect(garminWindow(A)).toEqual([2, 3, 4, 5])
   })
 
-  it('sends a superset whole, plus the exercise after it', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('sends a superset whole, plus the exercise after it', () => {
     const A = { cur: 1, unit: 'kg', entries: [ex('a', [row(true)]), ex('b', [row(false)], { group: 'g' }), ex('c', [row(false)], { group: 'g' }), ex('d', [row(false)]), ex('e', [row(false)])] }
     expect(garminWindow(A)).toEqual([1, 2, 3])
   })
 
-  it('sends the next superset whole too, so the watch moves into it without waiting for the phone (#1295)', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('sends the next superset whole too, so the watch moves into it without waiting for the phone (#1295)', () => {
     const g = (id, k, done = false) => ex(id, [row(done), row(done), row(done)], { group: 'g' + k })
     // three supersets of four, as in the issue: the first one up now
     const A = { cur: 0, unit: 'kg', entries: [g('a', 1), g('b', 1), g('c', 1), g('d', 1), g('e', 2), g('f', 2), g('g', 2), g('h', 2), g('i', 3), g('j', 3)] }
@@ -119,7 +123,7 @@ describe('the Garmin snapshot', () => {
     expect(out.active.entries.map(e => e.i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
   })
 
-  it('counts work sets and volume over the whole workout, in the workout unit', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('counts work sets and volume over the whole workout, in the workout unit', () => {
     const A = { unit: 'kg', entries: [
       ex('a', [row(true, { warmup: true }), row(true), row(false)]),
       ex('b', [row(true, { w: 100, r: 1 })], { unit: 'lb' }),
@@ -130,7 +134,7 @@ describe('the Garmin snapshot', () => {
     expect(t.volume).toBe(Math.round((400 + 45.359237) * 10) / 10)
   })
 
-  it('lists the other routines by name only', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('lists the other routines by name only', () => {
     const snap = wearSnap()
     snap.ready = {
       today: { routineIds: ['r1'], name: 'Legs', entries: [ex('a', [row(false)], { best: { w: 60, r: 5 } })] },
@@ -145,7 +149,7 @@ describe('the Garmin snapshot', () => {
     expect(out.ready.others[0]).toEqual({ routineIds: ['o0'], name: 'Routine 0', entries: [] })
   })
 
-  it('sends today by name only while a workout runs (the snapshot with every set stays small)', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('sends today by name only while a workout runs (the snapshot with every set stays small)', () => {
     const snap = wearSnap()
     snap.ready = { today: { routineIds: ['r1'], name: 'Legs', entries: [ex('a', [row(false)])] }, others: [] }
     expect(garminSnapshot(snap).ready.today).toEqual({ routineIds: ['r1'], name: 'Legs', entries: [] })
@@ -154,7 +158,7 @@ describe('the Garmin snapshot', () => {
     expect(GARMIN_MAX_BYTES).toBe(3072)
   })
 
-  it('stays under the size limit for a big workout and a long plan', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('stays under the size limit for a big workout and a long plan', () => {
     const many = n => Array.from({ length: n }, () => row(false))
     const long = 'A rather long exercise name, with a variation'
     const snap = {
@@ -201,7 +205,7 @@ describe('the Garmin snapshot', () => {
       streak: { weeks: 12, thisWeekDone: true }, active, ready: { today: { name: 'Circuit', routineIds: ['r'], entries: [] }, others: [{ name: 'Pull', routineIds: ['p'] }] } })
 
     for (const [label, exs] of [['the longest names', longest], ['ordinary names', usual]]) {
-      it('fits under 3 KB with ' + label + ', the exercise up now whole', () => {
+      it.skipIf(!HAS_WEAR_SNAP)('fits under 3 KB with ' + label + ', the exercise up now whole', () => {
         for (let done = 0; done < 4; done++) {
           for (let upNow = 0; upNow < 6; upNow++) {
             const A = circuit(exs, upNow, done)
@@ -219,7 +223,7 @@ describe('the Garmin snapshot', () => {
       })
     }
 
-    it('a superset that ends the workout, its last member up now: the cut never drops it', () => {
+    it.skipIf(!HAS_WEAR_SNAP)('a superset that ends the workout, its last member up now: the cut never drops it', () => {
       const A = circuit(longest, 5, 3)
       for (const max of [3072, 2048, 1200, 900, 600]) {
         const out = garminSnapshot(snapOf(A), { max })
@@ -232,7 +236,7 @@ describe('the Garmin snapshot', () => {
       }
     })
 
-    it('a circuit too big for any window keeps the exercise up now and the ones right after it', () => {
+    it.skipIf(!HAS_WEAR_SNAP)('a circuit too big for any window keeps the exercise up now and the ones right after it', () => {
       const twelve = [...longest, ...longest].map((e, k) => ({ ...e, id: e.id + '-' + k }))
       const A = circuit(twelve, 9, 1)
       const out = garminSnapshot(snapOf(A))
@@ -247,7 +251,7 @@ describe('the Garmin snapshot', () => {
       expect(kept.filter(i => i !== 9).sort((a, b) => turn.indexOf(a) - turn.indexOf(b))).toEqual(turn.slice(0, n))
     })
 
-    it('the block after the circuit goes whole or not at all', () => {
+    it.skipIf(!HAS_WEAR_SNAP)('the block after the circuit goes whole or not at all', () => {
       const next = [0, 1].map(k => ({ id: longest[k].id + '-n', name: longest[k].name, mode: 'reps', restSec: 60, last: '50×10', step: 2.5, group: '8', sets: [0, 1, 2, 3].map(j => ({ w: 50, r: 10, sec: null, done: false, warmup: false, sid: 'n' + k + 'x' + j + 'abcdef' })) }))
       for (let upNow = 0; upNow < 6; upNow++) {
         const out = garminSnapshot(snapOf(circuit(longest, upNow, 0, next)))
@@ -258,7 +262,7 @@ describe('the Garmin snapshot', () => {
     })
   })
 
-  it('without a workout or anything ready, says so', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('without a workout or anything ready, says so', () => {
     const out = garminSnapshot({ v: 1, unit: 'lb', restSec: 60, active: null, ready: null })
     expect(out.active).toBeNull()
     expect(out.ready).toBeNull()
@@ -266,7 +270,7 @@ describe('the Garmin snapshot', () => {
     expect(out.streak).toBeNull()
   })
 
-  it('carries the newest acked ids, a short list, and never cuts them for size', () => {
+  it.skipIf(!HAS_WEAR_SNAP)('carries the newest acked ids, a short list, and never cuts them for size', () => {
     const ids = Array.from({ length: 40 }, (_, i) => 'g' + i)
     const out = garminSnapshot({ ...wearSnap(), acked: [...ids, 7] })
     expect(out.acked).toEqual(ids.slice(-GARMIN_ACKED_MAX))

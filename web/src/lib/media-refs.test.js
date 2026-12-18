@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { normalizeMediaRef, referencedHashes, referencedFiles, cleanUrl, linkKind, mediaOf, fmtClip, HASH_RE } from './media-refs.js'
 
 const A = 'a'.repeat(64)
@@ -59,10 +59,15 @@ describe('normalizeMediaRef', () => {
 
 describe('referencedHashes', () => {
   // The same answers as api/media.js referencedHashes: the server keeps and the client keeps the
-  // same set. The fixture is the api tests' own.
-  const fixture = JSON.parse(readFileSync(new URL('../../../api/test/fixtures/media-refs.json', import.meta.url), 'utf8'))
+  // same set. The fixture is the api tests' own, and that tree is not in this repository, so the
+  // parity cases are skipped with that reason; the rest of this suite does not need it.
+  const FIXTURE = new URL('../../../api/test/fixtures/media-refs.json', import.meta.url)
+  const HAS_FIXTURE = existsSync(FIXTURE)
+  const fixture = HAS_FIXTURE ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : { referencedHashes: [] }
+  // Said out loud rather than vanishing with the loop: no fixture, no parity cases.
+  if (!HAS_FIXTURE) it.skip('parity with the server fixture (api/test/fixtures is not in this repository)', () => {})
   for (const c of fixture.referencedHashes) {
-    it(`parity: ${c.name}`, () => {
+    it.skipIf(!HAS_FIXTURE)(`parity: ${c.name}`, () => {
       expect([...referencedHashes(c.state)].sort()).toEqual([...c.expect].sort())
     })
   }
