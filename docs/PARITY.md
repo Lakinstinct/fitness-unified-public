@@ -107,7 +107,8 @@ openGym does not have, built from openGym's components, tokens and layout rules.
 | Record a run | assembled, `views/Record.jsx` | running, honest fallback in a browser |
 | Health | assembled, `views/Health.jsx` | running, honest fallback in a browser |
 | Server sign-in | assembled, `views/Connect.jsx` | running, honest fallback in a browser |
-| Gear, goals, followers, community, coach | assembled or openGym's, not built | not started |
+| Gear, goals | assembled, `views/Gear.jsx` and `views/Goals.jsx` | done, 4 tests each: `backend/app/modules/gear/`, `backend/app/modules/goals/` |
+| Followers, community, coach | assembled or openGym's, not built | not started |
 
 ## What the next milestone should take, in this order
 
