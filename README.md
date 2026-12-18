@@ -205,6 +205,5 @@ Every attribution, and the reason for each, is in [NOTICE.md](NOTICE.md).
 ---
 
 <div align="center">
-<sub>© 2026 Lakshan I R · <a href="https://github.com/lakshanir">lakshanir</a>, co-developer and idea brain<br>
-Written with AI assistance from Claude, ChatGPT and Google AI Studio.</sub>
+<sub>© 2026 Lakshan I R · <a href="https://github.com/lakshanir">lakshanir</a>, co-developer and idea brain</sub>
 </div>
