@@ -32,6 +32,22 @@ def _hr_from_extensions(point) -> int:
     return 0
 
 
+def _track_name(gpx) -> str | None:
+    """The name the recording carried.
+
+    gpxpy puts it on each track, and some exporters only fill the file's own name.
+    The activity column holds 250 characters, so a longer name is cut rather than
+    refused: a file that parses must not fail on its title.
+    """
+
+    for track in gpx.tracks:
+        name = (track.name or "").strip()
+        if name:
+            return name[:250]
+    name = (gpx.name or "").strip()
+    return name[:250] if name else None
+
+
 def parse(data: bytes) -> ParsedActivity:
     """Parse a GPX file."""
 
@@ -46,7 +62,7 @@ def parse(data: bytes) -> ParsedActivity:
     if not points:
         raise ParseError("the GPX file has no track points")
 
-    activity = ParsedActivity(source="gpx", activity_type="other")
+    activity = ParsedActivity(source="gpx", activity_type="other", name=_track_name(gpx))
     times: list[int] = []
     latlng: list[list[float]] = []
     altitude: list[float] = []

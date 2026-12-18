@@ -129,3 +129,12 @@ def test_a_poster_needs_tracks_and_draws_one_path_each():
     assert poster is not None
     assert poster.count("<path ") == 3
     assert 'stroke-opacity="0.3"' in poster
+
+
+
+def test_a_name_cannot_break_out_of_the_document():
+    """The label is the activity's own name, so it is escaped, not trusted."""
+
+    svg = route_svg(geometry(PAUSED), label='Route of "><script>alert(1)</script>')
+    assert "<script" not in svg
+    assert "&quot;&gt;&lt;script" in svg

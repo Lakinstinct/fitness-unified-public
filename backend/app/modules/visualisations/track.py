@@ -12,6 +12,7 @@ on: same input, same path string, to the tenth of a unit.
 from __future__ import annotations
 
 import math
+from html import escape
 from collections.abc import Iterable, Sequence
 
 EARTH_RADIUS_M = 6371008.8
@@ -266,7 +267,7 @@ def route_svg(
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{geometry["view_box"]}" '
         f'width="{_fmt(geometry["width"])}" height="{_fmt(geometry["height"])}" '
-        f'role="img" aria-label="{label}" preserveAspectRatio="xMidYMid meet">\n'
+        f'role="img" aria-label="{escape(label, quote=True)}" preserveAspectRatio="xMidYMid meet">\n'
         f"{back}{body}\n"
         f'  <circle cx="{_fmt(end_x)}" cy="{_fmt(end_y)}" r="{_fmt(radius)}" fill="{color}"/>\n'
         f"</svg>\n"
