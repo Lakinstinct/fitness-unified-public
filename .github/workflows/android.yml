@@ -22,6 +22,9 @@ jobs:
       contents: write
     strategy:
       fail-fast: false
+      # One tier at a time. Three concurrent Gradle builds from one runner IP hit Maven Central's
+      # rate limit (429 on error_prone_annotations), which failed a tier that had nothing wrong.
+      max-parallel: 1
       matrix:
         include:
           - tier: lite
@@ -47,6 +50,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+
+      # Gradle's own dependency cache, kept between runs. Without it every run re-fetches the same
+      # artifacts from Maven Central; with it the fetches are mostly first-run only.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('mobile/android/**/*.gradle*', 'mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       # The exercise media is not in this repository. The 180 px set comes from openGym's own repo
       # at a pinned commit; the larger tiers come out of their released APK, which the author's
