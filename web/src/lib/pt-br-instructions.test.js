@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import ptBR from '../instr/pt-BR.js'
 import { EXDB } from './exercises-data.js'
 import { INSTR_LANGS } from './i18n-core.ts'
@@ -7,9 +7,13 @@ import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
 // English steps live in their own pack since the catalogue moved to catalogue/ (v1.4.0)
 import EN from '../instr/en.js'
 
-describe('Brazilian Portuguese exercise instructions', () => {
+// The translated catalogue (catalogue/i18n/) is openGym's own data and is not in this repository.
+const PT_BR = new URL('../../../catalogue/i18n/pt-BR.json', import.meta.url)
+const hasPtBr = existsSync(PT_BR)
+
+describe.skipIf(!hasPtBr)('Brazilian Portuguese exercise instructions', () => {
   const exercises = new Map(EXDB.map(exercise => [exercise.id, exercise]))
-  const catalogue = JSON.parse(readFileSync(new URL('../../../catalogue/i18n/pt-BR.json', import.meta.url), 'utf8'))
+  const catalogue = hasPtBr ? JSON.parse(readFileSync(PT_BR, 'utf8')) : {}
 
   // The v1.3 catalogue was translated in full; the v1.4 additions fall back to English until
   // someone writes them, so coverage is pinned on the legacy ids only.
