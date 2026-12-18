@@ -105,7 +105,7 @@ export default function Health() {
   if (status.status === 'unsupported') {
     return <>
       <div className="hdr">
-        <button className="iconbtn" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
+        <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
         <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Health')}</h1></div>
       </div>
       <EmptyState
@@ -119,7 +119,7 @@ export default function Health() {
   if (status.status === 'missing' || status.status === 'update') {
     return <>
       <div className="hdr">
-        <button className="iconbtn" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
+        <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
         <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Health')}</h1></div>
       </div>
       <EmptyState
@@ -169,7 +169,7 @@ export default function Health() {
 
   return <>
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}>
         <h1>{t('Health')}</h1>
         <div className="sub">{t('From Health Connect, on this phone only')}</div>

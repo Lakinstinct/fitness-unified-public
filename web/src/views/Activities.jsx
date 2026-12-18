@@ -91,7 +91,7 @@ export default function Activities() {
 
   return <>
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}>
         <h1>{t('Activities')}</h1>
         <div className="sub">{items ? items.length : 0} {t('imported')}</div>
@@ -319,7 +319,7 @@ export function ActivityDetail() {
     })
   }, [activity, id])
 
-  if (error) return <div className="hdr"><button className="iconbtn" onClick={() => nav('/activities')} aria-label={t('Back')}><Icon name="chevronLeft" /></button><div className="sub">{error}</div></div>
+  if (error) return <div className="hdr"><button className="iconbtn" data-back="/activities" onClick={() => nav('/activities')} aria-label={t('Back')}><Icon name="chevronLeft" /></button><div className="sub">{error}</div></div>
   if (!activity) return null
 
   // The numbers the route screen reads, all of them from the stored samples: a marker on the
@@ -378,7 +378,7 @@ export function ActivityDetail() {
 
   return <>
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/activities')} aria-label={t('Activities')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" data-back="/activities" onClick={() => nav('/activities')} aria-label={t('Activities')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}>
         <h1>{activity.name || t('Activity')}</h1>
         <div className="sub">

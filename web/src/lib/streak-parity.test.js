@@ -4,8 +4,17 @@ import { describe, expect, it } from 'vitest'
 import { streakInfo } from './streak.ts'
 import { setStreakRule } from './streak-rule.js'
 import { weekKey, isoOf } from './format.ts'
-import { streakWeeks, summarize } from '../../../api/trainers/projections.js'
-import { weekKeyOf } from '../../../api/coach/core/streak.js'
+import { existsSync } from 'node:fs'
+
+// Both sides of this comparison are openGym's server (api/trainers/projections.js and
+// api/coach/core/streak.js), which is not in this repository: there is nothing to compare the page
+// against, so the suite skips with that reason and starts running the day the api tree lands.
+// Loaded through variables so the bundler does not resolve the absent paths.
+const PROJECTIONS_MOD = '../../../api/trainers/projections.js'
+const STREAK_CORE_MOD = '../../../api/coach/core/streak.js'
+const HAS_SERVER = existsSync(new URL(PROJECTIONS_MOD, import.meta.url)) && existsSync(new URL(STREAK_CORE_MOD, import.meta.url))
+const { streakWeeks, summarize } = HAS_SERVER ? await import(PROJECTIONS_MOD) : {}
+const { weekKeyOf } = HAS_SERVER ? await import(STREAK_CORE_MOD) : {}
 
 const day = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
 
@@ -15,7 +24,7 @@ function rng (seed) {
   return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296 }
 }
 
-describe('streak parity: server and app', () => {
+describe.skipIf(!HAS_SERVER)('streak parity: server and app', () => {
   it('the server honours the rule history (the off-by-one the old copy had)', () => {
     // Generous until 12 Oct, then off. The week of 28 Sep was missed under `generous`, which had a
     // freeze banked after four trained weeks: it stays covered. Judging it by today's `off` broke it.
