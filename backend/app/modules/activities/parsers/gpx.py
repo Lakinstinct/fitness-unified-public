@@ -32,6 +32,47 @@ def _hr_from_extensions(point) -> int:
     return 0
 
 
+# The app stores six activity types. A GPX ``<type>`` is free text, so this is a
+# table rather than a parser: anything not named here stays "other", because a
+# wrong label is worse than a missing one.
+_ACTIVITY_TYPES = {
+    "running": "running",
+    "run": "running",
+    "trail_running": "running",
+    "treadmill_running": "running",
+    "track_running": "running",
+    "cycling": "cycling",
+    "ride": "cycling",
+    "bike": "cycling",
+    "biking": "cycling",
+    "road_cycling": "cycling",
+    "mountain_biking": "cycling",
+    "gravel_cycling": "cycling",
+    "e_bike": "cycling",
+    "ebike": "cycling",
+    "swimming": "swimming",
+    "swim": "swimming",
+    "open_water_swimming": "swimming",
+    "walking": "walking",
+    "walk": "walking",
+    "hiking": "walking",
+    "hike": "walking",
+    "trail_walking": "walking",
+    "strength_training": "strength_training",
+    "weight_training": "strength_training",
+}
+
+
+def _activity_type(gpx) -> str:
+    """The sport the file names, in the app's own six values."""
+
+    for track in gpx.tracks:
+        raw = (track.type or "").strip().lower().replace("-", "_").replace(" ", "_")
+        if raw:
+            return _ACTIVITY_TYPES.get(raw, "other")
+    return "other"
+
+
 def _track_name(gpx) -> str | None:
     """The name the recording carried.
 
@@ -62,7 +103,9 @@ def parse(data: bytes) -> ParsedActivity:
     if not points:
         raise ParseError("the GPX file has no track points")
 
-    activity = ParsedActivity(source="gpx", activity_type="other", name=_track_name(gpx))
+    activity = ParsedActivity(
+        source="gpx", activity_type=_activity_type(gpx), name=_track_name(gpx)
+    )
     times: list[int] = []
     latlng: list[list[float]] = []
     altitude: list[float] = []
@@ -152,3 +195,4 @@ def parse(data: bytes) -> ParsedActivity:
         )
     )
     return activity
+
