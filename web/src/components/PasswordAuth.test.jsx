@@ -3,7 +3,14 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { passwordError, PasswordSignInSheet, PasswordRegisterForm, PasswordRow, PasswordSheet, EmailSheet, looksLikeEmail } from './PasswordAuth.jsx'
-import { normalizeEmail } from '../../../api/password.js'
+import { existsSync } from 'node:fs'
+
+// api/password.js is openGym's own server module and is not in this repository, so the one test
+// that compares against its normalizeEmail is gated on the file existing.
+const HAS_NORMALIZE = existsSync(new URL('../../../api/password.js', import.meta.url))
+// Through a variable so the bundler does not try to resolve a file that is not here.
+const PASSWORD_MOD = '../../../api/password.js'
+const { normalizeEmail } = HAS_NORMALIZE ? await import(PASSWORD_MOD) : { normalizeEmail: () => null }
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -523,7 +530,7 @@ describe('Settings → Sign-in e-mail', () => {
     expect(posts()).toEqual([])
   })
 
-  it('looks at an address the way the server does, so nothing it accepts is refused here or the other way round', () => {
+  it.skipIf(!HAS_NORMALIZE)('looks at an address the way the server does, so nothing it accepts is refused here or the other way round', () => {
     const cases = ['ana@example.com', ' Ana@Example.COM ', '\uFF21na@example.com', 'a.b+c@sub.example.co', 'ana@example.c', 'ana@example',
       'ana@@example.com', 'a b@example.com', 'ana@.example.com', 'ana@-example.com', 'ana@example..com', 'a..b@example.com',
       '"ana"@example.com', 'ana@exa,mple.com', 'ana@example.c0m', 'x'.repeat(65) + '@example.com', 'a@' + 'b'.repeat(250) + '.com',

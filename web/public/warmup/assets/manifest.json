@@ -1,0 +1,166 @@
+{
+ "generated": "2026-12-16",
+ "source_profile": "https://lottiefiles.com/buixuandinh",
+ "items": [
+  {
+   "rank": 1,
+   "key": "walking-hip-opener",
+   "name": "Hip opener",
+   "file": "walking-hip-opener.json",
+   "duration_s": 4.67,
+   "artboard": [
+    1080,
+    1080
+   ],
+   "bytes": 196255,
+   "sha256": "1941af3f6ef271b9fba52caa6379164c20aa4b277e4d30e031a078452d474b38",
+   "bg_removed": false,
+   "images_inlined": false,
+   "page": "https://lottiefiles.com/free-animation/walking-hip-opener-standard-yJtiYrJwk0",
+   "original": "https://assets-v2.lottiefiles.com/a/e3bb3a29-dd13-4ddd-b090-9c432fe14266/yJtiYrJwk0.lottie",
+   "licence": "Free to use under the Lottie Simple License",
+   "licence_url": "https://lottiefiles.com/page/license",
+   "creator": "Dinh Bui Xuan"
+  },
+  {
+   "rank": 2,
+   "key": "jumping-jack",
+   "name": "Jumping jacks",
+   "file": "jumping-jack.json",
+   "duration_s": 1.0,
+   "artboard": [
+    720,
+    720
+   ],
+   "bytes": 120073,
+   "sha256": "bc712b70fa86c4617d24583071e906fb0530aa95250b682887499d6387323862",
+   "bg_removed": true,
+   "images_inlined": true,
+   "page": "https://lottiefiles.com/free-animation/jumping-jack-Q3NN7cRkd4",
+   "original": "https://assets-v2.lottiefiles.com/a/8c2969a2-116a-11ee-ae24-8ba0ad01121d/PL84M8aMWv.lottie",
+   "licence": "Free to use under the Lottie Simple License",
+   "licence_url": "https://lottiefiles.com/page/license",
+   "creator": "Dinh Bui Xuan"
+  },
+  {
+   "rank": 3,
+   "key": "squat-reach",
+   "name": "Squat reach",
+   "file": "squat-reach.json",
+   "duration_s": 4.84,
+   "artboard": [
+    720,
+    720
+   ],
+   "bytes": 194258,
+   "sha256": "56038ce7ec23bf39d17f306ce30f16fc581a18578c9f6b27404008969248ef48",
+   "bg_removed": true,
+   "images_inlined": false,
+   "page": "https://lottiefiles.com/free-animation/squat-reach-Dp1w6IjOlQ",
+   "original": "https://assets-v2.lottiefiles.com/a/bf1f7a6c-1175-11ee-ae9f-2359fb1b49ba/NZQJOYnhVs.lottie",
+   "licence": "Free to use under the Lottie Simple License",
+   "licence_url": "https://lottiefiles.com/page/license",
+   "creator": "Dinh Bui Xuan"
+  },
+  {
+   "rank": 4,
+   "key": "lunge",
+   "name": "Lunge",
+   "file": "lunge.json",
+   "duration_s": 6.0,
+   "artboard": [
+    720,
+    720
+   ],
+   "bytes": 123976,
+   "sha256": "6940f060ac96abff492016e0556d1c9f40b1a932ef872638a24046188dfd9446",
+   "bg_removed": true,
+   "images_inlined": false,
+   "page": "https://lottiefiles.com/free-animation/lunge-Ls3pMlE0a0",
+   "original": "https://assets-v2.lottiefiles.com/a/8c3bfbda-116a-11ee-ae27-27c841c68b90/3wj4p7PlV4.lottie",
+   "licence": "Free to use under the Lottie Simple License",
+   "licence_url": "https://lottiefiles.com/page/license",
+   "creator": "Dinh Bui Xuan"
+  },
+  {
+   "rank": 5,
+   "key": "shoulder-stretch",
+   "name": "Shoulder stretch",
+   "file": "shoulder-stretch.json",
+   "duration_s": 6.8,
+   "artboard": [
+    720,
+    720
+   ],
+   "bytes": 196531,
+   "sha256": "02e6fb64f3bb63714cec22cab0efd1a4483b814a58621d1a218dd59354bfa0a8",
+   "bg_removed": true,
+   "images_inlined": true,
+   "page": "https://lottiefiles.com/free-animation/shoulder-stretch-EN29iDeQQg",
+   "original": "https://assets-v2.lottiefiles.com/a/2de7198a-116e-11ee-9559-473e83062dcb/sJ3OWqDNoL.lottie",
+   "licence": "Free to use under the Lottie Simple License",
+   "licence_url": "https://lottiefiles.com/page/license",
+   "creator": "Dinh Bui Xuan"
+  },
+  {
+   "rank": 6,
+   "key": "inchworm",
+   "name": "Inchworm",
+   "file": "inchworm.json",
+   "duration_s": 11.16,
+   "artboard": [
+    720,
+    720
+   ],
+   "bytes": 305251,
+   "sha256": "b084564f257bd96e60364dd2c6c5902efde2b13121b1a4cc6367ae71501c92ac",
+   "bg_removed": true,
+   "images_inlined": false,
+   "page": "https://lottiefiles.com/free-animation/inchworm-oMKbWGAaDD",
+   "original": "https://assets-v2.lottiefiles.com/a/8c27d682-116a-11ee-ae23-838ae461b028/yXjVtxnIso.lottie",
+   "licence": "Free to use under the Lottie Simple License",
+   "licence_url": "https://lottiefiles.com/page/license",
+   "creator": "Dinh Bui Xuan"
+  },
+  {
+   "rank": 7,
+   "key": "cobra-stretch",
+   "name": "Cobra stretch",
+   "file": "cobra-stretch.json",
+   "duration_s": 2.8,
+   "artboard": [
+    720,
+    720
+   ],
+   "bytes": 75991,
+   "sha256": "c325736a4032b7b28193e4d722c5cbe0e508010f0a57b5f1945ed6b0b6b3c196",
+   "bg_removed": true,
+   "images_inlined": false,
+   "page": "https://lottiefiles.com/free-animation/cobras-w0bL4N81bN",
+   "original": "https://assets-v2.lottiefiles.com/a/21be1e42-1173-11ee-83c0-4322d3669e57/hSoYnF3LmV.lottie",
+   "licence": "Free to use under the Lottie Simple License",
+   "licence_url": "https://lottiefiles.com/page/license",
+   "creator": "Dinh Bui Xuan"
+  },
+  {
+   "rank": 8,
+   "key": "forearm-stretch",
+   "name": "Forearm stretch",
+   "file": "forearm-stretch.json",
+   "duration_s": 10.87,
+   "artboard": [
+    1080,
+    1080
+   ],
+   "bytes": 259496,
+   "sha256": "5888673c9469620710787fa38f776ee934e6ae0e742747de6e0089763693802f",
+   "bg_removed": false,
+   "images_inlined": false,
+   "page": "https://lottiefiles.com/free-animation/forearm-stretch-exercise-for-tired-of-cancer-bv-JPM0xvI0po",
+   "original": "https://assets-v2.lottiefiles.com/a/b96dac7e-1189-11ee-814c-77fd8d07983b/wsuy6czYqi.lottie",
+   "licence": "Free to use under the Lottie Simple License",
+   "licence_url": "https://lottiefiles.com/page/license",
+   "creator": "Dinh Bui Xuan"
+  }
+ ]
+}

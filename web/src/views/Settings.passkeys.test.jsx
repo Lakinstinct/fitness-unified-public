@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
+import { setServerFeatures } from '../lib/build-caps.js'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.jsx'
@@ -81,6 +82,9 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
 
 const asked = path => mocks.api.mock.calls.filter(([p]) => p === path).length
+
+// These suites are about the pairing controls themselves, so the server is taken to serve them.
+setServerFeatures({ pairing: true })
 
 describe('Settings: passkeys and another device', () => {
   it('a signed-in browser lists its passkeys and offers a code for another device, in Account', async () => {

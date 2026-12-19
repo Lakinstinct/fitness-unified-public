@@ -412,6 +412,40 @@ def test_the_same_file_twice_is_one_activity(client, catalogue, tmp_path):
     assert listing["count"] == 1
 
 
+def test_reimport_after_delete_comes_back(client):
+    """Deleting an activity and importing the same file again has to produce an activity.
+
+    The row is soft-deleted, so the duplicate check used to find it and hand back an id for
+    an activity that no longer exists: the import said done and nothing appeared.
+    """
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    first = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", GPX.encode(), "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(first.headers["content-location"], headers=headers).json()
+    assert job["status"] == "done", job
+    assert client.delete(f"/api/v1/activities/{job['activity_id']}", headers=headers).status_code == 204
+    assert client.get("/api/v1/activities", headers=headers).json()["count"] == 0
+
+    again = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", GPX.encode(), "application/gpx+xml")},
+        headers={**headers, "Idempotency-Key": '"second-import"'},
+    )
+    assert again.status_code == 202, again.text
+    second = client.get(again.headers["content-location"], headers=headers).json()
+    assert second["status"] == "done", second
+    assert second.get("detail", {}).get("deduplicated") is not True, second
+    assert second["activity_id"] != job["activity_id"]
+    listing = client.get("/api/v1/activities", headers=headers).json()
+    assert listing["count"] == 1
+
+
 def test_gpx_import(client):
     register(client)
     token = web_login(client)
@@ -435,6 +469,132 @@ def test_gpx_import(client):
         f"/api/v1/activities/{job['activity_id']}/streams/latlng", headers=headers
     ).json()
     assert stream["sample_count"] == 3
+
+
+def test_gpx_metadata_name_is_used(client):
+    """A <metadata><name> is the activity name; the filename only fills in when there is none."""
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    named = GPX.replace("<trk>", "<metadata><name>Morning loop</name></metadata><trk>", 1).encode()
+
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("export-2026-12-14.gpx", named, "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(response.headers["content-location"], headers=headers).json()
+    detail = client.get(f"/api/v1/activities/{job['activity_id']}", headers=headers).json()
+    assert detail["name"] == "Morning loop", detail["name"]
+
+
+def test_gpx_type_becomes_the_sport(client):
+    """A GPX that declares its sport imports as that sport, not as "other"."""
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    typed = GPX.replace("<trk>", "<trk><type>running</type>", 1).encode()
+
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", typed, "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(response.headers["content-location"], headers=headers).json()
+    assert job["status"] == "done", job
+    detail = client.get(f"/api/v1/activities/{job['activity_id']}", headers=headers).json()
+    assert detail["activity_type"] == "running"
+
+
+def test_gpx_name_beats_the_filename(client):
+    """The <metadata><name> in the file is the activity name, not the filename."""
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    named = GPX.replace("<name>", "<name>Sunday hills ", 1).encode() if "<name>" in GPX else GPX.encode()
+
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("export-2026-12-14.gpx", named, "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(response.headers["content-location"], headers=headers).json()
+    detail = client.get(f"/api/v1/activities/{job['activity_id']}", headers=headers).json()
+    # The fixture names the track; a real export usually names the metadata. Either is the
+    # declared name, and the filename is never used while one is present.
+    assert detail["name"].startswith("Sunday hills"), detail["name"]
+    assert "export" not in detail["name"].lower(), detail["name"]
+
+
+def test_gpx_without_a_type_stays_other(client):
+    """No <type> in the file: the sport stays "other", which is the fallback."""
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", GPX.encode(), "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(response.headers["content-location"], headers=headers).json()
+    detail = client.get(f"/api/v1/activities/{job['activity_id']}", headers=headers).json()
+    assert detail["activity_type"] == "other"
+
+
+def test_splits_route_on_an_imported_file(client):
+    """The per-kilometre table the screen draws, served once from the stored samples."""
+    register(client)
+    token = web_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", GPX.encode(), "application/gpx+xml")},
+        headers=headers,
+    )
+    job = client.get(response.headers["content-location"], headers=headers).json()
+    activity_id = job["activity_id"]
+
+    table = client.get(f"/api/v1/activities/{activity_id}/splits", headers=headers)
+    assert table.status_code == 200, table.text
+    body = table.json()
+    assert body["unit"] == "km"
+    assert body["strides_available"] is False
+    assert body["count"] == len(body["splits"]) >= 1
+    first = body["splits"][0]
+    assert first["index"] == 1
+    assert first["seconds"] > 0
+    assert first["pace_s_per_km"] > 0
+    # The fixture is shorter than a kilometre, so it is one tail split: the metres still add up
+    # to the activity's distance, which is the property that has to hold at any length.
+    detail = client.get(f"/api/v1/activities/{activity_id}", headers=headers).json()
+    assert abs(sum(row["metres"] for row in body["splits"]) - detail["distance_m"]) < 5
+    # The fixture carries a heart rate and heights, so both columns have honest values.
+    assert first["average_hr"] is None or first["average_hr"] > 0
+    assert "elevation_gain_m" in first
+
+    miles = client.get(f"/api/v1/activities/{activity_id}/splits?unit=mi", headers=headers).json()
+    assert miles["unit"] == "mi"
+    if miles["splits"]:
+        # A file shorter than a mile is one tail split, and the tail is the same length either way.
+        assert abs(miles["splits"][0]["metres"] - body["splits"][0]["metres"]) < 1
+
+
+def test_splits_route_is_scoped_to_the_owner(client):
+    register(client)
+    headers = {"Authorization": f"Bearer {web_login(client)}"}
+    response = client.post(
+        "/api/v1/activities/import",
+        files={"file": ("run.gpx", GPX.encode(), "application/gpx+xml")},
+        headers=headers,
+    )
+    activity_id = client.get(response.headers["content-location"], headers=headers).json()["activity_id"]
+
+    client.post("/api/logout", headers=headers)
+    register(client, username="someone-else")
+    other = {"Authorization": f"Bearer {web_login(client, username='someone-else', password='correct-horse-9')}"}
+    assert client.get(f"/api/v1/activities/{activity_id}/splits", headers=other).status_code == 404
 
 
 def test_tcx_import(client):

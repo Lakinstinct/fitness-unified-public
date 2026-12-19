@@ -2,16 +2,38 @@
 
 from __future__ import annotations
 
+import gzip
+
 from app.modules.activities.parsers import fit, gpx, tcx
 from app.modules.activities.parsers.base import ParseError, ParsedActivity
 
 PARSERS = {"fit": fit.parse, "gpx": gpx.parse, "tcx": tcx.parse}
 
 
+def decompress(data: bytes, filename: str | None) -> bytes:
+    """Undo gzip, which watches and Garmin Connect use for .fit.gz exports.
+
+    A gzip member starts 1f 8b, so the bytes say so themselves; the filename is only a hint. The
+    result is the same file the rest of the pipeline already understands, so nothing downstream
+    needs to know it arrived compressed.
+    """
+
+    if not data.startswith(b"\x1f\x8b"):
+        return data
+    try:
+        return gzip.decompress(data)
+    except OSError as exc:
+        raise ParseError(f"the file says it is gzipped but could not be unpacked: {exc}") from exc
+
+
 def detect(filename: str | None, content_type: str | None, data: bytes) -> str:
     """Work out which parser to use, from the name, the type, then the bytes."""
 
     name = (filename or "").lower()
+    # A gzipped export is named run.tcx.gz or run.fit.gz: the inner suffix is the format, and
+    # the bytes are unpacked before this is called.
+    if name.endswith(".gz"):
+        name = name[: -len(".gz")]
     for suffix in ("fit", "gpx", "tcx"):
         if name.endswith(f".{suffix}"):
             return suffix

@@ -18,7 +18,14 @@ import { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.jsx'
 import { removeRoutineExercise } from './RoutineEdit.jsx'
 import { mergeStates, stampChange } from '../lib/sync-merge.ts'
 import { saveRotation } from '../lib/rotation.js'
-import { stampPut } from '../../../api/sync-stamps.js'
+import { existsSync } from 'node:fs'
+
+// api/sync-stamps.js is openGym's server module, which is not in this repository. Loaded only when
+// it is there, through a variable so the bundler does not resolve the absent path; the cases that
+// compare against the server skip with that reason, the page's own cases run.
+const STAMPS_MOD = '../../../api/sync-stamps.js'
+const HAS_STAMPS = existsSync(new URL(STAMPS_MOD, import.meta.url))
+const { stampPut } = HAS_STAMPS ? await import(STAMPS_MOD) : {}
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
@@ -141,7 +148,7 @@ describe('Undo of a routine swiped away in Plan, with an older app (v1.3.9) on t
     out._ts = Math.max(local._ts || 0, server._ts || 0)
     return out
   }
-  it('a rename made there offline before the removal survives the Undo', () => {
+  it.skipIf(!HAS_STAMPS)('a rename made there offline before the removal survives the Undo', () => {
     const base = S()
     const old = clone(base)
     old.routines[1].name = 'Pull heavy'; old.routines[1]._ts = T0; old._ts = T0   // v1.3.9, offline
@@ -160,7 +167,7 @@ describe('Undo of a routine swiped away in Plan, with an older app (v1.3.9) on t
   })
   // RC verify 2026-10-07: a routine with no edit time (the seed's, a template's, one from before
   // stamps and never edited since) was stamped "now" by the Undo, the newer version to v1.3.9.
-  it('a rename made there offline survives the Undo of a routine that had no edit time', () => {
+  it.skipIf(!HAS_STAMPS)('a rename made there offline survives the Undo of a routine that had no edit time', () => {
     useStore.setState({ S: (() => { const s = clone(S()); delete s.routines[1]._ts; return s })() })
     const base = S()
     const old = clone(base)

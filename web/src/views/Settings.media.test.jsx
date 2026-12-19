@@ -242,7 +242,10 @@ describe('Settings — photos and videos', () => {
     act(() => { row('Reset everything').click() })
     act(() => { mocks.confirmSheet.mock.calls[0][0].onConfirm() })
     await until(async () => !(await media.has(HASH)))
-    expect(mocks.api).not.toHaveBeenCalled()
+    // What must not happen for a guest is a media sweep, which is this test's subject. The account
+    // page does ask /api/me (Settings.jsx), which is what makes Delete my account reachable for a
+    // browser signed in with a password cookie; that call is expected here.
+    expect(mocks.api.mock.calls.map(c => c[0])).not.toContain('/api/media/sweep')
     expect(await media.has(HASH)).toBe(false)
   })
 })

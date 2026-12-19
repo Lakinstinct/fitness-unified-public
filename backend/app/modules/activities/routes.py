@@ -94,6 +94,7 @@ async def import_activity(
         raise HTTPException(status_code=413, detail={"type": "urn:fu:error:file-too-large"})
 
     try:
+        data = registry.decompress(data, file.filename)
         kind = registry.detect(file.filename, file.content_type, data)
     except ParseError as exc:
         raise HTTPException(
@@ -102,8 +103,14 @@ async def import_activity(
         ) from exc
 
     dedup_key = content_key(data)
+    # A deleted activity keeps its row (soft delete) so it must not answer here: the same file
+    # imported again after a delete has to come back, not point at an activity that is gone.
     duplicate = db.scalar(
-        select(Activity).where(Activity.user_id == user.id, Activity.dedup_key == dedup_key)
+        select(Activity).where(
+            Activity.user_id == user.id,
+            Activity.dedup_key == dedup_key,
+            Activity.deleted_at.is_(None),
+        )
     )
     if duplicate is not None:
         job = ImportJob(
@@ -207,6 +214,10 @@ class ActivitySummary(BaseModel):
     source: str
     start_time: str
     end_time: str | None
+    # "Bengaluru, India": reverse-geocoded once at import. Empty when the file has
+    # no positions or the geocoder could not answer, and the header then prints
+    # nothing rather than a wrong place.
+    place: str | None = None
     distance_m: float | None
     total_elapsed_time_s: float | None
     average_hr: int | None
@@ -238,6 +249,9 @@ class ActivityDetail(ActivitySummary):
     laps: list[LapDetail]
     sets: list[SetDetail]
     streams: dict[str, int]
+    # The gear this activity was done with, if any: the activity screen shows it and offers the
+    # ones it does not have (docs/PARITY-PLAN.md, stage 1).
+    gear: list[dict] = []
 
 
 def _summary(row: Activity) -> ActivitySummary:
@@ -248,6 +262,7 @@ def _summary(row: Activity) -> ActivitySummary:
         source=row.source,
         start_time=row.start_time.isoformat(),
         end_time=row.end_time.isoformat() if row.end_time else None,
+        place=row.place,
         distance_m=float(row.distance_m) if row.distance_m is not None else None,
         total_elapsed_time_s=(
             float(row.total_elapsed_time_s) if row.total_elapsed_time_s is not None else None
@@ -260,6 +275,19 @@ def _summary(row: Activity) -> ActivitySummary:
         updated_at=row.updated_at.isoformat(),
         deleted_at=row.deleted_at.isoformat() if row.deleted_at else None,
     )
+
+
+def _gear_of(db: DbSession, activity_id) -> list[dict]:
+    """The gear attributed to one activity, as id and name."""
+
+    from app.modules.gear.models import ActivityGear, Gear
+
+    rows = db.execute(
+        select(Gear.id, Gear.name).join(ActivityGear, ActivityGear.gear_id == Gear.id).where(
+            ActivityGear.activity_id == activity_id
+        )
+    ).all()
+    return [{"id": str(gid), "name": name} for gid, name in rows]
 
 
 def _detail(row: Activity) -> ActivityDetail:
@@ -358,7 +386,45 @@ def get_activity(
     if row is None or row.deleted_at is not None:
         raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
     response.headers["ETag"] = etag_for(row)
-    return _detail(row)
+    detail = _detail(row)
+    detail.gear = _gear_of(db, row.id)
+    return detail
+
+
+@router.get("/{activity_id}/splits", response_model=dict)
+def get_splits(
+    activity_id: uuid.UUID,
+    user: CurrentUser,
+    db: Annotated[DbSession, Depends(get_db)],
+    unit: str = "km",
+) -> dict:
+    """The per-unit table: distance, time, pace, climb and heart rate for each whole kilometre.
+
+    Computed here once so the screen, the API and anything else that asks agree, and so a phone
+    does not have to walk tens of thousands of samples to draw a table.
+    """
+
+    from app.modules.activities import splits as splits_module
+    from app.modules.activities.models import ActivityStream
+
+    row = db.get(Activity, activity_id)
+    if row is None or row.user_id != user.id or row.deleted_at is not None:
+        raise HTTPException(status_code=404, detail={"type": "urn:fu:error:not-found"})
+
+    streams = {
+        stream.stream_type: stream.values
+        for stream in db.scalars(
+            select(ActivityStream).where(ActivityStream.activity_id == row.id)
+        )
+    }
+    rows = splits_module.splits(
+        distance=streams.get("distance"),
+        time=streams.get("time"),
+        altitude=streams.get("altitude"),
+        heart_rate=streams.get("heart_rate"),
+        unit="mi" if unit == "mi" else "km",
+    )
+    return splits_module.to_payload(rows, unit="mi" if unit == "mi" else "km")
 
 
 @router.get("/{activity_id}/streams/{stream_type}", response_model=dict)
@@ -414,7 +480,9 @@ def patch_activity(
     db.add(row)
     db.commit()
     db.refresh(row)
-    return _detail(row)
+    detail = _detail(row)
+    detail.gear = _gear_of(db, row.id)
+    return detail
 
 
 class MediaIn(BaseModel):

@@ -8,7 +8,7 @@ import uuid
 from datetime import timezone
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session as DbSession
 
 from app.core.config import get_settings
@@ -24,6 +24,7 @@ from app.modules.activities.models import (
 )
 from app.modules.activities.parsers import registry
 from app.modules.activities.parsers.base import ParseError, ParsedActivity
+from app.modules.activities.geocode import attach_place
 from app.modules.exercises.models import Exercise
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,18 @@ def _resolve_exercise(db: DbSession, name: str | None) -> str | None:
 
 def persist(db: DbSession, user_id: uuid.UUID, parsed: ParsedActivity, dedup_key: str) -> Activity:
     """Write a parsed file into the database."""
+
+    # (user_id, dedup_key) is unique across every row, deleted ones included. A deleted activity
+    # keeps its row, so hand the key back before writing the re-import.
+    db.execute(
+        update(Activity)
+        .where(
+            Activity.user_id == user_id,
+            Activity.dedup_key == dedup_key,
+            Activity.deleted_at.is_not(None),
+        )
+        .values(dedup_key=None)
+    )
 
     activity = Activity(
         user_id=user_id,
@@ -162,6 +175,15 @@ def persist(db: DbSession, user_id: uuid.UUID, parsed: ParsedActivity, dedup_key
 
     db.commit()
     db.refresh(activity)
+
+    # The place is a nicety, not part of the file: an import that worked must never
+    # fail because a geocoder was slow, throttled or down (docs/PARITY-PLAN.md,
+    # stage 3). One lookup per new rounded start point, cached from then on.
+    try:
+        attach_place(db, activity, parsed)
+    except Exception:  # the import is what matters here, not the lookup
+        logger.warning("place lookup failed for activity %s", activity.id, exc_info=True)
+
     return activity
 
 
@@ -184,10 +206,13 @@ def process_job(job_id: uuid.UUID) -> None:
                 raise ParseError("the uploaded file is no longer on disk")
             data = path.read_bytes()
 
+            # Same rule as the route's duplicate check: a deleted activity is gone for dedupe
+            # purposes, so a file imported again after a delete is parsed and stored afresh.
             existing = session.scalar(
                 select(Activity).where(
                     Activity.user_id == job.user_id,
                     Activity.dedup_key == job.detail.get("dedup_key"),
+                    Activity.deleted_at.is_(None),
                 )
             )
             if existing is not None:
@@ -198,6 +223,7 @@ def process_job(job_id: uuid.UUID) -> None:
                 session.commit()
                 return
 
+            data = registry.decompress(data, job.filename)
             kind = job.detail.get("format") or registry.detect(job.filename, job.content_type, data)
             parsed = registry.parse(kind, data)
             if not parsed.name:

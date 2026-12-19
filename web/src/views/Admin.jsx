@@ -223,7 +223,7 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
 function TrainerRoles({ id, name, roles, grants, onChanged, close }) {
   useLang()
   const toast = useUI(s => s.toast)
-  const setFree = free => api('/api/admin/user/trainer', { method: 'POST', body: JSON.stringify({ id, free }) })
+  const setFree = free => api('/api/admin/users/trainer', { method: 'POST', body: JSON.stringify({ id, free }) })
     .then(() => { toast(free ? adminT("{0} can train people now", name) : adminT("{0} is no longer a free trainer", name)); onChanged(); close() })
     .catch(e => toast(e.message))
   return <>
@@ -247,9 +247,17 @@ function GymsCard({ users, tick }) {
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
   const [d, setD] = useState(null)
-  const load = () => api('/api/admin/gyms').then(setD).catch(e => toast(e.message))
+  // The server this build talks to may not serve gyms at all (the merged backend does not yet:
+  // /api/admin/gyms answers 404). The card then draws nothing rather than a heading, a "create
+  // gym" button and role controls that cannot work. docs/WIRING.md keeps the list.
+  const [absent, setAbsent] = useState(false)
+  const load = () => api('/api/admin/gyms').then(setD).catch(e => {
+    if (e && e.status === 404) { setAbsent(true); return }
+    toast(e.message)
+  })
   useEffect(() => { load() }, [tick])
   const create = () => openSheet(close => <GymNewSheet close={close} done={load} />)
+  if (absent) return null
   const assign = (g, role) => openSheet(close => <>
     <h3>{role === 'lead' ? adminT("Add a gym lead") : adminT("Add a trainer")}{' '}{adminT("to")}{' '}{g.name}</h3>
     <div className="adm-lead">{role === 'lead'

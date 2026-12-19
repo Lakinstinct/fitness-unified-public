@@ -50,7 +50,9 @@ describe('checkForUpdate', () => {
   it('asks GitHub for the latest published release (never a draft or a beta)', async () => {
     mockFetch({ tag_name: 'v' + __APP_VERSION__, assets: [] })
     await checkForUpdate()
-    expect(globalThis.fetch.mock.calls[0][0]).toBe('https://api.github.com/repos/DuarteSantos8/openGym/releases/latest')
+    // This build's releases are its own repository's, not openGym's: the update check asks where
+    // this app is published from.
+    expect(globalThis.fetch.mock.calls[0][0]).toBe('https://api.github.com/repos/lakshanmodules/fitness-unified/releases/latest')
   })
 
   it('reports no update when the latest release matches the current version', async () => {

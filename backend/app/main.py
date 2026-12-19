@@ -29,6 +29,7 @@ from app.modules.sharing.routes import router as sharing_router
 from app.modules.stats.routes import router as stats_router
 from app.modules.sync.routes import router as sync_router
 from app.modules.training.routes import router as training_router
+from app.modules.visualisations.routes import router as visualisations_router
 
 settings = get_settings()
 
@@ -55,7 +56,7 @@ app.add_middleware(
     expose_headers=["content-location", "retry-after", "ETag"],
 )
 
-for router in (auth_router, exercises_router, gear_router, goals_router, training_router, activities_router, stats_router, sync_router):
+for router in (auth_router, exercises_router, gear_router, goals_router, training_router, activities_router, stats_router, sync_router, visualisations_router):
     app.include_router(router, prefix=settings.root_path)
 
 # openGym's own front end talks to /api, unversioned, exactly as its server did.

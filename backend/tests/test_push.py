@@ -105,3 +105,34 @@ def test_push_routes_need_a_session(client):
     assert client.post("/api/push/subscribe", json={"subscription": SUB}).status_code == 401
     assert client.post("/api/push/unsubscribe", json={"endpoint": SUB["endpoint"]}).status_code == 401
     assert client.post("/api/push/test").status_code == 401
+
+
+def test_status_says_whether_this_endpoint_is_subscribed_and_which_device(client):
+    """openGym's client asks before it subscribes again: it needs both answers to file the row."""
+
+    sign_up(client)
+    empty = client.get("/api/push/status", params={"endpoint": SUB["endpoint"]}).json()
+    assert empty["subscribed"] is False
+    assert empty["deviceId"] is None
+
+    assert client.post("/api/push/subscribe", json={"subscription": SUB, "deviceId": "dev-1"}).status_code == 200
+    now = client.get("/api/push/status", params={"endpoint": SUB["endpoint"]}).json()
+    assert now == {"subscribed": True, "deviceId": "dev-1", "devices": 1}
+
+
+def test_the_rest_timer_is_booked_cancelled_and_bounded(client):
+    """Settings → Workout books the end of a rest so a suspended tab still announces it."""
+
+    sign_up(client)
+    assert client.post("/api/push/rest-timer", json={"seconds": 0}).status_code == 400
+    assert client.post("/api/push/rest-timer", json={"seconds": 99999}).status_code == 400
+    booked = client.post("/api/push/rest-timer", json={"seconds": 90, "deviceId": "dev-1", "next": "Bench press, 80 kg × 8"})
+    assert booked.status_code == 200, booked.text
+    assert booked.json() == {"ok": True, "seconds": 90, "device": "dev-1"}
+    # A second booking on the same device replaces the first rather than stacking.
+    again = client.post("/api/push/rest-timer", json={"seconds": 60, "deviceId": "dev-1"})
+    assert again.status_code == 200
+    dropped = client.post("/api/push/rest-timer/cancel", json={"deviceId": "dev-1"})
+    assert dropped.json() == {"ok": True, "cancelled": True}
+    nothing = client.post("/api/push/rest-timer/cancel", json={"deviceId": "dev-1"})
+    assert nothing.json() == {"ok": True, "cancelled": False}

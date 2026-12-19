@@ -157,6 +157,8 @@ describe('Settings — footer', () => {
   it('links the source code to its home on GitHub, on About & updates', () => {
     act(() => root.render(<Settings page="about" />))
     const link = [...host.querySelectorAll('a')].find(a => a.textContent === 'Source code')
-    expect(link.getAttribute('href')).toBe('https://github.com/DuarteSantos8/openGym')
+    // This build's source is the fork, not openGym's own repository: the link follows the app it
+    // is in, and the name in the href is the one that hosts this code.
+    expect(link.getAttribute('href')).toBe('https://github.com/lakshanmodules/fitness-unified')
   })
 })

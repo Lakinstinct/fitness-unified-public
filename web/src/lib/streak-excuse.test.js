@@ -5,7 +5,14 @@ import { streakInfo } from './streak.ts'
 import { setExcuseCap, excuseCapOf, EXCUSE_DEFAULT } from './streak-rule.js'
 import { explainWeek, excuseLabel, excuseLine } from './streak-explain.js'
 import { streakWeeks } from './streak-explain.js'
-import { streakWeeks as serverStreak } from '../../../api/trainers/projections.js'
+import { existsSync } from 'node:fs'
+
+// The trainer's member list is openGym's api tree, which is not in this repository. Loaded only
+// when it is there, through a variable so the bundler does not resolve the absent path; the one
+// case that compares against it skips, the rest of the file runs.
+const PROJECTIONS_MOD = '../../../api/trainers/projections.js'
+const HAS_PROJECTIONS = existsSync(new URL(PROJECTIONS_MOD, import.meta.url))
+const { streakWeeks: serverStreak } = HAS_PROJECTIONS ? await import(PROJECTIONS_MOD) : {}
 
 const mondays = list => list.map(d => ({ d }))
 // Weekly workouts on Mondays of Sep/Oct 2026, with the weeks of 5 and 12 Oct missed.
@@ -26,7 +33,10 @@ describe('sick and travel weeks', () => {
     expect(info.current).toBe(6)
     expect(info.excused).toEqual(['2026-10-05', '2026-10-12'])
     expect(info.excuseLeft).toBe(EXCUSE_DEFAULT - 2)
-    // Same number for the trainer's member list.
+  })
+
+  it.skipIf(!HAS_PROJECTIONS)('the trainer\'s member list shows the same number (api/ is not in this repository)', () => {
+    const S = { ...base(), dayNotes: { '2026-10-07': { tag: 'sick', _ts: 1 }, '2026-10-15': { tag: 'travel', text: 'Lisbon', _ts: 2 } } }
     expect(serverStreak(S, '2026-10-28')).toBe(6)
   })
 

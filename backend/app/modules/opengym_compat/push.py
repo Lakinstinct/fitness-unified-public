@@ -31,7 +31,7 @@ from sqlalchemy import ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session as DbSession, mapped_column
 
 from app.core.config import get_settings
-from app.core.db import Base, TimestampMixin, get_db
+from app.core.db import Base, TimestampMixin, get_db, get_session_factory
 from app.modules.opengym_compat.routes import _current
 from app.modules.users.models import User
 
@@ -161,6 +161,118 @@ def subscribe(
 
 def _count(db: DbSession, user: User) -> int:
     return len(db.scalars(select(OpenGymPushSub).where(OpenGymPushSub.user_id == user.id)).all())
+
+
+@router.get("/status")
+def subscription_status(
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+    endpoint: str | None = None,
+) -> dict[str, Any]:
+    """Whether this browser's endpoint is still subscribed, and which device it is filed as.
+
+    openGym's client asks before it subscribes again: a row the server has no device id for,
+    or has under another one, is sent again with this browser's id, so the rest-timer alert
+    reaches the browser that asked for it and not every device on the account.
+    """
+
+    user = _current(request, db)
+    if user is None:
+        return _fail(response, 401, "not signed in")
+    row = db.scalar(
+        select(OpenGymPushSub).where(
+            OpenGymPushSub.user_id == user.id, OpenGymPushSub.endpoint == (endpoint or "")
+        )
+    )
+    return {
+        "subscribed": row is not None,
+        "deviceId": row.device_id if row is not None else None,
+        "devices": _count(db, user),
+    }
+
+
+# The rest timer. openGym's client books the end of a rest with the server so that a tab
+# suspended in the background still announces it; one timer per device, because the phone in a
+# gym and a laptop on a desk are two people's rests, not one account's.
+#
+# It lives in this process. A restart loses a pending timer, and a second worker would not see it;
+# that is honest for a single-container install and written down in docs/WIRING.md. A durable job
+# (the import_jobs shape, polled by a worker) is the real fix.
+_REST_TIMERS: dict[tuple[str, str], Any] = {}
+MAX_REST_SECONDS = 3600
+
+
+class RestTimerIn(BaseModel):
+    seconds: int | None = None
+    deviceId: str | None = None
+    next: str | None = None
+
+
+@router.post("/rest-timer")
+async def rest_timer(
+    payload: RestTimerIn,
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Book a push for when this device's rest ends, replacing any timer it already had."""
+
+    import asyncio
+
+    user = _current(request, db)
+    if user is None:
+        return _fail(response, 401, "not signed in")
+    seconds = payload.seconds or 0
+    if seconds < 1 or seconds > MAX_REST_SECONDS:
+        return _fail(response, 400, f"seconds must be between 1 and {MAX_REST_SECONDS}", "bad-seconds")
+    key = (str(user.id), (payload.deviceId or "").strip())
+    previous = _REST_TIMERS.pop(key, None)
+    if previous is not None:
+        previous.cancel()
+    body = (payload.next or "").strip()[:180]
+    user_id = user.id
+
+    async def fire() -> None:
+        try:
+            await asyncio.sleep(seconds)
+        except asyncio.CancelledError:
+            return
+        _REST_TIMERS.pop(key, None)
+        session = get_session_factory()()
+        try:
+            send_to_user(session, user_id, {
+                "title": "Rest over",
+                "body": body or "Time for your next set.",
+                "tag": "rest-timer",
+                "url": "/workout",
+            })
+        except Exception:  # a push that cannot go out is not the timer's failure
+            logger.warning("rest-timer push failed", exc_info=True)
+        finally:
+            session.close()
+
+    _REST_TIMERS[key] = asyncio.create_task(fire())
+    return {"ok": True, "seconds": seconds, "device": key[1]}
+
+
+@router.post("/rest-timer/cancel")
+async def cancel_rest_timer(
+    payload: RestTimerIn,
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Drop this device's pending timer: the rest was ended, skipped or never started."""
+
+    user = _current(request, db)
+    if user is None:
+        return _fail(response, 401, "not signed in")
+    key = (str(user.id), (payload.deviceId or "").strip())
+    task = _REST_TIMERS.pop(key, None)
+    if task is not None:
+        task.cancel()
+    return {"ok": True, "cancelled": task is not None}
 
 
 @router.post("/unsubscribe")

@@ -21,3 +21,7 @@ data/
 .vscode/
 .idea/
 .DS_Store
+
+# Fetched at build time, never committed (scripts/catalogue/fetch-open-media.sh).
+/catalogue/
+/scripts/catalogue/stage-media.mjs

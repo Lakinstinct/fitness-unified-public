@@ -58,7 +58,11 @@ describe('the "left" beacon of the web app', () => {
 
 // What the web container does with a request, read off web/nginx.conf.template itself.
 // A path, not a URL: under happy-dom `URL` is the DOM's, which node:fs will not take.
-const NGINX = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../web/nginx.conf.template'), 'utf8')
+// The web container's nginx config (web/nginx.conf.template) is not in this repository: the merged
+// app is served differently. The two tests that read it are skipped with that reason.
+const NGINX_URL = join(dirname(fileURLToPath(import.meta.url)), '../../../web/nginx.conf.template')
+const hasNginx = existsSync(NGINX_URL)
+const NGINX = hasNginx ? readFileSync(NGINX_URL, 'utf8') : ''
 
 // Each { } block's own directives, its nested blocks left out. Comments go first, and so do
 // ${VAR} placeholders, whose braces are envsubst's, not nginx's.
@@ -74,7 +78,7 @@ function blocksOf(conf) {
 
 // An image keeps for 30 days, said by one Cache-Control: the one that can carry `immutable`.
 // `expires` adds a Cache-Control of its own (and an Expires header) beside it.
-describe('the cache lifetime nginx gives an image', () => {
+describe.skipIf(!hasNginx)('the cache lifetime nginx gives an image', () => {
   it('is said once, by the explicit header, with no expires beside it', () => {
     expect(NGINX.replace(/#.*$/gm, '')).not.toMatch(/\bexpires\b/)
     // the exercise media's own block and every other image's
@@ -86,7 +90,7 @@ describe('the cache lifetime nginx gives an image', () => {
 
 // A build chunk's name carries its content hash: kept a year without asking again. The shell,
 // sw.js, the manifest and anything without a hash in its name still revalidate every time.
-describe('the cache lifetime nginx gives a build chunk', () => {
+describe.skipIf(!hasNginx)('the cache lifetime nginx gives a build chunk', () => {
   const at = NGINX.indexOf('location ~* /assets/')
   it('is a year, immutable, with the same security headers, ahead of the shell rule', () => {
     expect(at).toBeGreaterThan(-1)
@@ -109,7 +113,7 @@ describe('the cache lifetime nginx gives a build chunk', () => {
 // site from embedding them, on every answer under /exercise-media/, at the site root and under a
 // BASE_PATH alike. An add_header in a block replaces the inherited ones, so the nested block
 // that sets the media's caching has to say it again.
-describe('the exercise media', () => {
+describe.skipIf(!hasNginx)('the exercise media', () => {
   const CORP = /\badd_header\s+Cross-Origin-Resource-Policy\s+"same-origin"\s+always\s*;/
   for (const base of ['', '/gym']) {
     it(`are same-origin only${base ? ' under ' + base : ''}, files and anything else in the folder`, () => {
@@ -137,7 +141,7 @@ const quoted = pattern => pattern.replace(/\\Q([\s\S]*?)(?:\\E|$)/g, (_, text) =
 // A proxy that passes its prefix through (BASE_PATH=/gym) has both /api blocks matching
 // /gym/api/..., but the API's routes are /api/... . The prefix used to be forwarded as-is, and
 // every call under the prefix was answered 404. A map takes it off.
-describe('what nginx forwards to the API', () => {
+describe.skipIf(!hasNginx)('what nginx forwards to the API', () => {
   const MAP = /\bmap\s+\$request_uri\s+\$(\w+)\s*\{\s*"~([^"]*)"\s+\$(\w+)\s*;\s*\}/
   // The target the API receives. No match: the map is empty and nginx sends the request's own.
   function forwarded(base, target) {
@@ -194,7 +198,7 @@ describe('what nginx forwards to the API', () => {
 // Under BASE_PATH every static location takes the prefix off with a rewrite before it looks on
 // disk. Read as a pattern, BASE_PATH=/g+ym never matched /g+ym itself: /g+ym/ was not found, went
 // to @root, and @root sent it back to /g+ym/, forever; the assets and images 404'd.
-describe('the file nginx looks for under BASE_PATH', () => {
+describe.skipIf(!hasNginx)('the file nginx looks for under BASE_PATH', () => {
   const REWRITE = /\brewrite\s+(\S+)\s+(\S+)\s+break\s*;/g
   // All six rewrites (the app's prefix block, the three cache blocks, and the exercise media's
   // block and its nested cache block) give the same answer.
@@ -232,7 +236,7 @@ describe('the file nginx looks for under BASE_PATH', () => {
 // nginx's automatic /api -> /api/ redirect was absolute, built from its own scheme and port:
 // http://host:8080/api/, unreachable behind an https proxy. Relative is set once for the whole
 // server, so no location can leave it out.
-describe('the redirects nginx sends', () => {
+describe.skipIf(!hasNginx)('the redirects nginx sends', () => {
   it('carry a relative Location, for every location', () => {
     const [server] = blocksOf(NGINX).filter(b => /\blisten\b/.test(b))
     expect(server).toMatch(/\babsolute_redirect\s+off\s*;/)
@@ -243,7 +247,7 @@ describe('the redirects nginx sends', () => {
 // A BASE_PATH of "/gym/" or "gym" renders location prefixes nginx never matches: the container
 // came up and 404'd under the prefix, silently. The web image now refuses to start on one, from a
 // script nginx's entrypoint runs before it renders the template. Run here with sh, as it is there.
-describe('the web container refuses a BASE_PATH it cannot serve', () => {
+describe.skipIf(!hasNginx)('the web container refuses a BASE_PATH it cannot serve', () => {
   const WEB = join(dirname(fileURLToPath(import.meta.url)), '../../../web')
   const check = value => {
     const env = { PATH: process.env.PATH }
@@ -297,7 +301,7 @@ describe('the web container refuses a BASE_PATH it cannot serve', () => {
 // Behind a proxy on the same host every visitor reached nginx from the Docker gateway, so the
 // API's per-address limits counted them all as one. REAL_IP_FROM names the proxies whose
 // X-Forwarded-For nginx believes; the script writes that into a conf.d file before nginx starts.
-describe('the web container trusts X-Forwarded-For only from REAL_IP_FROM', () => {
+describe.skipIf(!hasNginx)('the web container trusts X-Forwarded-For only from REAL_IP_FROM', () => {
   const WEB = join(dirname(fileURLToPath(import.meta.url)), '../../../web')
   const run = value => {
     const out = join(mkdtempSync(join(tmpdir(), 'realip-')), '00-real-ip.conf')

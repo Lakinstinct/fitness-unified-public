@@ -34,14 +34,17 @@ export function deleteAccountError(e) {
   return t('Couldn’t delete the account. Nothing was removed.')
 }
 
-export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMedia, done }) {
+export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMedia, done, accountName }) {
   const user = useStore(s => s.user)
   const [typed, setTyped] = useState('')
   const [step, setStep] = useState('name')   // 'name' | 'confirm'
   const [proofs, setProofs] = useState(null)   // GET /api/account/passkeys: what can prove it is them
   const [err, setErr] = useState(null)
   const ref = useRef(null)
-  const name = user?.name || ''
+  // The name to type back. A browser signed in with a password has no local profile in the store,
+  // so the account name comes from the server's own answer (Settings passes it in) and the sheet
+  // falls back to the store for the local-first case.
+  const name = accountName || user?.name || ''
   const match = !!name && typed.trim() === name
   useEffect(() => { setTimeout(() => ref.current?.focus(), 250) }, [])
   // Read as the sheet opens, so the proof step is ready by the time the name is typed.

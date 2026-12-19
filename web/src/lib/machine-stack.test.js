@@ -10,7 +10,14 @@ import { buildPlannedEntry } from './session-start.js'
 import { dropGrid } from './plates.ts'
 import { nextDropWeight } from './workout-model.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
-import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
+import { existsSync } from 'node:fs'
+
+// api/sync-stamps.js is openGym's server module, which is not in this repository. Loaded only when
+// it is there, through a variable so the bundler does not resolve the absent path; the cases that
+// compare against the server skip with that reason, the page's own cases run.
+const STAMPS_MOD = '../../../api/sync-stamps.js'
+const HAS_STAMPS = existsSync(new URL(STAMPS_MOD, import.meta.url))
+const { STAMPED_MAPS: API_STAMPED_MAPS } = HAS_STAMPS ? await import(STAMPS_MOD) : {}
 import { EXIDX } from './exercises.ts'
 
 const FLY = '0596'       // lever seated fly
@@ -145,7 +152,7 @@ describe('warm-ups and drops over the stack', () => {
 })
 
 describe('sync and backups', () => {
-  it('is a stamped map on both sides of the sync, kept per exercise', () => {
+  it.skipIf(!HAS_STAMPS)('is a stamped map on both sides of the sync, kept per exercise (api/ is not in this repository)', () => {
     expect(STAMPED_MAPS).toContain('stackWeights')
     expect(API_STAMPED_MAPS).toContain('stackWeights')
     const a = { ...state(), _ts: 10, stackWeights: { [FLY]: { unit: 'kg', weights: [5, 10], _ts: 10 } } }

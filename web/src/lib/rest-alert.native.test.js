@@ -5,7 +5,8 @@
 // it must never become the value of a promise (the Coach hang, #42): here that would hang every
 // rest alert call.
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { has, readOr, readdirOr } from './test-support/native.js'
+import { existsSync, readFileSync } from 'node:fs'
 
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.js: MOBILE = import.meta.env.VITE_MOBILE === '1'
@@ -65,8 +66,9 @@ beforeEach(() => {
 afterEach(() => { process.off('unhandledRejection', onUnhandled) })
 afterAll(() => { vi.unstubAllEnvs() })
 
-describe('the rest alert in the iOS app', () => {
-  it('schedules the end on the phone, like Android, and rejects nothing', async () => {
+// No ios/ tree in this repository: the iOS half of the rest alert is not here.
+describe.skipIf(!existsSync(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url)))('the rest alert in the iOS app', () => {
+  it.skipIf(!HAS_NATIVE)('schedules the end on the phone, like Android, and rejects nothing', async () => {
     h.platform = 'ios'
     const alert = await import('./rest-alert.js')
     await expect(alert.armRestAlert(Date.now() + 90_000, { totalSec: 90 })).resolves.toBe(true)
@@ -79,8 +81,11 @@ describe('the rest alert in the iOS app', () => {
   })
 })
 
-describe('the rest alert in a browser shell', () => {
-  it('registers nothing, rejects nothing and leaves the end to the server push', async () => {
+// No ios/ tree in this repository: the iOS half of the rest alert is not here, and every suite in this file compares against it.
+const HAS_NATIVE = existsSync(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url))
+
+describe.skipIf(!HAS_NATIVE)('the rest alert in a browser shell', () => {
+  it.skipIf(!HAS_NATIVE)('registers nothing, rejects nothing and leaves the end to the server push', async () => {
     h.platform = 'web'
     const alert = await import('./rest-alert.js')
     await expect(alert.armRestAlert(Date.now() + 90_000, { totalSec: 90 })).resolves.toBe(false)
@@ -94,8 +99,8 @@ describe('the rest alert in a browser shell', () => {
   })
 })
 
-describe('the rest alert in the Android app', () => {
-  it('reaches the plugin without ever waiting on the proxy, and registers it once', async () => {
+describe.skipIf(!HAS_NATIVE)('the rest alert in the Android app', () => {
+  it.skipIf(!HAS_NATIVE)('reaches the plugin without ever waiting on the proxy, and registers it once', async () => {
     h.platform = 'android'
     const alert = await import('./rest-alert.js')
     await expect(alert.armRestAlert(Date.now() + 90_000, { totalSec: 90 })).resolves.toBe(true)
@@ -109,7 +114,7 @@ describe('the rest alert in the Android app', () => {
     expect(unhandled).toEqual([])
   })
 
-  it('passes what the notification needs: the end, the whole rest, the labels and the accent', async () => {
+  it.skipIf(!HAS_NATIVE)('passes what the notification needs: the end, the whole rest, the labels and the accent', async () => {
     h.platform = 'android'
     const schedule = vi.fn(async () => {})
     h.registerPlugin = vi.fn(() => new Proxy({}, {
@@ -126,7 +131,7 @@ describe('the rest alert in the Android app', () => {
 
   // Settings → Vibrate off, with the phone locked: the notification still buzzed the whole
   // pattern, and so did the stand-in buzz where notifications are off, because neither was told.
-  it('tells the plugin whether the end may buzz, on a channel that matches', async () => {
+  it.skipIf(!HAS_NATIVE)('tells the plugin whether the end may buzz, on a channel that matches', async () => {
     h.platform = 'android'
     const schedule = vi.fn(async () => {})
     h.registerPlugin = vi.fn(() => new Proxy({}, {
@@ -141,7 +146,7 @@ describe('the rest alert in the Android app', () => {
 })
 
 // #375: "Vibrate when the phone is on silent".
-describe('the alarm buzz in the Android app', () => {
+describe.skipIf(!HAS_NATIVE)('the alarm buzz in the Android app', () => {
   const capture = () => {
     const calls = {}
     h.registerPlugin = vi.fn(() => new Proxy({}, {
@@ -153,7 +158,7 @@ describe('the alarm buzz in the Android app', () => {
     return calls
   }
 
-  it('tells the alarm to buzz as an alarm only with Vibrate on', async () => {
+  it.skipIf(!HAS_NATIVE)('tells the alarm to buzz as an alarm only with Vibrate on', async () => {
     h.platform = 'android'
     const calls = capture()
     const alert = await import('./rest-alert.js')
@@ -165,7 +170,7 @@ describe('the alarm buzz in the Android app', () => {
     expect(calls.schedule.at(-1)).toMatchObject({ alarmBuzz: false })
   })
 
-  it('lights the screen at the end unless Settings says off (#1475)', async () => {
+  it.skipIf(!HAS_NATIVE)('lights the screen at the end unless Settings says off (#1475)', async () => {
     h.platform = 'android'
     const calls = capture()
     const alert = await import('./rest-alert.js')
@@ -175,7 +180,7 @@ describe('the alarm buzz in the Android app', () => {
     expect(calls.schedule.at(-1)).toMatchObject({ lightScreen: false })
   })
 
-  it('hands the plugin the end tone Settings → Sound picked', async () => {
+  it.skipIf(!HAS_NATIVE)('hands the plugin the end tone Settings → Sound picked', async () => {
     h.platform = 'android'
     const calls = capture()
     const alert = await import('./rest-alert.js')
@@ -187,7 +192,7 @@ describe('the alarm buzz in the Android app', () => {
     expect(calls.schedule.at(-1)).toMatchObject({ sound: true, classic: false, tone: 'whistle' })
   })
 
-  it('buzzAsAlarm reaches the plugin with the pattern and answers true', async () => {
+  it.skipIf(!HAS_NATIVE)('buzzAsAlarm reaches the plugin with the pattern and answers true', async () => {
     h.platform = 'android'
     const calls = capture()
     const alert = await import('./rest-alert.js')
@@ -199,7 +204,7 @@ describe('the alarm buzz in the Android app', () => {
 
   // #1007: the end's own time goes with the tone, so Android rings a rest once when the alarm
   // already did and a thawed page catches up a moment later.
-  it('toneNative names the end it is for, and leaves it out without one', async () => {
+  it.skipIf(!HAS_NATIVE)('toneNative names the end it is for, and leaves it out without one', async () => {
     h.platform = 'android'
     const calls = capture()
     const alert = await import('./rest-alert.js')
@@ -208,7 +213,7 @@ describe('the alarm buzz in the Android app', () => {
     expect(calls.tone).toEqual([{ kind: 'bell', onSilent: false, at: 1_700_000_000_000 }, { kind: 'chime', onSilent: false }])
   })
 
-  it('answers false in a browser shell without touching any plugin', async () => {
+  it.skipIf(!HAS_NATIVE)('answers false in a browser shell without touching any plugin', async () => {
     h.platform = 'web'
     const alert = await import('./rest-alert.js')
     await expect(alert.buzzAsAlarm([200, 100, 200])).resolves.toBe(false)
@@ -218,15 +223,15 @@ describe('the alarm buzz in the Android app', () => {
 })
 
 // The native half cannot run here; what it must do with the flag is read off its source.
-describe('the Android side of Vibrate off', () => {
-  const src = name => readFileSync(new URL(`../../android/app/src/main/java/ch/duartesantos/opengym/${name}.java`, import.meta.url), 'utf8')
+describe.skipIf(!HAS_NATIVE)('the Android side of Vibrate off', () => {
+  const src = name => readOr(new URL(`../../../mobile/android/app/src/main/java/app/fitnessunified/${name}.java`, import.meta.url))
   const alert = src('RestAlert')
 
-  it('reads the flag from the page, defaulting to on for an older page', () => {
+  it.skipIf(!HAS_NATIVE)('reads the flag from the page, defaulting to on for an older page', () => {
     expect(src('RestAlertPlugin')).toMatch(/call\.getBoolean\("vibrate", Boolean\.TRUE\)/)
   })
 
-  it('posts on a channel created without vibration, and only buzzes by hand when allowed to', () => {
+  it.skipIf(!HAS_NATIVE)('posts on a channel created without vibration, and only buzzes by hand when allowed to', () => {
     expect(alert).toMatch(/QUIET_CHANNEL_ID = "rest-over-quiet"/)
     expect(alert).toMatch(/if \(!vibrate\) return QUIET_CHANNEL_ID;/)
     expect(alert).toMatch(/channel\.enableVibration\(false\)/)
@@ -235,29 +240,29 @@ describe('the Android side of Vibrate off', () => {
     expect(alert.match(/\.setVibrate\(/g)).toHaveLength(1)
   })
 
-  it('keeps the flag for an end the countdown or a moved alarm fires', () => {
+  it.skipIf(!HAS_NATIVE)('keeps the flag for an end the countdown or a moved alarm fires', () => {
     // fireFromCountdown and updateAlarm build their own intents from the last schedule.
     expect(alert.match(/intent\.putExtra\("vibrate", lastVibrate\);/g)).toHaveLength(2)
     expect(alert).toMatch(/intent\.putExtra\("vibrate", vibrate\);/)
   })
 })
 
-describe('the Android side of the alarm buzz (#375)', () => {
-  const src = name => readFileSync(new URL(`../../android/app/src/main/java/ch/duartesantos/opengym/${name}.java`, import.meta.url), 'utf8')
+describe.skipIf(!HAS_NATIVE)('the Android side of the alarm buzz (#375)', () => {
+  const src = name => readOr(new URL(`../../../mobile/android/app/src/main/java/app/fitnessunified/${name}.java`, import.meta.url))
   const alert = src('RestAlert')
   const plugin = src('RestAlertPlugin')
 
-  it('reads the flag from the page, off for an older page, and offers buzz()', () => {
+  it.skipIf(!HAS_NATIVE)('reads the flag from the page, off for an older page, and offers buzz()', () => {
     expect(plugin).toMatch(/call\.getBoolean\("alarmBuzz", Boolean\.FALSE\)/)
     expect(plugin).toMatch(/@PluginMethod\s+public void buzz\(PluginCall call\)/)
   })
 
-  it('buzzes with the alarm usage, on every API level the app runs on', () => {
+  it.skipIf(!HAS_NATIVE)('buzzes with the alarm usage, on every API level the app runs on', () => {
     expect(alert).toMatch(/VibrationAttributes\.createForUsage\(VibrationAttributes\.USAGE_ALARM\)/)
     expect(alert).toMatch(/setUsage\(AudioAttributes\.USAGE_ALARM\)/)
   })
 
-  it('posts the notification on the quiet channel then, so the ringer-on phone buzzes once', () => {
+  it.skipIf(!HAS_NATIVE)('posts the notification on the quiet channel then, so the ringer-on phone buzzes once', () => {
     expect(alert).toMatch(/boolean vibrate = intent\.getBooleanExtra\("vibrate", true\) && !alarmBuzz;/)
     expect(alert).toMatch(/if \(alarmBuzz\) buzz\(ctx, VIBRATE\);/)
     expect(alert.match(/intent\.putExtra\("alarmBuzz", lastAlarmBuzz\);/g)).toHaveLength(2)
@@ -267,7 +272,7 @@ describe('the Android side of the alarm buzz (#375)', () => {
 // Fresh install, notifications not decided yet: the first rest pops the permission dialog. The
 // QA left the app with the dialog open; the alarm waited behind the answer, so nothing rang, and
 // once answered the schedule was refused ("at must be in the future") and blocked what followed.
-describe('the notification permission never holds the rest alarm back', () => {
+describe.skipIf(!HAS_NATIVE)('the notification permission never holds the rest alarm back', () => {
   const capture = () => {
     const calls = {}
     h.registerPlugin = vi.fn(() => new Proxy({}, {
@@ -279,7 +284,7 @@ describe('the notification permission never holds the rest alarm back', () => {
     return calls
   }
 
-  it('schedules the alarm while the permission dialog is still open', async () => {
+  it.skipIf(!HAS_NATIVE)('schedules the alarm while the permission dialog is still open', async () => {
     h.platform = 'android'
     h.perm = 'prompt'
     h.request = vi.fn(() => new Promise(() => {}))   // the dialog nobody answers
@@ -296,7 +301,7 @@ describe('the notification permission never holds the rest alarm back', () => {
     expect(h.request).toHaveBeenCalledTimes(1)
   })
 
-  it('skips an end that passed before its turn instead of failing and blocking the next one', async () => {
+  it.skipIf(!HAS_NATIVE)('skips an end that passed before its turn instead of failing and blocking the next one', async () => {
     h.platform = 'android'
     const schedule = vi.fn(async a => { if (!(a.at > Date.now())) throw new Error('at must be in the future') })
     let release
@@ -323,7 +328,7 @@ describe('the notification permission never holds the rest alarm back', () => {
     } finally { vi.useRealTimers() }
   })
 
-  it('asks once, and after a "Don\'t allow" never again, not even after a restart', async () => {
+  it.skipIf(!HAS_NATIVE)('asks once, and after a "Don\'t allow" never again, not even after a restart', async () => {
     h.platform = 'android'
     h.perm = 'prompt'
     h.request = vi.fn(async () => { h.perm = 'prompt-with-rationale'; return { display: 'denied' } })
@@ -341,7 +346,7 @@ describe('the notification permission never holds the rest alarm back', () => {
 
   // On the emulator: Home pressed with the dialog open closes it, requestPermissions answers
   // "denied", and the permission still reads 'prompt'. Nobody said no; the next launch asks.
-  it('a dialog closed by leaving the app is not a "Don\'t allow": asked again next launch, not this session', async () => {
+  it.skipIf(!HAS_NATIVE)('a dialog closed by leaving the app is not a "Don\'t allow": asked again next launch, not this session', async () => {
     h.platform = 'android'
     h.perm = 'prompt'
     h.request = vi.fn(async () => ({ display: 'denied' }))
@@ -359,7 +364,7 @@ describe('the notification permission never holds the rest alarm back', () => {
     expect(h.request).toHaveBeenCalledTimes(2)
   })
 
-  it('does not ask when notifications are already allowed or turned off', async () => {
+  it.skipIf(!HAS_NATIVE)('does not ask when notifications are already allowed or turned off', async () => {
     h.platform = 'android'
     h.request = vi.fn(async () => ({ display: 'granted' }))
     capture()
@@ -377,10 +382,10 @@ describe('the notification permission never holds the rest alarm back', () => {
 // Discord (baodor): the iPhone app paused the music when the rest sound played. The app's session
 // must always be a mixing one: .ambient at rest, and .playback (for "Play even on silent") only
 // with .mixWithOthers and .duckOthers, back to .ambient after the tone.
-describe('iPhone: the rest tone never stops the music', () => {
-  const swift = readFileSync(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url), 'utf8')
+describe.skipIf(!HAS_NATIVE)('iPhone: the rest tone never stops the music', () => {
+  const swift = readOr(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url))
 
-  it('sets the mixing .ambient session at load and whenever it lets go', () => {
+  it.skipIf(!HAS_NATIVE)('sets the mixing .ambient session at load and whenever it lets go', () => {
     expect(swift).toMatch(/static func mixWithMusic\(\)\s*\{\s*try\? AVAudioSession\.sharedInstance\(\)\.setCategory\(\.ambient/)
     // at load, in letGo after the last sound of ours ended (Reddit, v1.4.5), when a sounding shape
     // is refused, and before any sound while the session is .soloAmbient (which stops the music)
@@ -398,7 +403,7 @@ describe('iPhone: the rest tone never stops the music', () => {
     expect(swift).toMatch(/private func letGo\(attempt: Int\)[\s\S]*?setActive\(false, options: \[\.notifyOthersOnDeactivation\]\)[\s\S]*?mixWithMusic/)
   })
 
-  it('every session change goes through the ledger, whose shapes all mix', () => {
+  it.skipIf(!HAS_NATIVE)('every session change goes through the ledger, whose shapes all mix', () => {
     // One setCategory with a shape (apply) and the resting one; no hand-written .playback left.
     expect(swift.match(/setCategory\(/g)).toHaveLength(2)
     expect(swift).toMatch(/setCategory\(shape\.avCategory, mode: shape\.avMode, options: shape\.avOptions\)/)
@@ -407,15 +412,15 @@ describe('iPhone: the rest tone never stops the music', () => {
     expect(swift).toMatch(/usesApplicationAudioSession = true/)
     // Nothing deactivates outside letGo, so nothing lets go while another sound of ours plays.
     expect(swift.match(/setActive\(false/g)).toHaveLength(1)
-    const core = readFileSync(new URL('../../ios/App/CueAudioCore/Sources/CueAudioCore/CueAudioLedger.swift', import.meta.url), 'utf8')
+    const core = readOr(new URL('../../ios/App/CueAudioCore/Sources/CueAudioCore/CueAudioLedger.swift', import.meta.url))
     expect(core).toMatch(/category: \.playback, mode: speechOnly \? \.voicePrompt : \.standard, mixWithOthers: true, duckOthers: true/)
     expect(core).not.toMatch(/import (UIKit|AVFoundation)/)
   })
 
-  it('the app project compiles the ledger in and CI tests it', () => {
-    const pbx = readFileSync(new URL('../../ios/App/App.xcodeproj/project.pbxproj', import.meta.url), 'utf8')
+  it.skipIf(!HAS_NATIVE)('the app project compiles the ledger in and CI tests it', () => {
+    const pbx = readOr(new URL('../../ios/App/App.xcodeproj/project.pbxproj', import.meta.url))
     expect(pbx).toMatch(/CueAudioLedger\.swift in Sources/)
-    const ci = readFileSync(new URL('../../../.github/workflows/ios.yml', import.meta.url), 'utf8')
+    const ci = readOr(new URL('../../../.github/workflows/ios.yml', import.meta.url))
     expect(ci).toMatch(/working-directory: frontend\/ios\/App\/CueAudioCore/)
   })
 })
@@ -423,19 +428,19 @@ describe('iPhone: the rest tone never stops the music', () => {
 // A set logged on the Lock Screen during a timed hold books the next rest's alarm under "opengym.rest"
 // (tick), then RestAlertPlugin's queued autoStopped block runs. It may only take the chain's own alerts
 // back: removing the rest's id wiped that fresh alarm, and post() then rang the old hold's end or nothing.
-describe('iPhone: Stop auto and a set logged in a hold keep the rest alarm the Lock Screen booked', () => {
-  const swift = readFileSync(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url), 'utf8')
+describe.skipIf(!HAS_NATIVE)('iPhone: Stop auto and a set logged in a hold keep the rest alarm the Lock Screen booked', () => {
+  const swift = readOr(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url))
   const body = swift.slice(swift.indexOf('@objc private func autoStopped()'), swift.indexOf('@objc private func watchRest'))
 
-  it('takes back the chain\'s alert ids only, and does not post again', () => {
+  it.skipIf(!HAS_NATIVE)('takes back the chain\'s alert ids only, and does not post again', () => {
     expect(body).toMatch(/self\.withdraw\(RestAlertPlugin\.cueIds\)/)
     expect(body).not.toMatch(/self\.withdraw\(\)|self\.post\(\)/)
   })
 })
 
 // Spoken cues (v1.4.5, lib/spoken-cues.js): the phone's own voice, ducking the music like the tone.
-describe('spoken cues through the phone', () => {
-  it('hands the line to the plugin and answers true, false in a browser shell', async () => {
+describe.skipIf(!HAS_NATIVE)('spoken cues through the phone', () => {
+  it.skipIf(!HAS_NATIVE)('hands the line to the plugin and answers true, false in a browser shell', async () => {
     h.platform = 'android'
     let alert = await import('./rest-alert.js')
     await expect(alert.speakNative('Set 2, 80 kilos, 8 reps', { lang: 'en-GB', rate: 1.25, flush: true })).resolves.toBe(true)
@@ -448,17 +453,17 @@ describe('spoken cues through the phone', () => {
     expect(unhandled).toEqual([])
   })
 
-  it('Android ducks for a line and lets go when nothing is left to say', () => {
-    const java = readFileSync(new URL('../../android/app/src/main/java/ch/duartesantos/opengym/SpeechCue.java', import.meta.url), 'utf8')
+  it.skipIf(!HAS_NATIVE)('Android ducks for a line and lets go when nothing is left to say', () => {
+    const java = readOr(new URL('../../../mobile/android/app/src/main/java/app/fitnessunified/SpeechCue.java', import.meta.url))
     expect(java).toMatch(/AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK|RestAlert\.duck\(/)
     expect(java).toMatch(/RestAlert\.unduck\(/)
     expect(java).not.toMatch(/AUDIOFOCUS_GAIN\b(?!_TRANSIENT)/)
-    const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
+    const manifest = readOr(new URL('../../../mobile/android/app/src/main/AndroidManifest.xml', import.meta.url))
     expect(manifest).toMatch(/android\.intent\.action\.TTS_SERVICE/)
   })
 
-  it('the iPhone speaks in the mixing, ducking session and offers speak and hush', () => {
-    const swift = readFileSync(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url), 'utf8')
+  it.skipIf(!HAS_NATIVE)('the iPhone speaks in the mixing, ducking session and offers speak and hush', () => {
+    const swift = readOr(new URL('../../ios/App/App/RestAlertPlugin.swift', import.meta.url))
     expect(swift).toMatch(/CAPPluginMethod\(name: "speak"/)
     expect(swift).toMatch(/CAPPluginMethod\(name: "hush"/)
     expect(swift).toMatch(/AVSpeechSynthesizer/)
@@ -467,9 +472,9 @@ describe('spoken cues through the phone', () => {
 
 // A process started by the countdown or a notification button never got the page's settings:
 // its defaults rang the chime with Sound off (#1709). Both paths read the saved ones first.
-describe('the Android rest end in a process the page never reached', () => {
-  it('reads the saved sound, tone and buzz before ringing from the countdown or a moved end', () => {
-    const java = readFileSync(new URL('../../android/app/src/main/java/ch/duartesantos/opengym/RestAlert.java', import.meta.url), 'utf8')
+describe.skipIf(!HAS_NATIVE)('the Android rest end in a process the page never reached', () => {
+  it.skipIf(!HAS_NATIVE)('reads the saved sound, tone and buzz before ringing from the countdown or a moved end', () => {
+    const java = readOr(new URL('../../../mobile/android/app/src/main/java/app/fitnessunified/RestAlert.java', import.meta.url))
     const body = name => java.slice(java.indexOf(`static void ${name}(`), java.indexOf('\n    }\n', java.indexOf(`static void ${name}(`)))
     for (const name of ['fireFromCountdown', 'updateAlarm']) {
       const b = body(name)

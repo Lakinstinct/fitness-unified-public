@@ -11,9 +11,11 @@ import { registerDailyFormSource } from './lib/daily-form.js'
 import './admin.css'
 import './coach.css'
 import './index.css'
+import './activity-route.css'
 import { hideBoot, handOverFromLaunchScreen } from './lib/boot.js'
 import { guardFocusZoom } from './lib/viewport-zoom.js'
 import { initBuildCaps } from './lib/channel.js'
+import { setServerMissingModules, setServerFeatures, SERVER_MISSING_MODULES } from './lib/build-caps.js'
 import { startNetLog } from './lib/net-log.js'
 import { applyDisplay } from './lib/display-prefs.js'
 
@@ -32,6 +34,19 @@ applyDisplay()
 
 // Settings → About → Network log (lib/net-log.js): from the very first request on.
 if (MOBILE) startNetLog()
+
+// What this server does not serve is hidden before the first frame, so no control that would
+// answer 404 is ever drawn (lib/build-caps.js, SERVER_MISSING_MODULES).
+setServerMissingModules(SERVER_MISSING_MODULES)
+
+// Then the server's own answer: GET /api/config `features` says which capabilities this instance
+// serves, and a control whose server half is missing is not drawn (lib/build-caps.js). Fire and
+// forget, because the defaults above already hold the first frame; when it arrives it either
+// confirms them or, on a server that does serve a feature, brings the control back.
+fetch(`${import.meta.env.BASE_URL}api/config`, { headers: { Accept: 'application/json' }, credentials: 'include' })
+  .then(res => (res.ok ? res.json() : null))
+  .then(cfg => { if (cfg && cfg.features) setServerFeatures(cfg.features) })
+  .catch(() => { /* offline, or a server that does not answer: the build's defaults stand */ })
 
 const render = () => createRoot(document.getElementById('root')).render(
   <StrictMode><App /></StrictMode>

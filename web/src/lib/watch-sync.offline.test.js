@@ -6,6 +6,7 @@
 // sends for that workout (android/wear OfflineSyncTest.kt builds it and compares), so this is the
 // two halves of the link meeting in one file.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { has, readOr, readdirOr } from './test-support/native.js'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,7 +14,10 @@ import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, p
 import { readWatchStatus } from './watch-settings.js'
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'android', 'wear', 'src', 'test', 'resources')
-const offline = () => JSON.parse(readFileSync(join(fixtures, 'offline-workout.json'), 'utf8'))
+// The Wear module's own test fixture (android/wear/src/test/resources) is not in this repository:
+// the merge has no Wear app. readOr answers '' and the suites below are skipped.
+const HAS_WEAR_FIXTURE = has(join(fixtures, 'offline-workout.json'))
+const offline = () => JSON.parse(readOr(join(fixtures, 'offline-workout.json')) || '{}')
 const T0 = 1_800_000_000_000
 const NOW = T0 + 3 * 3600e3   // the phone comes back three hours later
 
@@ -101,8 +105,8 @@ function expectTheWorkout (P) {
   expect(P.S.bodyweight).toEqual([{ d: new Date(T0).toISOString().slice(0, 10), w: 80.5 }])
 }
 
-describe('the fixture', () => {
-  it('is a whole workout as the Wear OS watch sends it: numbered, one id each', () => {
+describe.skipIf(!HAS_WEAR_FIXTURE)('the fixture', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('is a whole workout as the Wear OS watch sends it: numbered, one id each', () => {
     const evs = offline()
     expect(evs.map(e => e.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
     expect(new Set(evs.map(e => e.id)).size).toBe(11)
@@ -111,8 +115,8 @@ describe('the fixture', () => {
   })
 })
 
-describe('a workout logged on the watch with no phone at all', () => {
-  it('lands in the history complete when it all arrives at once, in order', async () => {
+describe.skipIf(!HAS_WEAR_FIXTURE)('a workout logged on the watch with no phone at all', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('lands in the history complete when it all arrives at once, in order', async () => {
     const P = phone(), Q = nativeQueue()
     _setWatchPluginForTest(Q.plugin, P.get)
     Q.put(...offline())
@@ -124,7 +128,7 @@ describe('a workout logged on the watch with no phone at all', () => {
     expect(P.saves).toBeGreaterThan(0)
   })
 
-  it('in pieces, out of order and twice over: sets before their start wait, the finish overtakes sets, the end is the same', async () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('in pieces, out of order and twice over: sets before their start wait, the finish overtakes sets, the end is the same', async () => {
     const P = phone(), Q = nativeQueue()
     _setWatchPluginForTest(Q.plugin, P.get)
     const ev = Object.fromEntries(offline().map(e => [e.seq, e]))
@@ -150,7 +154,7 @@ describe('a workout logged on the watch with no phone at all', () => {
     expect(new Set(ackedIds())).toEqual(new Set(offline().map(e => e.id)))
   })
 
-  it('the app killed between applying and acknowledging: the queue hands everything over again, nothing counts twice', async () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('the app killed between applying and acknowledging: the queue hands everything over again, nothing counts twice', async () => {
     const P = phone(), Q = nativeQueue()
     _setWatchPluginForTest(Q.plugin, P.get)
     Q.put(...offline())
@@ -170,7 +174,7 @@ describe('a workout logged on the watch with no phone at all', () => {
     expect(P.screen.finish).toHaveBeenCalledTimes(1)
   })
 
-  it('killed mid-drain, before the list of applied ids was written: applying it all again changes nothing', async () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('killed mid-drain, before the list of applied ids was written: applying it all again changes nothing', async () => {
     const P = phone()
     applyEvents(offline(), P.get, NOW)
     applyEvents(offline(), P.get, NOW)
@@ -186,7 +190,7 @@ describe('a workout logged on the watch with no phone at all', () => {
     expect(P.app.start).toHaveBeenCalledTimes(1)
   })
 
-  it('the workout screen not open yet: the queue keeps everything until it is, then drains', async () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('the workout screen not open yet: the queue keeps everything until it is, then drains', async () => {
     const P = phone(), Q = nativeQueue()
     _resetWatchSync()
     bindWatchAppActions(P.app)          // the app is up, the workout screen is not
@@ -202,8 +206,8 @@ describe('a workout logged on the watch with no phone at all', () => {
   })
 })
 
-describe('two watches on one phone', () => {
-  it('each numbers its own events; both land, and the same set ticked on both is one set with the later numbers', () => {
+describe.skipIf(!HAS_WEAR_FIXTURE)('two watches on one phone', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('each numbers its own events; both land, and the same set ticked on both is one set with the later numbers', () => {
     const P = phone({ active: { id: 'w-1', start: T0, entries: pushDay() } })
     const wear = (seq, setIdx, at, over = {}) => ({ id: 'wear-' + seq, seq, type: 'setDone', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx, w: 60, r: 8, at, ...over })
     const garmin = (seq, exId, entryIdx, setIdx, at, over = {}) => ({ id: 'garmin-' + seq, seq, type: 'setDone', wid: 'w-1', exId, entryIdx, setIdx, w: 20, r: 10, at, ...over })
@@ -225,7 +229,7 @@ describe('two watches on one phone', () => {
     expect(P.S.active.entries[0].sets[0]).toMatchObject({ w: 62.5, r: 7 })
   })
 
-  it('one starts a workout while the other\'s is running on the phone: it waits, then is kept too', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('one starts a workout while the other\'s is running on the phone: it waits, then is kept too', () => {
     const P = phone({ active: { id: 'w-1', start: T0, entries: pushDay() } })
     const start = { id: 's', seq: 1, type: 'start', wid: 'watch-b', routineIds: ['r-push'], at: NOW - 600e3 }
     const set = { id: 't', seq: 2, type: 'setDone', wid: 'watch-b', exId: '0025', entryIdx: 0, setIdx: 0, w: 60, r: 8, at: NOW - 500e3 }
@@ -238,8 +242,8 @@ describe('two watches on one phone', () => {
   })
 })
 
-describe('the Wear OS watch checking in', () => {
-  it('is what Settings shows as "Last heard from the watch"', () => {
+describe.skipIf(!HAS_WEAR_FIXTURE)('the Wear OS watch checking in', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('is what Settings shows as "Last heard from the watch"', () => {
     const P = phone()
     expect(readWatchStatus()).toBeNull()
     expect(applyEvents([{ id: 'c1', seq: 1, type: 'watchStatus', version: '1.4.5', platform: 'wear', at: NOW - 5000 }], P.get, NOW)).toEqual(['c1'])
@@ -247,13 +251,13 @@ describe('the Wear OS watch checking in', () => {
   })
 })
 
-describe('the rest the phone starts for a set ticked on the watch', () => {
+describe.skipIf(!HAS_WEAR_FIXTURE)('the rest the phone starts for a set ticked on the watch', () => {
   const started = (now, total = 90) => ({ left: total, total, endsAt: now + total * 1000 })
-  it('gives back the time since the tick', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('gives back the time since the tick', () => {
     expect(restLagSec(started(NOW), NOW - 30_000, NOW)).toBe(30)
     expect(restLagSec(started(NOW), NOW - 20 * 60_000, NOW)).toBe(1200)
   })
-  it('leaves alone a tick heard at once, one from a clock ahead, and a rest that is not this tick\'s', () => {
+  it.skipIf(!HAS_WEAR_FIXTURE)('leaves alone a tick heard at once, one from a clock ahead, and a rest that is not this tick\'s', () => {
     expect(restLagSec(started(NOW), NOW - 900, NOW)).toBe(0)
     expect(restLagSec(started(NOW), NOW + 60_000, NOW)).toBe(0)
     expect(restLagSec(started(NOW - 40_000), NOW - 30_000, NOW)).toBe(0)   // running since before

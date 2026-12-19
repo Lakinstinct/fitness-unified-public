@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from xml.etree import ElementTree
 
+from app.modules.activities import climb
 from app.modules.activities.parsers.base import ParseError, ParsedActivity, ParsedLap
 
 _SPORT = {
@@ -158,6 +159,13 @@ def parse(data: bytes) -> ParsedActivity:
         activity.average_speed_mps = Decimal(
             str(round(float(activity.distance_m) / float(activity.total_elapsed_time_s), 4))
         )
+    # The climb comes from the shared rule, the same one the GPX reader calls, so the two formats
+    # agree on the same hills. Which rule runs is a setting; see app/modules/activities/climb.py.
+    gain, loss = climb.compute(altitude, climb.from_settings(), times)
+    if gain or loss:
+        activity.elevation_gain_m = Decimal(str(round(gain, 2)))
+        activity.elevation_loss_m = Decimal(str(round(loss, 2)))
+
     measured = [value for value in heart_rate if value]
     if measured:
         activity.average_hr = int(sum(measured) / len(measured))

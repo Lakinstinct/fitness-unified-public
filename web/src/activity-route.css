@@ -1,0 +1,33 @@
+/* The route an activity covered, drawn as one inline SVG.
+   One drawing serves every theme: the stroke is currentColor, so it follows
+   --label-dim, and the end dot follows the accent, whichever accent the user
+   picked. No second request, no canvas, no tiles, and it renders offline. */
+
+.fu-route {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-sizing: border-box;
+  padding: 10px;
+  margin-bottom: 16px;
+  color: var(--label-dim);
+  background: var(--surface);
+  border: var(--hair) solid var(--raised-line);
+  border-radius: var(--r-card);
+}
+
+.fu-route path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* The path data is in arbitrary units. This keeps the line 2px wide whether
+     the card is a phone at 320pt or a share image 1200 wide. */
+  vector-effect: non-scaling-stroke;
+}
+
+.fu-route .fu-route-end {
+  fill: var(--acc);
+  stroke: none;
+}

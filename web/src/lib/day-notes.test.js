@@ -1,7 +1,14 @@
 // #261: a note on a day you did not train. The helpers, how two devices merge their notes, and
 // that the server's copy of the sync rules (api/sync-stamps.js) treats the map the same way.
 import { describe, expect, it } from 'vitest'
-import * as Server from '../../../api/sync-stamps.js'
+import { existsSync } from 'node:fs'
+
+// api/sync-stamps.js is openGym's server module, which is not in this repository. Loaded only when
+// it is there, through a variable so the bundler does not resolve the absent path; the cases that
+// compare against the server skip with that reason, the page's own cases run.
+const STAMPS_MOD = '../../../api/sync-stamps.js'
+const HAS_STAMPS = existsSync(new URL(STAMPS_MOD, import.meta.url))
+const Server = HAS_STAMPS ? await import(STAMPS_MOD) : {}
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, canNoteDay, dayNoteLine, dayNoteOf, excusedOn, readDayNote, withDayNote } from './day-notes.js'
 import { highestStamp, localExtras, mergeStates, resetIdsOf, stampChange, STAMPED_MAPS } from './sync-merge.ts'
 import { NOTE_MAX } from './history.ts'
@@ -110,7 +117,7 @@ describe('day notes across devices', () => {
     expect(localExtras(local, server).setup).toBe(1)
   })
 
-  it('the server\'s sync rules know the map: same list, same highest stamp, never stamped as a setting', () => {
+  it.skipIf(!HAS_STAMPS)('the server\'s sync rules know the map: same list, same highest stamp, never stamped as a setting (api/ is not in this repository)', () => {
     expect(Server.STAMPED_MAPS).toEqual(STAMPED_MAPS)
     const doc = { _ts: 5, dayNotes: { '2026-10-01': { tag: 'sick', _ts: 77 } } }
     expect(Server.highestStamp(doc)).toBe(77)

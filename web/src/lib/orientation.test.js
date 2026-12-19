@@ -56,7 +56,7 @@ describe('screen orientation (#821)', () => {
   })
 
   it('the activity applies the saved choice before the page loads, and the app re-applies it', () => {
-    const dir = '../../android/app/src/main/java/ch/duartesantos/opengym/'
+    const dir = '../../../mobile/android/app/src/main/java/app/fitnessunified/'
     const activity = readFileSync(new URL(dir + 'MainActivity.java', import.meta.url), 'utf8')
     const plugin = readFileSync(new URL(dir + 'OrientationPlugin.java', import.meta.url), 'utf8')
     expect(activity).toMatch(/registerPlugin\(OrientationPlugin\.class\);[\s\S]*OrientationPlugin\.applySaved\(this\);[\s\S]*super\.onCreate/)

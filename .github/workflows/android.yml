@@ -18,10 +18,19 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Maven Central rate-limits a free runner's IP (429) when two Gradle builds fetch dependencies
+    # at once. The APK tiers and the ci workflow's android job share this group, so only the parts
+    # that touch Gradle take turns; nothing else in ci waits on it.
+    concurrency:
+      group: gradle-maven-central
+      cancel-in-progress: false
     permissions:
       contents: write
     strategy:
       fail-fast: false
+      # One tier at a time. Three concurrent Gradle builds from one runner IP hit Maven Central's
+      # rate limit (429 on error_prone_annotations), which failed a tier that had nothing wrong.
+      max-parallel: 1
       matrix:
         include:
           - tier: lite
@@ -48,27 +57,23 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # Gradle's own dependency cache, kept between runs. Without it every run re-fetches the same
+      # artifacts from Maven Central; with it the fetches are mostly first-run only.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('mobile/android/**/*.gradle*', 'mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       # The exercise media is not in this repository. The 180 px set comes from openGym's own repo
       # at a pinned commit; the larger tiers come out of their released APK, which the author's
       # permission covers and which is fetched rather than committed because a tier is hundreds of
       # megabytes.
+      # Shared with the demo web build (.github/workflows/pages-demo.yml): one fetch, one pin.
       - name: Fetch the 180 px media
-        env:
-          UPSTREAM: https://github.com/DuarteSantos8/openGym.git
-          UPSTREAM_SHA: 1160bc003c7f568482331a089dcba18e6a472036
-        run: |
-          if [ -d catalogue/media/still ]; then
-            echo "the repository carries the media already"
-            exit 0
-          fi
-          git init -q /tmp/opengym-upstream
-          cd /tmp/opengym-upstream
-          git remote add origin "$UPSTREAM"
-          git fetch -q --depth 1 origin "$UPSTREAM_SHA"
-          git checkout -q FETCH_HEAD
-          mkdir -p "$GITHUB_WORKSPACE/catalogue" "$GITHUB_WORKSPACE/scripts/catalogue"
-          cp -r catalogue/media "$GITHUB_WORKSPACE/catalogue/"
-          cp scripts/catalogue/stage-media.mjs "$GITHUB_WORKSPACE/scripts/catalogue/"
+        run: sh scripts/catalogue/fetch-open-media.sh
 
       - name: Fetch the ${{ matrix.tier }} animations
         if: matrix.media_asset != ''

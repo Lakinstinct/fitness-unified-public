@@ -4,7 +4,14 @@ import { lastEntryFor } from './history.ts'
 import { nextPrescription } from './progression.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
-import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
+import { existsSync } from 'node:fs'
+
+// api/sync-stamps.js is openGym's server module, which is not in this repository. Loaded only when
+// it is there, through a variable so the bundler does not resolve the absent path; the cases that
+// compare against the server skip with that reason, the page's own cases run.
+const STAMPS_MOD = '../../../api/sync-stamps.js'
+const HAS_STAMPS = existsSync(new URL(STAMPS_MOD, import.meta.url))
+const { STAMPED_MAPS: API_STAMPED_MAPS } = HAS_STAMPS ? await import(STAMPS_MOD) : {}
 
 // 0160 is a cable row in the catalogue; the numbers are what matters here.
 const EX = '0160'
@@ -102,7 +109,7 @@ describe('gym split (#988)', () => {
     expect(onlyPlace(S, EX, '')).toBe(S)
   })
 
-  it('syncs per exercise, the newer choice winning, on both sides', () => {
+  it.skipIf(!HAS_STAMPS)('syncs per exercise, the newer choice winning, on both sides (api/ is not in this repository)', () => {
     expect(STAMPED_MAPS).toContain('exGym')
     expect(API_STAMPED_MAPS).toEqual(STAMPED_MAPS)
     const local = { _ts: 2, exGym: { [EX]: { split: true, _ts: 20 }, a: { split: false, _ts: 1 } } }

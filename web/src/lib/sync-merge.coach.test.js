@@ -5,7 +5,13 @@
 import { describe, expect, it } from 'vitest'
 import { COACH_CAPS, mergeCoach, mergeStates, stampChange } from './sync-merge.ts'
 import { appendChat, appendLog, pushSnapshot, revertLast, CHAT_MAX, LOG_MAX, SNAPSHOT_MAX, CONSENT_VERSION } from './coach.js'
-import * as server from '../../../api/sync-stamps.js'
+import { existsSync } from 'node:fs'
+
+// The server module below is openGym's, and it is not in this repository.
+// Loaded only when it is there, through a variable so the bundler does not resolve the absent path.
+const STAMPS_MOD = '../../../api/sync-stamps.js'
+const HAS_STAMPS = existsSync(new URL(STAMPS_MOD, import.meta.url))
+const server = HAS_STAMPS ? await import(STAMPS_MOD) : {}
 
 const T = 1_800_000_000_000
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -132,7 +138,7 @@ describe('two devices talking to the Coach', () => {
   })
 })
 
-describe('the server joins what an older app sends', () => {
+describe.skipIf(!HAS_STAMPS)('the server joins what an older app sends', () => {
   it('an unstamped push of an older coach copy keeps the stored lines', () => {
     const stored = base()
     stored.coach.chat.push({ id: 'b1', role: 'user', kind: 'text', at: T + 10 })

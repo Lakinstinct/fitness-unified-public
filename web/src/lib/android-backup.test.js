@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 
-const read = p => readFileSync(new URL('../../android/app/src/main/' + p, import.meta.url), 'utf8')
+const read = p => readFileSync(new URL('../../../mobile/android/app/src/main/' + p, import.meta.url), 'utf8')
 const manifest = read('AndroidManifest.xml')
 const legacy = read('res/xml/backup_rules.xml')
 const modern = read('res/xml/data_extraction_rules.xml')
@@ -42,7 +42,7 @@ describe('Android backup rules', () => {
     expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).toMatch(GYMS)
     expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(GYMS)
     // the file name the native side writes
-    const java = readFileSync(new URL('../../android/app/src/main/java/ch/duartesantos/opengym/GymReminder.java', import.meta.url), 'utf8')
+    const java = readFileSync(new URL('../../../mobile/android/app/src/main/java/app/fitnessunified/GymReminder.java', import.meta.url), 'utf8')
     expect(java).toMatch(/PREFS = "opengym_gym_reminder"/)
   })
 
@@ -74,7 +74,7 @@ describe('Android backup rules', () => {
 // The backup-folder plugin deletes and writes only the app's own dated copies (#161): the native
 // rule has to be the same one lib/mobile.js names them by, or a prune would miss its own files.
 describe('BackupFolderPlugin', () => {
-  const src = readFileSync(new URL('../../android/app/src/main/java/ch/duartesantos/opengym/BackupFolderPlugin.java', import.meta.url), 'utf8')
+  const src = readFileSync(new URL('../../../mobile/android/app/src/main/java/app/fitnessunified/BackupFolderPlugin.java', import.meta.url), 'utf8')
   it('names the same backup files as lib/mobile.js, and checks the folder grant before writing or pruning', () => {
     const java = /BACKUP_NAME = Pattern\.compile\("(.+)"\);/.exec(src)[1].replace(/\\\\/g, '\\')
     const js = /const AUTO_BACKUP_NAME = \/(.+)\//.exec(readFileSync(new URL('./mobile.js', import.meta.url), 'utf8'))[1]

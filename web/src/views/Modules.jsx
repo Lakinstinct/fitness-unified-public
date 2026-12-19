@@ -37,7 +37,9 @@ function useConnections() {
       if (readWatchStatus() || readGarminLink()) put({ watch: true })
     }
     if (user && !DEMO) {
-      import('../lib/watch-relay.js').then(m => m.relayLinks()).then(links => { if (links.length) put({ watch: true }) }).catch(() => {})
+      // Only when this build has the module at all: a server without the watch relay answers
+      // /api/watch/links with a 404, and asking anyway put that 404 in the console on this page.
+      if (moduleBuilt('watch')) import('../lib/watch-relay.js').then(m => m.relayLinks()).then(links => { if (links.length) put({ watch: true }) }).catch(() => {})
       if ((config?.integrations?.providers || []).includes('webhook')) {
         api('/api/integrations').then(d => {
           const n = (d?.connections || []).filter(c => c.provider === 'webhook' && !c.paused).length

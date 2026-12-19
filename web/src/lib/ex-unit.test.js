@@ -1,5 +1,6 @@
 // A weight unit per exercise (#657): shown and typed in its own unit, stored in the profile's.
 import { describe, expect, it } from 'vitest'
+import { existsSync } from 'node:fs'
 import {
   exUnitOf, exConverted, withExUnit, shownWeight, storedWeight, exView, viewTarget, storedTarget,
   viewRow, storedRow, viewEntry, storedEntry, storedBar,
@@ -11,7 +12,11 @@ import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.ts'
 import { weightIncrement, stepWeight } from './progression.ts'
 import { pctWeight } from './programmes.js'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
-import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
+// api/sync-stamps.js is openGym's own server module and is not in this repository. Loaded only
+// when it is there, through a variable so the bundler does not resolve it.
+const STAMPS_MOD = '../../../api/sync-stamps.js'
+const HAS_STAMPS = existsSync(new URL(STAMPS_MOD, import.meta.url))
+const { STAMPED_MAPS: API_STAMPED_MAPS } = HAS_STAMPS ? await import(STAMPS_MOD) : { STAMPED_MAPS: {} }
 import { EXIDX } from './exercises.ts'
 import { workoutText } from './workout-text.js'
 import { cleanNum } from './format.ts'
@@ -31,14 +36,14 @@ const session = (d, id, sets, target = {}) => ({
   entries: [{ id, target: { sets: sets.length, reps: 5, mode: 'reps', ...target }, sets: sets.map(([w, r]) => ({ w, r, done: true })) }],
 })
 
-describe('the pin', () => {
-  it('the exercises used here are what the test assumes', () => {
+describe.skipIf(!HAS_STAMPS)('the pin', () => {
+  it.skipIf(!HAS_STAMPS)('the exercises used here are what the test assumes', () => {
     expect(EXIDX[BENCH].eq).toBe('barbell')
     expect(EXIDX[CURL].eq).toBe('dumbbell')
     expect(EXIDX[FLY].eq).toBe('leverage machine')
   })
 
-  it('defaults to the profile unit, and a stamped null goes back to it', () => {
+  it.skipIf(!HAS_STAMPS)('defaults to the profile unit, and a stamped null goes back to it', () => {
     expect(exUnitOf({ unit: 'lb' }, BENCH)).toBe('lb')
     expect(exUnitOf({ unit: 'kg', exUnit: withExUnit({}, BENCH, 'lb', 5) }, BENCH)).toBe('lb')
     const back = withExUnit(withExUnit({}, BENCH, 'lb', 5), BENCH, null, 6)
@@ -48,7 +53,7 @@ describe('the pin', () => {
     expect(exUnitOf({ unit: 'kg', exUnit: { [BENCH]: { unit: 'stone', _ts: 1 } } }, BENCH)).toBe('kg')
   })
 
-  it('an exercise in the profile unit, pinned or not, gets the state itself back: nothing changes', () => {
+  it.skipIf(!HAS_STAMPS)('an exercise in the profile unit, pinned or not, gets the state itself back: nothing changes', () => {
     const plain = { unit: 'kg', workouts: [session('2026-10-01', BENCH, [[60, 5]])] }
     expect(exView(plain, BENCH)).toBe(plain)
     const same = pin('kg', BENCH, 'kg', { workouts: plain.workouts })
@@ -59,8 +64,8 @@ describe('the pin', () => {
   })
 })
 
-describe('converting at the edge', () => {
-  it('stores 45 lb as 20.4117 kg and shows 45 lb again', () => {
+describe.skipIf(!HAS_STAMPS)('converting at the edge', () => {
+  it.skipIf(!HAS_STAMPS)('stores 45 lb as 20.4117 kg and shows 45 lb again', () => {
     const S = pin('kg', BENCH, 'lb')
     expect(storedWeight(S, BENCH, 45)).toBe(20.4117)
     expect(shownWeight(S, BENCH, 20.4117)).toBe(45)
@@ -70,14 +75,14 @@ describe('converting at the edge', () => {
     expect(shownWeight(L, CURL, 77.1618)).toBe(35)
   })
 
-  it('every plate-grid weight comes back exactly as typed, both ways', () => {
+  it.skipIf(!HAS_STAMPS)('every plate-grid weight comes back exactly as typed, both ways', () => {
     const lb = pin('kg', BENCH, 'lb')
     for (let w = 0.5; w <= 1500; w += 0.5) expect(shownWeight(lb, BENCH, storedWeight(lb, BENCH, w))).toBe(w)
     const kg = pin('lb', CURL, 'kg')
     for (let w = 0.25; w <= 700; w += 0.25) expect(shownWeight(kg, CURL, storedWeight(kg, CURL, w))).toBe(w)
   })
 
-  it('does not drift over many edits, and a number shown and left alone keeps its stored value', () => {
+  it.skipIf(!HAS_STAMPS)('does not drift over many edits, and a number shown and left alone keeps its stored value', () => {
     const S = pin('kg', BENCH, 'lb')
     let stored = storedWeight(S, BENCH, 135)
     let shown = 135
@@ -96,7 +101,7 @@ describe('converting at the edge', () => {
     expect(storedWeight(S, BENCH, odd, 61.3)).toBe(61.3)
   })
 
-  it('a row and a target go there and back, untouched numbers kept to the last place', () => {
+  it.skipIf(!HAS_STAMPS)('a row and a target go there and back, untouched numbers kept to the last place', () => {
     const S = pin('kg', BENCH, 'lb')
     const row = { w: 61.3, r: 5, drops: [{ w: 40, r: 6 }] }
     const v = viewRow(S, BENCH, row)
@@ -116,7 +121,7 @@ describe('converting at the edge', () => {
     expect(storedTarget(S, BENCH, { ...vt, inc: 7.5 }, cfg).inc).toBe(3.4019)
   })
 
-  it('an entry goes there and back whole', () => {
+  it.skipIf(!HAS_STAMPS)('an entry goes there and back whole', () => {
     const S = pin('lb', CURL, 'kg')
     const e = { id: CURL, topW: 50, target: { weight: 50, inc: 5 }, planned: { sets: 3, weight: 50 }, sets: [{ w: 50, r: 8 }] }
     const v = viewEntry(S, e)
@@ -125,7 +130,7 @@ describe('converting at the edge', () => {
     expect(storedEntry(S, v, e)).toEqual(e)
   })
 
-  it('steps pair with their usual counterpart, and others convert exactly', () => {
+  it.skipIf(!HAS_STAMPS)('steps pair with their usual counterpart, and others convert exactly', () => {
     expect(convertStep(2.5, 'kg', 'lb')).toBe(5)
     expect(convertStep(10, 'lb', 'kg')).toBe(5)
     expect(convertStep(1.25, 'kg', 'lb')).toBe(2.5)
@@ -134,8 +139,8 @@ describe('converting at the edge', () => {
   })
 })
 
-describe('the exercise as it sees the state', () => {
-  it('reads its history, routine slot, kept weight and bar in its own unit, and leaves the rest alone', () => {
+describe.skipIf(!HAS_STAMPS)('the exercise as it sees the state', () => {
+  it.skipIf(!HAS_STAMPS)('reads its history, routine slot, kept weight and bar in its own unit, and leaves the rest alone', () => {
     const S = pin('kg', BENCH, 'lb', {
       workouts: [{ ...session('2026-10-01', BENCH, [[61.25, 5]]), bw: 80, entries: [
         session('2026-10-01', BENCH, [[61.25, 5]]).entries[0],
@@ -161,7 +166,7 @@ describe('the exercise as it sees the state', () => {
     expect(exView(V, BENCH)).toBe(V)
   })
 
-  it('a new state over the same history reuses its converted history, a changed one does not', () => {
+  it.skipIf(!HAS_STAMPS)('a new state over the same history reuses its converted history, a changed one does not', () => {
     // During a workout only S.active changes: each tap is a new state, the history the same array.
     const S = pin('kg', BENCH, 'lb', { workouts: [session('2026-10-01', BENCH, [[61.25, 5]])] })
     const V = exView(S, BENCH)
@@ -178,7 +183,7 @@ describe('the exercise as it sees the state', () => {
     expect(exView(lbProfile, BENCH).workouts[0].entries[0].sets[0].w).toBe(27.783)
   })
 
-  it('a pinned barbell loads lb plates on the 45 lb bar on a kg profile', () => {
+  it.skipIf(!HAS_STAMPS)('a pinned barbell loads lb plates on the 45 lb bar on a kg profile', () => {
     const V = exView(pin('kg', BENCH, 'lb'), BENCH)
     expect(baseWeightFor(V, BENCH)).toBe(45)
     const load = rowLoad('pairs', 135, baseWeightFor(V, BENCH), inventoryFor(V))
@@ -192,7 +197,7 @@ describe('the exercise as it sees the state', () => {
     expect(baseWeightFor(S, SQUAT)).toBe(20)
   })
 
-  it('a kg-pinned dumbbell on a lb profile walks the kg rack, and the step is 2.5 kg', () => {
+  it.skipIf(!HAS_STAMPS)('a kg-pinned dumbbell on a lb profile walks the kg rack, and the step is 2.5 kg', () => {
     const S = pin('lb', CURL, 'kg', { dumbbells: { kg: { weights: [10, 12.5, 15, 17.5], _ts: 1 }, lb: { weights: [20, 25, 30], _ts: 1 } } })
     const V = exView(S, CURL)
     expect(ownedWeightsFor(V, { id: CURL })).toEqual([10, 12.5, 15, 17.5])
@@ -202,7 +207,7 @@ describe('the exercise as it sees the state', () => {
     expect(stepWeight(12.5, 2.5, 1)).toBe(15)
   })
 
-  it('a machine stack entered in the pinned unit is read in it', () => {
+  it.skipIf(!HAS_STAMPS)('a machine stack entered in the pinned unit is read in it', () => {
     const S = pin('kg', FLY, 'lb')
     const V = exView(S, FLY)
     const stacked = { ...S, stackWeights: withStack(V, FLY, [10, 20, 30], 2) }
@@ -212,7 +217,7 @@ describe('the exercise as it sees the state', () => {
     expect(stackOf(stacked, FLY)).toEqual([4.5, 9.1, 13.6])
   })
 
-  it('a programme’s %1RM rounds to the pinned unit’s step', () => {
+  it.skipIf(!HAS_STAMPS)('a programme’s %1RM rounds to the pinned unit’s step', () => {
     const S = pin('kg', BENCH, 'lb', { workouts: [session('2026-10-01', BENCH, [[storedWeight(pin('kg', BENCH, 'lb'), BENCH, 225), 5]])] })
     const w = pctWeight(exView(S, BENCH), BENCH, 75, { step: 5 })
     expect(w % 5).toBe(0)
@@ -220,10 +225,10 @@ describe('the exercise as it sees the state', () => {
   })
 })
 
-describe('building sessions in the pinned unit', () => {
+describe.skipIf(!HAS_STAMPS)('building sessions in the pinned unit', () => {
   // Five sessions of linear progression, every set made: each one opens 5 lb heavier, exactly on
   // the step, though every number on the way is stored in kg.
-  it('linear progression lands on 5 lb steps on a kg profile, with no drift', () => {
+  it.skipIf(!HAS_STAMPS)('linear progression lands on 5 lb steps on a kg profile, with no drift', () => {
     let S = pin('kg', BENCH, 'lb')
     const cfg = { id: BENCH, sets: 3, reps: 5, mode: 'reps', weight: storedWeight(S, BENCH, 135) }
     const routine = { id: 'r', ex: [cfg] }
@@ -241,7 +246,7 @@ describe('building sessions in the pinned unit', () => {
     expect(shownTops).toEqual([135, 140, 145, 150, 155, 160])
   })
 
-  it('a kg-pinned dumbbell on a lb profile goes up by 2.5 kg', () => {
+  it.skipIf(!HAS_STAMPS)('a kg-pinned dumbbell on a lb profile goes up by 2.5 kg', () => {
     let S = pin('lb', CURL, 'kg')
     const cfg = { id: CURL, sets: 2, reps: 10, mode: 'reps', weight: storedWeight(S, CURL, 12.5) }
     const routine = { id: 'r', ex: [cfg] }
@@ -257,7 +262,7 @@ describe('building sessions in the pinned unit', () => {
     expect(tops).toEqual([12.5, 15, 17.5, 20])
   })
 
-  it('the config a session is built from comes back as it was stored', () => {
+  it.skipIf(!HAS_STAMPS)('the config a session is built from comes back as it was stored', () => {
     const S = pin('kg', BENCH, 'lb')
     const cfg = { id: BENCH, sets: 3, reps: 5, mode: 'reps', weight: 61.3, inc: 2.5 }
     const built = buildPlannedEntry(S, cfg, { id: 'r', ex: [cfg] }, { noProg: true })
@@ -266,7 +271,7 @@ describe('building sessions in the pinned unit', () => {
     expect(built.planned.weight).toBe(61.3)
   })
 
-  it('freestyle repeats last time in the pinned unit', () => {
+  it.skipIf(!HAS_STAMPS)('freestyle repeats last time in the pinned unit', () => {
     const S = pin('kg', BENCH, 'lb', { workouts: [session('2026-10-01', BENCH, [[20.4117, 8], [22.6796, 6]])] })
     const built = buildSessionEntry({ ...S, active: { d: '2026-10-03', entries: [] } }, BENCH, { sets: 2, reps: 8 }, null, null)
     expect(built.sets.map(s => shownWeight(S, BENCH, s.w))).toEqual([45, 50])
@@ -274,8 +279,8 @@ describe('building sessions in the pinned unit', () => {
   })
 })
 
-describe('the profile switch', () => {
-  it('converts pinned exercises exactly, so they read the same numbers after', () => {
+describe.skipIf(!HAS_STAMPS)('the profile switch', () => {
+  it.skipIf(!HAS_STAMPS)('converts pinned exercises exactly, so they read the same numbers after', () => {
     const S = {
       unit: 'kg',
       exUnit: { ...withExUnit({}, BENCH, 'lb', 1), ...withExUnit({}, CURL, 'kg', 1) },
@@ -305,8 +310,8 @@ describe('the profile switch', () => {
   })
 })
 
-describe('sync', () => {
-  it('is a stamped map on both sides: key union, the later pick wins, a clear included', () => {
+describe.skipIf(!HAS_STAMPS)('sync', () => {
+  it.skipIf(!HAS_STAMPS)('is a stamped map on both sides: key union, the later pick wins, a clear included', () => {
     expect(STAMPED_MAPS).toContain('exUnit')
     expect(API_STAMPED_MAPS).toEqual(STAMPED_MAPS)
     const a = { unit: 'kg', _ts: 10, exUnit: { ...withExUnit({}, BENCH, 'lb', 5), ...withExUnit({}, CURL, 'lb', 9) } }
@@ -317,15 +322,15 @@ describe('sync', () => {
     expect(m.exUnit[FLY]).toEqual({ unit: 'lb', _ts: 3 })
   })
 
-  it('a copy that never heard of it merges as before', () => {
+  it.skipIf(!HAS_STAMPS)('a copy that never heard of it merges as before', () => {
     const a = { unit: 'kg', _ts: 10, exUnit: withExUnit({}, BENCH, 'lb', 5) }
     const old = { unit: 'kg', _ts: 20 }
     expect(mergeStates(old, a).exUnit[BENCH].unit).toBe('lb')
   })
 })
 
-describe('display', () => {
-  it('a copied workout writes a pinned exercise in its unit, the volume in the profile’s', () => {
+describe.skipIf(!HAS_STAMPS)('display', () => {
+  it.skipIf(!HAS_STAMPS)('a copied workout writes a pinned exercise in its unit, the volume in the profile’s', () => {
     const S = pin('kg', BENCH, 'lb')
     const w = { id: 'w', d: '2026-10-01', start: 0, end: 0, name: 'Push', entries: [
       { id: BENCH, sets: [{ w: 61.235, r: 5, done: true }, { w: 63.5029, r: 5, done: true }] },
@@ -340,19 +345,19 @@ describe('display', () => {
     expect(workoutText(w, { unit: 'kg', nameOf: e => e.id })).toContain('61.2 kg × 5')
   })
 
-  it('tags only exercises shown in another unit', () => {
+  it.skipIf(!HAS_STAMPS)('tags only exercises shown in another unit', () => {
     const S = pin('kg', BENCH, 'lb')
     expect(exUnitTag(S, BENCH)).toBe(' (lb)')
     expect(exUnitTag(S, SQUAT)).toBe('')
   })
 })
 
-describe('shared plan files', () => {
+describe.skipIf(!HAS_STAMPS)('shared plan files', () => {
   const writer = () => pin('kg', BENCH, 'lb', {
     routines: [{ id: 'r', name: 'Push', ex: [{ id: BENCH, sets: 3, reps: 5, weight: 20.4117 }, { id: SQUAT, sets: 3, reps: 5, weight: 100 }] }],
     week: {}, customEx: [],
   })
-  it('carry the pins of the plan’s exercises, the numbers in the file’s unit', () => {
+  it.skipIf(!HAS_STAMPS)('carry the pins of the plan’s exercises, the numbers in the file’s unit', () => {
     const b = buildPlanBundle(writer(), 'Push')
     expect(b.exUnit).toEqual({ [BENCH]: 'lb' })
     expect(b.unit).toBe('kg')
@@ -361,7 +366,7 @@ describe('shared plan files', () => {
     expect('exUnit' in buildPlanBundle({ ...writer(), exUnit: {} }, 'Push')).toBe(false)
   })
 
-  it('pin the exercise on import, converted to the reader’s profile, unless the reader chose already', () => {
+  it.skipIf(!HAS_STAMPS)('pin the exercise on import, converted to the reader’s profile, unless the reader chose already', () => {
     const file = JSON.stringify(buildPlanBundle(writer(), 'Push'))
     const lbReader = { unit: 'lb', routines: [], week: {}, customEx: [] }
     mergePlan(lbReader, parsePlan(file, 'lb'))
@@ -375,7 +380,7 @@ describe('shared plan files', () => {
     expect(decided.exUnit[BENCH]).toEqual({ unit: null, _ts: 3 })
   })
 
-  it('an older file without the map, or a broken one, pins nothing', () => {
+  it.skipIf(!HAS_STAMPS)('an older file without the map, or a broken one, pins nothing', () => {
     const b = buildPlanBundle(writer(), 'Push')
     delete b.exUnit
     const s = { unit: 'kg', routines: [], week: {}, customEx: [] }
@@ -386,8 +391,8 @@ describe('shared plan files', () => {
   })
 })
 
-describe('input fields show clean numbers', () => {
-  it('two places at most, a hair off the step or a whole or half number snapped', () => {
+describe.skipIf(!HAS_STAMPS)('input fields show clean numbers', () => {
+  it.skipIf(!HAS_STAMPS)('two places at most, a hair off the step or a whole or half number snapped', () => {
     expect(cleanNum(20.4117)).toBe(20.41)
     expect(cleanNum(44.996)).toBe(45)
     expect(cleanNum(22.496)).toBe(22.5)

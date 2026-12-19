@@ -263,3 +263,71 @@ def test_the_watch_relay_says_nothing_is_paired(client):
 
     client.cookies.clear()
     assert client.get("/api/watch/events").status_code == 401
+
+
+def test_sign_out_everywhere_ends_every_session_and_the_cookie(client):
+    """Settings → Account → sign out everywhere: the route openGym's client calls."""
+
+    sign_up(client)
+    assert client.get("/api/me").status_code == 200
+    out = client.post("/api/logout/all", json={})
+    assert out.status_code == 200
+    assert out.json()["ended"] >= 1
+    assert client.get("/api/me").status_code == 401
+
+
+def test_a_password_reset_code_sets_the_password_and_signs_in(client):
+    """Settings -> Admin -> password reset hands out a code; the sign-in screen spends it."""
+
+    sign_up(client, "owner", "correct-horse-9")
+    client.post("/api/logout", json={})
+    sign_up(client, "mira", "another-horse-9")
+    client.post("/api/logout", json={})
+    back = client.post("/api/login/password", json={"name": "owner", "password": "correct-horse-9"})
+    assert back.status_code == 200, back.text
+    users = client.get("/api/admin/users").json()["users"]
+    mira = next(u for u in users if u["name"] == "mira")
+    code = client.post("/api/admin/user/password-reset", json={"id": mira["id"]}).json()["code"]
+
+    client.post("/api/logout", json={})
+    wrong = client.post("/api/login/password-reset", json={"name": "mira", "code": "NOPE", "next": "brand-new-pass"})
+    assert wrong.status_code == 400 and wrong.json()["code"] == "code"
+    short = client.post("/api/login/password-reset", json={"name": "mira", "code": code, "next": "short"})
+    assert short.status_code == 400 and short.json()["code"] == "too-short"
+
+    done = client.post("/api/login/password-reset", json={"name": "mira", "code": code, "next": "brand-new-pass"})
+    assert done.status_code == 200, done.text
+    assert done.json()["user"]["name"] == "mira"
+    # Signed in by the reset, and the code is spent.
+    assert client.get("/api/me").status_code == 200
+    again = client.post("/api/login/password-reset", json={"name": "mira", "code": code, "next": "another-pass-1"})
+    assert again.status_code == 400
+
+
+def test_a_member_can_delete_their_own_account_but_the_owner_cannot(client):
+    """Settings -> Delete my account: the name typed back plus the password, nothing less."""
+
+    sign_up(client, "owner", "correct-horse-9")
+    client.post("/api/logout", json={})
+    sign_up(client, "mira", "another-horse-9")
+    assert client.get("/api/me").json()["user"]["name"] == "mira"
+
+    assert client.post("/api/account/delete", json={"name": "nope", "password": "another-horse-9"}).json()["code"] == "name"
+    assert client.post("/api/account/delete", json={"name": "mira"}).json()["code"] == "proof"
+    assert client.post("/api/account/delete", json={"name": "mira", "password": "wrong-one"}).json()["code"] == "proof"
+    # The app's ProveOwner step sends the password as "current", the same field every other
+    # "confirm it is you" call uses. The route read only "password", so the screen's delete went
+    # out with no proof and was refused: this is that regression, pinned.
+    assert client.post("/api/account/delete", json={"name": "mira", "current": "wrong-one"}).json()["code"] == "proof"
+
+    done = client.post("/api/account/delete", json={"name": "mira", "current": "another-horse-9"})
+    assert done.status_code == 200, done.text
+    assert client.get("/api/me").status_code == 401
+    gone = client.post("/api/login/password", json={"name": "mira", "password": "another-horse-9"})
+    assert gone.status_code == 403 and gone.json()["code"] == "disabled"
+
+    # The owner is the instance's way in, so it hands the role on first.
+    back = client.post("/api/login/password", json={"name": "owner", "password": "correct-horse-9"})
+    assert back.status_code == 200, back.text
+    refused = client.post("/api/account/delete", json={"name": "owner", "password": "correct-horse-9"})
+    assert refused.status_code == 400 and refused.json()["code"] == "owner"
