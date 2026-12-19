@@ -105,14 +105,15 @@ describe('the screen', () => {
 describe('Apple Health, on the iPhone', () => {
   const iphone = () => { h.display = 'granted'; h.health = { status: 'available', granted: false, platform: 'ios' } }
 
-  it('is due on an iPhone with Apple Health while it is off; never on Android or once on', async () => {
+  it('is due on an iPhone with Apple Health while it is off, and on Android as Health Connect', async () => {
     iphone()
     expect((await pendingSteps()).map(s => s.id)).toEqual(['appleHealth'])
     h.healthOn = true
     expect(await pendingSteps()).toEqual([])
     h.healthOn = false
+    // Android: the same ask under its own name, with the words the catalogue generates for it.
     h.health = { status: 'available', granted: false, platform: 'android' }
-    expect(await pendingSteps()).toEqual([])
+    expect((await pendingSteps()).map(s => s.id)).toEqual(['healthConnect'])
     h.health = { status: 'unsupported', granted: false, platform: 'ios' }
     expect(await pendingSteps()).toEqual([])
   })

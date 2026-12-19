@@ -117,3 +117,28 @@ POST /api/v1/auth/pair/redeem    (phone)      -> session + tokens
 This endpoint is specified but not built in this milestone. Until it is, PKCE is
 the only sign-in path for the phone. It is listed here so the shell can leave a
 slot for it rather than treat it as dropped.
+
+<!-- BEGIN GENERATED: permissions (mobile/permissions/disclosure.py) -->
+
+## Permissions
+
+`GET /api/v1/permissions` returns the app's permission disclosure, generated from the built Android manifest. No authentication: it describes the app, not the account.
+
+42 permissions, 41 of them ones Android can ask a person about. Each entry carries `why` (plain English), `need` (`required` or `optional`), `if_refused`, `feature`, `group`, `prompts` (whether Android ever shows a dialog) and `audience` (`you`, or `internal` for a permission the app defines for itself). Which library declared a permission is in `mobile/permissions/merged-manifest.json`, not here: the payload says the same thing whether it was built from that snapshot or from Gradle's merged manifest, so the two can be compared byte for byte.
+
+```
+GET /api/v1/permissions
+-> 200 {
+     "counts": {"total": 42, "asked": 41, "required": 9, "optional": 32},
+     "groups": [{"id": "location", "title": "Location", "items": [
+        {"id": "android.permission.ACCESS_FINE_LOCATION", "short": "Precise location",
+         "why": "…", "need": "optional", "if_refused": "…", "feature": "…",
+         "prompts": true, "audience": "you"}]}],
+     "first_start": [{"id": "location", "permissions": ["…"], "title": "…"}],
+     "permissions": [ … every permission, flat … ]
+   }
+```
+
+`first_start` is the order the phone asks in: one screen per ask on first start, each with the permissions it covers. The app renders those screens from this file, so a new ask cannot ship without a reason written for it.
+
+<!-- END GENERATED: permissions -->
