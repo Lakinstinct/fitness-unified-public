@@ -94,7 +94,14 @@ def member_id(client, headers) -> str:
     )
 
 
-def test_the_overview_says_how_the_member_is_training(client):
+def test_the_overview_says_how_the_member_is_training(client, monkeypatch):
+    # The fixture's only workout is dated 2026-12-15, so the week that contains it is
+    # "this week" only while today is inside 2026-12-14..2026-12-20. Pin today rather
+    # than move the fixture: the assertion is about counting a week's sessions, and a
+    # test that changes its answer with the calendar fails for everyone after a Sunday.
+    from app.modules.sharing import dashboard as dashboard_module
+
+    monkeypatch.setattr(dashboard_module, "_today", lambda: "2026-12-16")
     member, trainer, _ = connected(client, {"metrics": "view", "workouts": "view", "bodyweight": "view"})
     listed = client.get("/api/trainer/members", headers=trainer)
     assert listed.status_code == 200, listed.text
