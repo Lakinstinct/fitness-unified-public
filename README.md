@@ -110,7 +110,10 @@ docker compose up --build
 ### Tests
 
 ```bash
-cd backend && pytest          # 71 tests, against a real PostgreSQL
+cd backend && pip install -e '.[dev]'   # the dev extra carries garmin-fit-sdk, which
+                                        # builds the FIT fixture; without it four import
+                                        # tests stop at ModuleNotFoundError
+cd backend && pytest          # the whole suite, against a real PostgreSQL
 cd web && npx vitest run      # the merge's own unit tests
 node web/scripts/passkey-check.mjs   # a real WebAuthn ceremony in Chrome
 ```
