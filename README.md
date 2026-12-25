@@ -110,9 +110,20 @@ shell that loads the same front end. The decisions and their reasons are in
 
 ## Install the Android app
 
-<a href="https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-18/fitness-unified-pro.apk"><img src=".github/assets/download-apk.svg" alt="Download APK" width="240" height="56"></a>
+Three builds of the same app, differing only in the exercise media. Each button downloads
+straight from the [android-25 release](https://github.com/Lakinstinct/fitness-unified-public/releases/tag/android-25).
 
-Debug build, 749 MiB (785,367,494 bytes). Installs by sideloading, with unknown sources enabled. It will not update over a release-signed install of the same app.
+[![Download lite](https://img.shields.io/badge/download-lite%20%C2%B7%20248%20MB-2ea44f?style=for-the-badge)](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-lite.apk)
+[![Download plus](https://img.shields.io/badge/download-plus%20%C2%B7%20450%20MB-1f6feb?style=for-the-badge)](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-plus.apk)
+[![Download pro](https://img.shields.io/badge/download-pro%20%C2%B7%20785%20MB-8250df?style=for-the-badge)](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-pro.apk)
+
+Direct links if a badge does not render: [lite](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-lite.apk) 248,297,485 bytes · [plus](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-plus.apk) 449,674,155 bytes · [pro](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-pro.apk) 784,995,531 bytes.
+
+Version 0.1.25 (versionCode 25), package `app.fitnessunified`, minSdk 24, targetSdk 36. These
+are debug builds, signed with this project's own keystore, not a Play Store release: Android
+warns about installing from an unknown source and you have to allow it. They will not update
+over a release-signed install of the same app. Nothing here has been installed on a phone or an
+emulator yet, so the first install is unproven ground.
 
 <details>
 <summary>Three media tiers, and which one this is</summary>
