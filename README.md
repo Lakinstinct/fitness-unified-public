@@ -19,6 +19,31 @@ Nothing here is a mock. Every screen reads and writes a real PostgreSQL database
 through the real API, every activity shown was parsed from a real file, and every
 test runs against a real database rather than a fixture.
 
+## Download the Android app
+
+Three tiers of the same app, differing only in the exercise media they carry.
+Each button downloads the APK straight from this repository's
+[android-25 release](https://github.com/Lakinstinct/fitness-unified-public/releases/tag/android-25).
+
+| | Download | Size | What is in it |
+|---|---|---|---|
+| **Lite** | [![Download lite](https://img.shields.io/badge/download-fitness--unified--lite.apk-2ea44f?style=for-the-badge)](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-lite.apk) | 248 MB | 180 px exercise media, the repository's own set |
+| **Plus** | [![Download plus](https://img.shields.io/badge/download-fitness--unified--plus.apk-1f6feb?style=for-the-badge)](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-plus.apk) | 450 MB | 240 px animations from openGym Plus |
+| **Pro** | [![Download pro](https://img.shields.io/badge/download-fitness--unified--pro.apk-8250df?style=for-the-badge)](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-pro.apk) | 785 MB | 360 px animations from openGym HD |
+
+Direct links, if a button does not render:
+[lite](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-lite.apk) ·
+[plus](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-plus.apk) ·
+[pro](https://github.com/Lakinstinct/fitness-unified-public/releases/download/android-25/fitness-unified-pro.apk)
+
+**Before you install.** These are debug builds, signed with this project's own
+keystore, not a Play Store release. Android will warn about installing from an
+unknown source; that warning is expected and you have to allow it. Nothing here
+has been installed on a phone or an emulator yet, so the first install is
+unproven ground: if it misbehaves, that is a real report and worth filing. The
+version is 0.1.25 (versionCode 25) for all three tiers, package
+`app.fitnessunified`, minSdk 24, targetSdk 36.
+
 ## What runs today
 
 - **openGym's app**, whole: home, plan and routine editing, the workout screen
